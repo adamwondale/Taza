@@ -1,0 +1,31 @@
+# Private business documents (SRS drafts, quotations) - keep out of the public repo
+*.docx
+*.xlsx
+*.pdf
+build_srs.js
+
+# Office lock files
+~$*
+
+# .NET
+bin/
+obj/
+*.user
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+.idea/
