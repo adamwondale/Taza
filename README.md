@@ -72,11 +72,11 @@ Floor staff and designers never see prices or payments.
 | Notifications | Telegram Bot API |
 | File storage | S3-compatible object storage |
 | Reports | ClosedXML (Excel), QuestPDF (PDF) |
-| Frontend | Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, next-intl, PWA |
+| Frontend | Refine (React + Vite), TypeScript, Ant Design, react-i18next (Amharic/English), PWA |
 | Testing | xUnit, Testcontainers, Playwright |
-| Hosting | Docker Compose (nginx, api, web, postgres) |
+| Hosting | Docker Compose (nginx serving the frontend, api, postgres) |
 
-**Rule:** all business logic lives in the C# API. The Next.js app only displays data and calls the API.
+**Rule:** all business logic lives in the C# API. The React frontend only displays data and calls the API.
 
 ## Planned repository layout
 
@@ -87,7 +87,7 @@ Floor staff and designers never see prices or payments.
   Taza.Infrastructure   EF Core, storage, Telegram, jobs
   Taza.Api              REST endpoints, auth, SignalR hubs
   Taza.Tests
-/frontend               Next.js app
+/frontend               Refine + Ant Design app (Vite)
 /docs                   architecture notes, API contract
 docker-compose.yml
 ```
