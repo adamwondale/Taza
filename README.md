@@ -4,7 +4,7 @@ Order, production and inventory management system for **Taza Printing and Advert
 
 Taza runs printing, garment production, material sales, tenders and advertising. This system tracks every printing and garment job from the moment a client places it until it is delivered and paid. It covers design approval, sample production, mass production, stock and payments.
 
-> **Status:** Requirements phase. The System Requirements Specification (SRS v0.1) is drafted and under review. No application code yet.
+> **Status:** Planning complete. The build plan (phases, TDD rules, exact tests) is in [docs/](docs/README.md). No application code yet.
 
 ---
 

@@ -29,3 +29,6 @@ Thumbs.db
 .vs/
 .vscode/
 .idea/
+
+# Graphify output (local knowledge graph)
+graphify-out/
