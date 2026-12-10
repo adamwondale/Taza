@@ -27,8 +27,11 @@ public sealed class ExceptionHandlingMiddleware(
             problem.Instance = context.Request.Path;
 
             context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            context.Response.ContentType = "application/problem+json";
-            await context.Response.WriteAsJsonAsync(problem, cancellationToken: context.RequestAborted);
+            await context.Response.WriteAsJsonAsync(
+                problem,
+                options: null,
+                contentType: "application/problem+json",
+                cancellationToken: context.RequestAborted);
         }
     }
 }

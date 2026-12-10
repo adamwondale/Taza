@@ -49,8 +49,11 @@ app.UseStatusCodePages(async statusCodeContext =>
         new DomainError("NOT_FOUND", "The requested resource was not found."));
     problem.Instance = httpContext.Request.Path;
 
-    httpContext.Response.ContentType = "application/problem+json";
-    await httpContext.Response.WriteAsJsonAsync(problem, cancellationToken: httpContext.RequestAborted);
+    await httpContext.Response.WriteAsJsonAsync(
+        problem,
+        options: null,
+        contentType: "application/problem+json",
+        cancellationToken: httpContext.RequestAborted);
 });
 
 if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
