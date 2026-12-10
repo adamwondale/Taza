@@ -16,6 +16,11 @@ obj/
 node_modules/
 .next/
 out/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/.auth/
+*.tsbuildinfo
 
 # Environment and secrets
 .env

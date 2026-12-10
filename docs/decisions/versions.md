@@ -7,15 +7,49 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend | .NET SDK | 10.0.403 | 2026-12-10 | `net10.0` target framework (`backend/Directory.Build.props`) |
 | Backend (`Taza.Application`) | `FluentValidation` | 12.2.0 | 2026-12-10 | Request/DTO validation returning `VALIDATION_FAILED` |
 | Backend (`Taza.Application`) | `FluentValidation.DependencyInjectionExtensions` | 12.2.0 | 2026-12-10 | Assembly validator DI registration |
-| Backend (`Taza.Infrastructure`) | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | 2026-12-10 | Requested `10.0.*` (blocks `11.0.x` auto-resolution) |
-| Backend (`Taza.Infrastructure`) | `EFCore.NamingConventions` | 10.0.1 | 2026-12-10 | Requested `10.0.*` for `UseSnakeCaseNamingConvention()` |
+| Backend (`Taza.Infrastructure`) | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | 2026-12-10 | PostgreSQL provider for EF Core 10 |
+| Backend (`Taza.Infrastructure`) | `EFCore.NamingConventions` | 10.0.1 | 2026-12-10 | `UseSnakeCaseNamingConvention()` |
 | Backend (`Taza.Infrastructure`, `Taza.Api`) | `Microsoft.EntityFrameworkCore.Design` | 10.0.15 | 2026-12-10 | Pinned `10.0.15` (`PrivateAssets="all"`) to match `Npgsql.EntityFrameworkCore.PostgreSQL` `10.0.4` EF Core `10.0.15` dependency |
-| Backend (`Taza.Api`) | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | 2026-12-10 | Requested `10.0.*`; native `/openapi/v1.json` (no Swashbuckle) |
-| Backend (`Taza.Api`) | `Serilog.AspNetCore` | 10.0.0 | 2026-12-10 | Requested `10.0.*`; structured logging |
+| Backend (`Taza.Api`) | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | 2026-12-10 | Native `/openapi/v1.json` |
+| Backend (`Taza.Api`) | `Serilog.AspNetCore` | 10.0.0 | 2026-12-10 | Structured logging |
 | Backend (`Tests`) | `Microsoft.NET.Test.Sdk` | 18.13.0 | 2026-12-10 | xUnit test host (`Taza.Domain.Tests`, `Taza.Application.Tests`) |
 | Backend (`Tests`) | `xunit` | 2.9.3 | 2026-12-10 | xUnit v2 test framework |
 | Backend (`Tests`) | `xunit.runner.visualstudio` | 3.1.0 | 2026-12-10 | Visual Studio / `dotnet test` adapter (`PrivateAssets="all"`) |
 | Backend (`Tests`) | `Shouldly` | 4.3.0 | 2026-12-10 | Fluent test assertions |
 | Backend (`Tests`) | `coverlet.collector` | 6.0.4 | 2026-12-10 | Code coverage collector included by xUnit template |
 | Backend (`Taza.Application.Tests`) | `Microsoft.Extensions.TimeProvider.Testing` | 10.11.1 | 2026-12-10 | `FakeTimeProvider` deterministic clock testing |
-| Frontend | Node.js | 24.x | 2026-12-10 | Frontend npm pins filled in Plan 01-02 (`T00-06`/`T00-07`) |
+| Frontend | Node.js | 24.x | 2026-12-10 | Node runtime for CI and Vite build |
+| Frontend | `@ant-design/icons` | 5.6.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `@fontsource/noto-sans-ethiopic` | 5.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `@refinedev/antd` | 6.0.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `@refinedev/core` | 5.0.12 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `@refinedev/react-router` | 2.0.4 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `@tanstack/react-query` | 5.108.7 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `antd` | 5.29.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `i18next` | 27.2.11 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `openapi-fetch` | 0.17.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `react` | 18.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `react-dom` | 18.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `react-i18next` | 18.0.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `react-router` | 7.18.7 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `@eslint/js` | 9.39.5 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `@playwright/test` | 1.65.2 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `@types/node` | 24.19.5 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `@types/react` | 18.3.32 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `@types/react-dom` | 18.3.7 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `@vitejs/plugin-react` | 6.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `eslint` | 9.39.5 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `eslint-plugin-i18next` | 6.1.5 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `eslint-plugin-react-hooks` | 5.2.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `openapi-typescript` | 7.13.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `typescript` | 5.9.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `typescript-eslint` | 8.75.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `vite` | 8.4.2 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `vitest` | 5.1.2 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (transitive) | `path-to-regexp` | 8.4.2 | 2026-12-10 | Override for `@ant-design/pro-layout` to use the patched 8.x release |
+| Docker | `.NET SDK / ASP.NET Core` | `10.0` | 2026-12-10 | Official MCR images; API runtime includes Linux fonts and Addis Ababa timezone data |
+| Docker | `postgres` | `17-alpine` | 2026-12-10 | Local and test persistence |
+| Docker | `node` | `24-alpine` | 2026-12-10 | Frontend image build |
+| Docker | `nginx` | `1.27-alpine` | 2026-12-10 | SPA and reverse proxy |
+| Docker | `minio` | `RELEASE.2025-10-15T17-29-55Z` | 2026-12-10 | Built from the upstream Go module after the planned registry image became unavailable |
+| Docker | `golang / alpine` | `1.24.8-alpine / 3.23` | 2026-12-10 | MinIO build and runtime images |

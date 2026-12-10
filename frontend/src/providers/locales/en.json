@@ -1,0 +1,6 @@
+{
+  "app": { "title": "Taza" },
+  "login": { "subtitle": "Printing and Advertising" },
+  "nav": { "home": "Home", "menu": "Open navigation", "shellTitle": "Workspace" },
+  "errors": { "UNKNOWN": "Could not complete the request.", "NOT_FOUND": "The requested item could not be found." }
+}

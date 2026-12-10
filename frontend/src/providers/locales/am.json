@@ -1,0 +1,6 @@
+{
+  "app": { "title": "ታዛ" },
+  "login": { "subtitle": "ማተሚያ እና ማስታወቂያ" },
+  "nav": { "home": "መነሻ", "menu": "ምናሌውን ክፈት", "shellTitle": "የሥራ ቦታ" },
+  "errors": { "UNKNOWN": "ጥያቄውን ማጠናቀቅ አልተቻለም።", "NOT_FOUND": "የተጠየቀው ንጥል አልተገኘም።" }
+}

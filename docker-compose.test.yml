@@ -1,0 +1,61 @@
+name: taza-test
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      TZ: Africa/Addis_Ababa
+      POSTGRES_DB: taza_test
+      POSTGRES_USER: taza
+      POSTGRES_PASSWORD: taza_test_pw
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "taza", "-d", "taza_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  minio:
+    build: ./infra/minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      TZ: Africa/Addis_Ababa
+      MINIO_ROOT_USER: taza_test_storage
+      MINIO_ROOT_PASSWORD: taza_test_storage_pw
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    tmpfs:
+      - /data
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: src/Taza.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Testing
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=taza_test;Username=taza;Password=taza_test_pw
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/api/health/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  nginx:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 15

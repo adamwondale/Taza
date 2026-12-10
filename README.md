@@ -4,7 +4,25 @@ Order, production and inventory management system for **Taza Printing and Advert
 
 Taza runs printing, garment production, material sales, tenders and advertising. This system tracks every printing and garment job from the moment a client places it until it is delivered and paid. It covers design approval, sample production, mass production, stock and payments.
 
-> **Status:** Planning complete. The build plan (phases, TDD rules, exact tests) is in [docs/](docs/README.md). No application code yet.
+> **Status:** P00 establishes the API, frontend shell, and test stack. The product roadmap and test cases are in [docs/](docs/README.md).
+
+## Run the walking skeleton
+
+With Docker Compose running, start the development stack and open `http://localhost:8080`.
+
+```powershell
+docker compose up -d --build --wait
+```
+
+For phase verification, install the frontend dependencies and Chromium, then run the gate. The development and test stacks both use port 8080.
+
+```powershell
+docker compose down
+npm --prefix frontend ci
+npm --prefix frontend exec -- playwright install chromium
+./scripts/verify-phase.ps1 -Phase P00
+docker compose -f docker-compose.test.yml down -v
+```
 
 ---
 
