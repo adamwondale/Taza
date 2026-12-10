@@ -19,11 +19,11 @@ A visitor opening the deployed app at `/` is redirected to `/login` rendering th
 
 ## Stack Touched in Phase 1
 
-- [ ] Project scaffold (`backend/Taza.sln` with 4 src + 2 test projects, `Directory.Build.props`, `.editorconfig`, Vite + React + TypeScript + ESLint `i18next` + Vitest + Playwright 4-viewport harness, `docs/decisions/versions.md`)
-- [ ] Routing — real backend routes (`GET /api/health`, `GET /api/health/ready`, `/openapi/v1.json`, `Testing`-only `POST /api/test/reset`, RFC 7807 404 fallback) and frontend routes (`/` → `/login`, `/login`, `/_shell`)
-- [ ] Database — PostgreSQL `TazaDbContext` with `InitialCreate` migration executed on API startup and real PostgreSQL connectivity check (`CanConnectAsync`) via `GET /api/health/ready` (zero business writes in `P00` per spec; `POST /api/test/reset` is a `Testing`-only 204 stub until `P01` seeds users)
-- [ ] UI — `/login` brand shell (`login-logo`, `"Taza"`), `/_shell` responsive `AppLayout` (`nav-sider` ≥ lg, `nav-menu-button` + `nav-drawer` < lg), `en.json`/`am.json` i18n scaffold with `@fontsource/noto-sans-ethiopic`, `<ResponsiveList>`, `<MobileActionBar>`, and `openapi-fetch` client wired to `/api`
-- [ ] Deployment — `docker-compose.yml` (dev), `docker-compose.test.yml` (Nginx `:8080` → API `:5000` + PostgreSQL + MinIO), `scripts/verify-phase.ps1`, and `.github/workflows/ci.yml`
+- [x] Project scaffold (`backend/Taza.sln` with 4 src + 2 test projects, `Directory.Build.props`, `.editorconfig`, Vite + React + TypeScript + ESLint `i18next` + Vitest + Playwright 4-viewport harness, `docs/decisions/versions.md`)
+- [x] Routing — real backend routes (`GET /api/health`, `GET /api/health/ready`, `/openapi/v1.json`, `Testing`-only `POST /api/test/reset`, RFC 7807 404 fallback) and frontend routes (`/` → `/login`, `/login`, `/_shell`)
+- [x] Database — PostgreSQL `TazaDbContext` with `InitialCreate` migration executed on API startup and real PostgreSQL connectivity check (`CanConnectAsync`) via `GET /api/health/ready` (zero business writes in `P00` per spec; `POST /api/test/reset` is a `Testing`-only 204 stub until `P01` seeds users)
+- [x] UI — `/login` brand shell (`login-logo`, `"Taza"`), `/_shell` responsive `AppLayout` (`nav-sider` ≥ lg, `nav-menu-button` + `nav-drawer` < lg), `en.json`/`am.json` i18n scaffold with `@fontsource/noto-sans-ethiopic`, `<ResponsiveList>`, `<MobileActionBar>`, and `openapi-fetch` client wired to `/api`
+- [x] Deployment — `docker-compose.yml` (dev), `docker-compose.test.yml` (Nginx `:8080` → API `:5000` + PostgreSQL + MinIO), `scripts/verify-phase.ps1`, and `.github/workflows/ci.yml`
 
 ## Out of Scope (Deferred to Later Slices)
 

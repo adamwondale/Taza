@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 1
-current_phase_name: P00 - Walking Skeleton
-status: executing
-stopped_at: Roadmap, requirements traceability, and initial project state created; ready to plan Phase 1 (`P00 - Walking Skeleton`)
-last_updated: "2026-12-10T11:49:25.793Z"
+current_phase: 02
+current_phase_name: P01 - Auth, RBAC Core, Language & Calendar
+status: ready_to_execute
+stopped_at: Phase 01 complete. Phase 02 is planned.
+last_updated: "2026-12-10T13:54:44Z"
 last_activity: 2026-12-10
-last_activity_desc: Created 14-phase roadmap (`P00`–`P13`) with 100% requirement traceability (`34/34`)
-state_head: a125dbd076a604f39b0d8fa1920de18b0ed08533
+last_activity_desc: Phase 01 passed the full Compose phase gate in CI
+state_head: eb408b59fe88d35d57e4bf3f5635f3fab9eb560e
 progress:
   total_phases: 14
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 6
-  completed_plans: 0
-  percent: 0
+  completed_plans: 3
+  percent: 50
 ---
 
 # Project State
@@ -23,21 +23,21 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Every order moves through enforced state-machine gates with strict role-based access control, append-only stock and payment ledgers, and zero price leakage to designers or floor staff.
-**Current focus:** Phase 1 of 14 (`P00 - Walking Skeleton`)
+**Current focus:** Phase 02 — P01 - Auth, RBAC Core, Language & Calendar
 
 ## Current Position
 
-Phase: 1 (P00 - Walking Skeleton) — READY TO EXECUTE
-Plan: 0 of TBD in current phase
+Phase: 02 (P01 - Auth, RBAC Core, Language & Calendar) — PLANNED
+Plan: 0 of 3 complete
 Status: Ready to execute
-Last activity: 2026-12-10 — Created 14-phase roadmap (`P00`–`P13`) with 100% requirement traceability (`34/34`)
+Last activity: 2026-12-10 — Phase 01 passed the full CI gate
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█████░░░░░] 50% of currently planned work
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
+- Total plans completed: 3
 - Average duration: - min
 - Total execution time: 0.0 hours
 
@@ -62,7 +62,7 @@ Decisions are logged in `.planning/PROJECT.md` Key Decisions table and `.plannin
 
 ### Pending Todos
 
-- [2026-12-01] [auth] Bootstrap backend RBAC skeleton for P00 and P01 — [2026-12-01-bootstrap-rbac-skeleton-p00-p01.md](.planning/todos/pending/2026-12-01-bootstrap-rbac-skeleton-p00-p01.md) — Needs solution scaffold (`P00`) and `PermissionMatrix`/`UserAuthSnapshot`/`[PriceField]` core (`P01`).
+- [2026-12-01] [auth] Bootstrap backend RBAC skeleton for P00 and P01 — [2026-12-01-bootstrap-rbac-skeleton-p00-p01.md](todos/pending/2026-12-01-bootstrap-rbac-skeleton-p00-p01.md) — The solution scaffold is complete. P01 adds `PermissionMatrix`, `UserAuthSnapshot` and `[PriceField]`.
 
 ### Roadmap Evolution
 
@@ -70,11 +70,11 @@ Decisions are logged in `.planning/PROJECT.md` Key Decisions table and `.plannin
 
 ### Blockers/Concerns
 
-- Pin exact NuGet/npm patch versions in `docs/decisions/versions.md` during `P00` (`T00-01`), including `Hangfire.PostgreSql` + `Npgsql` 10 compatibility and React 18/19 peer alignment with `@refinedev/antd`.
+- Check `Hangfire.PostgreSql` and `Npgsql` compatibility when adding the Hangfire worker. P00's NuGet and npm dependencies are pinned in `docs/decisions/versions.md`.
 - Dormant seed `SEED-261201-xbp` (SignalR price-redaction guard) scheduled to surface in Phase 12 (`P11`).
 
 ## Session Continuity
 
-Last session: 2026-12-10 09:50
-Stopped at: Roadmap, requirements traceability, and initial project state created; ready to plan Phase 1 (`P00 - Walking Skeleton`)
+Last session: 2026-12-10
+Stopped at: Phase 01 complete. GitHub Actions run 48559720115 passed the phase gate and full regression. The three Phase 02 plans are ready.
 Resume file: None

@@ -10,7 +10,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - Integer phases (1–14): Planned MVP vertical-slice work (`P00`–`P13` from `docs/00-master-plan.md`)
 - Decimal phases (e.g., 2.1): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: P00 - Walking Skeleton** - .NET 10 Clean Architecture solution, PostgreSQL/MinIO/Nginx Docker stack, Refine/AntD shell, i18n scaffold, and 4-viewport Playwright/CI harness
+- [x] **Phase 1: P00 - Walking Skeleton** - .NET 10 Clean Architecture solution, PostgreSQL/MinIO/Nginx Docker stack, Refine/AntD shell, i18n scaffold, and 4-viewport Playwright/CI harness
 - [ ] **Phase 2: P01 - Auth, RBAC Core, Language & Calendar** - Identity + JWT + `UserAuthSnapshot`, 9-role belt-and-suspenders RBAC, `[PriceField]` JSON/OpenAPI redaction, user admin, Amharic/English i18n, and Ethiopian calendar
 - [ ] **Phase 3: P02 - Master Data** - Client directory with Ethiopian phone/duplicate warnings, item catalog with `STORE_2F`/`STORE_6F` reorder thresholds, and suppliers
 - [ ] **Phase 4: P03 - Order Intake & State Machine Core** - `TZ-YYYY-NNNNN` orders, garment size breakdowns, server-computed quotations, `OrderStateMachine` (hold/resume/cancel), list & board views
@@ -39,7 +39,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. `GET /api/health` returns `200 { status: "ok" }`, `GET /api/health/ready` verifies PostgreSQL connectivity, unknown API routes return RFC 7807 `ProblemDetails` with `code`, and `/api/test/reset` is registered only in `Testing` (absent in `Production`).
   3. `docker compose -f docker-compose.test.yml up` boots `nginx`, `api`, `postgres`, and `minio` with `TZ=Africa/Addis_Ababa` and `Noto Sans Ethiopic` fonts.
   4. Opening `/` redirects to `/login` rendering `login-logo` and `"Taza"`, `/_shell` switches between `nav-sider` on desktop and `nav-menu-button`/`nav-drawer` on smaller viewports, `en.json`/`am.json` keys match, and `scripts/verify-phase.ps1 -Phase P00` + CI pass across all 4 viewports with zero horizontal scroll.
-**Plans:** TBD
+**Plans:** 3/3 complete
+
+- [x] [01-01 Backend foundation](phases/01-p00-walking-skeleton/01-01-PLAN.md)
+- [x] [01-02 Frontend shell](phases/01-p00-walking-skeleton/01-02-PLAN.md)
+- [x] [01-03 Full-stack verification](phases/01-p00-walking-skeleton/01-03-PLAN.md)
 
 ### Phase 2: P01 - Auth, RBAC Core, Language & Calendar
 **Goal:** Implement ASP.NET Core Identity + JWT + `UserAuthSnapshot` validation, belt-and-suspenders 9-role RBAC (`Api` policies + `ICurrentUser` handlers), zero-leak `[PriceField]` JSON/OpenAPI redaction, user administration, Amharic/English i18n, and Ethiopian/Gregorian dual calendar support.
@@ -220,8 +224,8 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. P00 - Walking Skeleton | 0/0 | Not started | - |
-| 2. P01 - Auth, RBAC Core, Language & Calendar | 0/0 | Not started | - |
+| 1. P00 - Walking Skeleton | 3/3 | Complete | 2026-12-10 |
+| 2. P01 - Auth, RBAC Core, Language & Calendar | 0/3 | Planned | - |
 | 3. P02 - Master Data | 0/0 | Not started | - |
 | 4. P03 - Order Intake & State Machine Core | 0/0 | Not started | - |
 | 5. P04 - Design & Gate 1 | 0/0 | Not started | - |

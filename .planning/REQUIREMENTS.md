@@ -9,10 +9,10 @@ Requirements for initial MVP release (`P00`–`P13`), derived from `docs/00-mast
 
 ### Walking Skeleton & Foundation (`P00`)
 
-- [ ] **SKEL-01**: Solution compiles as .NET 10 Clean Architecture (`Taza.Domain`, `Taza.Application`, `Taza.Infrastructure`, `Taza.Api`, `Taza.Domain.Tests`, `Taza.Application.Tests`) with vertical `Features/` and `Endpoints/` slices, nullable enabled, and warnings as errors
-- [ ] **SKEL-02**: API exposes `GET /api/health` and `GET /api/health/ready` (DB check), RFC 7807 `ProblemDetails` with `code` extension, `TimeProvider` injection, and `Testing`-only `/api/test/reset` endpoints disabled in Production
-- [ ] **SKEL-03**: Docker Compose (`nginx`, `api`, `postgres`, `minio`) starts the stack cleanly with `TZ=Africa/Addis_Ababa`, `Noto Sans Ethiopic`, and Linux font support
-- [ ] **SKEL-04**: Refine + Ant Design (`antd` 5.x) frontend shell renders `/login`, i18n (`en.json`/`am.json` key parity), responsive Sider/Drawer navigation, and passes Playwright 4-viewport (`desktop`, `tablet`, `mobile`, `small`) zero-horizontal-scroll gates via `scripts/verify-phase.ps1` and CI
+- [x] **SKEL-01**: Solution compiles as .NET 10 Clean Architecture (`Taza.Domain`, `Taza.Application`, `Taza.Infrastructure`, `Taza.Api`, `Taza.Domain.Tests`, `Taza.Application.Tests`) with vertical `Features/` and `Endpoints/` slices, nullable enabled, and warnings as errors
+- [x] **SKEL-02**: API exposes `GET /api/health` and `GET /api/health/ready` (DB check), RFC 7807 `ProblemDetails` with `code` extension, `TimeProvider` injection, and `Testing`-only `/api/test/reset` endpoints disabled in Production
+- [x] **SKEL-03**: Docker Compose (`nginx`, `api`, `postgres`, `minio`) starts the stack cleanly with `TZ=Africa/Addis_Ababa`, `Noto Sans Ethiopic`, and Linux font support
+- [x] **SKEL-04**: Refine + Ant Design (`antd` 5.x) frontend shell renders `/login`, i18n (`en.json`/`am.json` key parity), responsive Sider/Drawer navigation, and passes Playwright 4-viewport (`desktop`, `tablet`, `mobile`, `small`) zero-horizontal-scroll gates via `scripts/verify-phase.ps1` and CI
 
 ### Auth, RBAC Core, Language & Calendar (`P01`)
 
@@ -108,10 +108,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SKEL-01 | Phase 1 (P00) | Pending |
-| SKEL-02 | Phase 1 (P00) | Pending |
-| SKEL-03 | Phase 1 (P00) | Pending |
-| SKEL-04 | Phase 1 (P00) | Pending |
+| SKEL-01 | Phase 1 (P00) | Complete |
+| SKEL-02 | Phase 1 (P00) | Complete |
+| SKEL-03 | Phase 1 (P00) | Complete |
+| SKEL-04 | Phase 1 (P00) | Complete |
 | AUTH-01 | Phase 2 (P01) | Pending |
 | AUTH-02 | Phase 2 (P01) | Pending |
 | AUTH-03 | Phase 2 (P01) | Pending |
@@ -150,4 +150,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-12-08*
-*Last updated: 2026-12-10 after roadmap creation*
+*Last updated: 2026-12-10 after P00 verification*
