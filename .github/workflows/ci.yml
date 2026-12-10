@@ -22,28 +22,15 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Verify backend
-        run: |
-          dotnet restore backend/Taza.sln
-          dotnet build backend/Taza.sln --no-restore
-          dotnet format backend/Taza.sln --verify-no-changes
-          dotnet test backend/Taza.sln --no-build
-      - name: Verify frontend
+      - name: Install frontend dependencies
         working-directory: frontend
-        run: |
-          npm ci
-          npm run lint
-          npm run typecheck
-          npm run test:unit
-          npm run build
+        run: npm ci
       - name: Install Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
-      - name: Start test stack
-        run: docker compose -f docker-compose.test.yml up -d --build --wait --wait-timeout 120
-      - name: Run four-viewport tests
-        working-directory: frontend
-        run: npm run test:e2e
+      - name: Run the phase and regression checks
+        shell: pwsh
+        run: ./scripts/verify-phase.ps1 -Phase P00
       - name: Capture container logs
         if: failure()
         run: docker compose -f docker-compose.test.yml logs --no-color
