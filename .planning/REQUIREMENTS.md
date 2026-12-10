@@ -108,46 +108,46 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SKEL-01 | Pending | Pending |
-| SKEL-02 | Pending | Pending |
-| SKEL-03 | Pending | Pending |
-| SKEL-04 | Pending | Pending |
-| AUTH-01 | Pending | Pending |
-| AUTH-02 | Pending | Pending |
-| AUTH-03 | Pending | Pending |
-| AUTH-04 | Pending | Pending |
-| AUTH-05 | Pending | Pending |
-| I18N-01 | Pending | Pending |
-| MAST-01 | Pending | Pending |
-| MAST-02 | Pending | Pending |
-| ORDR-01 | Pending | Pending |
-| ORDR-02 | Pending | Pending |
-| DESN-01 | Pending | Pending |
-| DESN-02 | Pending | Pending |
-| INVT-01 | Pending | Pending |
-| INVT-02 | Pending | Pending |
-| MATL-01 | Pending | Pending |
-| MATL-02 | Pending | Pending |
-| SMPL-01 | Pending | Pending |
-| SMPL-02 | Pending | Pending |
-| PROD-01 | Pending | Pending |
-| PROD-02 | Pending | Pending |
-| BILL-01 | Pending | Pending |
-| BILL-02 | Pending | Pending |
-| DLVR-01 | Pending | Pending |
-| DLVR-02 | Pending | Pending |
-| NOTF-01 | Pending | Pending |
-| NOTF-02 | Pending | Pending |
-| RPTS-01 | Pending | Pending |
-| RPTS-02 | Pending | Pending |
-| HARD-01 | Pending | Pending |
-| HARD-02 | Pending | Pending |
+| SKEL-01 | Phase 1 (P00) | Pending |
+| SKEL-02 | Phase 1 (P00) | Pending |
+| SKEL-03 | Phase 1 (P00) | Pending |
+| SKEL-04 | Phase 1 (P00) | Pending |
+| AUTH-01 | Phase 2 (P01) | Pending |
+| AUTH-02 | Phase 2 (P01) | Pending |
+| AUTH-03 | Phase 2 (P01) | Pending |
+| AUTH-04 | Phase 2 (P01) | Pending |
+| AUTH-05 | Phase 2 (P01) | Pending |
+| I18N-01 | Phase 2 (P01) | Pending |
+| MAST-01 | Phase 3 (P02) | Pending |
+| MAST-02 | Phase 3 (P02) | Pending |
+| ORDR-01 | Phase 4 (P03) | Pending |
+| ORDR-02 | Phase 4 (P03) | Pending |
+| DESN-01 | Phase 5 (P04) | Pending |
+| DESN-02 | Phase 5 (P04) | Pending |
+| INVT-01 | Phase 6 (P05) | Pending |
+| INVT-02 | Phase 6 (P05) | Pending |
+| MATL-01 | Phase 7 (P06) | Pending |
+| MATL-02 | Phase 7 (P06) | Pending |
+| SMPL-01 | Phase 8 (P07) | Pending |
+| SMPL-02 | Phase 8 (P07) | Pending |
+| PROD-01 | Phase 9 (P08) | Pending |
+| PROD-02 | Phase 9 (P08) | Pending |
+| BILL-01 | Phase 10 (P09) | Pending |
+| BILL-02 | Phase 10 (P09) | Pending |
+| DLVR-01 | Phase 11 (P10) | Pending |
+| DLVR-02 | Phase 11 (P10) | Pending |
+| NOTF-01 | Phase 12 (P11) | Pending |
+| NOTF-02 | Phase 12 (P11) | Pending |
+| RPTS-01 | Phase 13 (P12) | Pending |
+| RPTS-02 | Phase 13 (P12) | Pending |
+| HARD-01 | Phase 14 (P13) | Pending |
+| HARD-02 | Phase 14 (P13) | Pending |
 
 **Coverage:**
 - v1 requirements: 34 total
-- Mapped to phases: 0 (awaiting roadmap creation)
-- Unmapped: 34
+- Mapped to phases: 34 (100%)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-08*
-*Last updated: 2026-12-08 after initial definition*
+*Last updated: 2026-12-10 after roadmap creation*
