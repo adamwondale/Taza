@@ -9,7 +9,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend (`Taza.Application`) | `FluentValidation.DependencyInjectionExtensions` | 12.2.0 | 2026-12-10 | Assembly validator DI registration |
 | Backend (`Taza.Infrastructure`) | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | 2026-12-10 | Requested `10.0.*` (blocks `11.0.x` auto-resolution) |
 | Backend (`Taza.Infrastructure`) | `EFCore.NamingConventions` | 10.0.1 | 2026-12-10 | Requested `10.0.*` for `UseSnakeCaseNamingConvention()` |
-| Backend (`Taza.Infrastructure`, `Taza.Api`) | `Microsoft.EntityFrameworkCore.Design` | 10.0.16 | 2026-12-10 | Requested `10.0.*` (`PrivateAssets="all"`) for EF migrations |
+| Backend (`Taza.Infrastructure`, `Taza.Api`) | `Microsoft.EntityFrameworkCore.Design` | 10.0.15 | 2026-12-10 | Pinned `10.0.15` (`PrivateAssets="all"`) to match `Npgsql.EntityFrameworkCore.PostgreSQL` `10.0.4` EF Core `10.0.15` dependency |
 | Backend (`Taza.Api`) | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | 2026-12-10 | Requested `10.0.*`; native `/openapi/v1.json` (no Swashbuckle) |
 | Backend (`Taza.Api`) | `Serilog.AspNetCore` | 10.0.0 | 2026-12-10 | Requested `10.0.*`; structured logging |
 | Backend (`Tests`) | `Microsoft.NET.Test.Sdk` | 18.13.0 | 2026-12-10 | xUnit test host (`Taza.Domain.Tests`, `Taza.Application.Tests`) |
