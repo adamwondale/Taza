@@ -57,7 +57,7 @@ Spec `e2e/tests/p00-skeleton.spec.ts`.
 
 - [x] All UT-00, VT-00, E2E-00 tests pass; E2E on all 4 projects
 - [x] `docker compose -f docker-compose.test.yml up` starts the full stack from a clean clone
-- [x] `scripts/verify-phase.ps1 -Phase P00` exits 0 in [CI](https://github.com/adamwondale/Taza/actions/runs/48559720115)
+- [x] `scripts/verify-phase.ps1 -Phase P00` exits 0 on Windows and in [CI](https://github.com/adamwondale/Taza/actions/runs/48559720115)
 - [x] CI green on `phase/P00-walking-skeleton`
 - [x] `docs/decisions/versions.md` lists every pinned package
 

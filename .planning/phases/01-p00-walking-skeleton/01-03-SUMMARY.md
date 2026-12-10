@@ -11,4 +11,4 @@ Both Compose files wire PostgreSQL 17, MinIO, ASP.NET Core and Nginx. The test p
 
 The Playwright harness runs the three API checks on desktop and both UI checks on all four viewports. It verifies readiness against PostgreSQL, preserves the 404 ProblemDetails response through Nginx, and checks the 44 px menu control and horizontal overflow. The phase gate now drives GitHub Actions, runs the phase-filtered checks and follows them with full regression.
 
-The four services became healthy and the Playwright suite passed on [GitHub Actions run 48558312001](https://github.com/adamwondale/Taza/actions/runs/48558312001). The complete phase gate passed on [run 48559720115](https://github.com/adamwondale/Taza/actions/runs/48559720115). Implementation commits are `b3733fd` and `eb408b5`.
+The four services became healthy and the Playwright suite passed on [GitHub Actions run 48558312001](https://github.com/adamwondale/Taza/actions/runs/48558312001). The complete phase gate later passed on Windows and on [run 48559720115](https://github.com/adamwondale/Taza/actions/runs/48559720115). Implementation commits are `b3733fd` and `eb408b5`.

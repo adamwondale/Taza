@@ -11,6 +11,7 @@ This folder is the build plan for the Taza Order, Production and Inventory Manag
 | [02-backend-guide.md](02-backend-guide.md) | ASP.NET Core architecture, domain model, state machine, error codes, API rules | Before any backend task |
 | [03-frontend-guide.md](03-frontend-guide.md) | Refine + Ant Design structure, responsive/mobile rules, i18n, selectors | Before any frontend task |
 | [04-test-strategy.md](04-test-strategy.md) | Test layers, viewports, seed data, helpers, how to run a phase gate | Before writing tests |
+| [05-ui-screens.md](05-ui-screens.md) | Colour tokens, Stitch prompts, full screen inventory | Before designing or building any screen |
 | [phases/](phases/) | One file per phase: scope, tasks, exact tests, exit gate | The phase you are working on |
 
 ## Phase list
