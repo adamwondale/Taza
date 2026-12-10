@@ -1,12 +1,16 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serilog;
 using Taza.Api.Endpoints;
 using Taza.Api.Errors;
 using Taza.Api.Middleware;
+using Taza.Api.Serialization;
 using Taza.Application;
+using Taza.Application.Common.Auth;
 using Taza.Domain.Common;
 using Taza.Infrastructure;
 using Taza.Infrastructure.Persistence;
@@ -20,16 +24,30 @@ builder.Host.UseSerilog((context, configuration) =>
         .WriteTo.Console());
 
 builder.Services.TryAddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton(serviceProvider =>
+    new PriceFieldJsonTypeInfoModifier(() =>
+        serviceProvider
+            .GetRequiredService<IHttpContextAccessor>()
+            .HttpContext?
+            .RequestServices
+            .GetService<ICurrentUser>()));
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+    options.AddSchemaTransformer<PriceFieldOpenApiSchemaTransformer>());
 builder.Services.AddProblemDetails();
 
-builder.Services.ConfigureHttpJsonOptions(options =>
-{
-    options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
-});
+builder.Services.AddOptions<JsonOptions>()
+    .Configure<PriceFieldJsonTypeInfoModifier>((options, modifier) =>
+    {
+        options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        options.SerializerOptions.TypeInfoResolver = new DefaultJsonTypeInfoResolver
+        {
+            Modifiers = { modifier.Modify },
+        };
+    });
 
 var app = builder.Build();
 

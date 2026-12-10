@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 using Shouldly;
 using Taza.Api.Serialization;
@@ -73,7 +74,14 @@ public sealed class PriceFieldSerializationTests
         {
             Required = new HashSet<string>(StringComparer.Ordinal) { "title", "totalAmount" },
         };
-        var context = new OpenApiSchemaTransformerContext { JsonTypeInfo = typeInfo };
+        var context = new OpenApiSchemaTransformerContext
+        {
+            DocumentName = "v1",
+            ParameterDescription = new Microsoft.AspNetCore.Mvc.ApiExplorer.ApiParameterDescription(),
+            JsonPropertyInfo = null!,
+            ApplicationServices = new Microsoft.Extensions.DependencyInjection.ServiceCollection().BuildServiceProvider(),
+            JsonTypeInfo = typeInfo,
+        };
 
         await new PriceFieldOpenApiSchemaTransformer().TransformAsync(schema, context, CancellationToken.None);
 
