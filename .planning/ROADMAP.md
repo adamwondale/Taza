@@ -58,7 +58,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   3. DTO properties tagged with `[PriceField]` are completely omitted from serialized JSON (not `null`) when the caller lacks `prices.view`, and `IOpenApiSchemaTransformer` marks them optional (`?:`) for `npm run gen:api`.
   4. `SecondManager` and `SystemAdmin` can create, edit, deactivate, and reset passwords for users (`/api/users`), while floor roles see only floor navigation and receive `403 AUTH_FORBIDDEN` on office APIs.
   5. Users can switch `am`/`en` (`lang-switch`) and `ethiopian`/`gregorian` (`PATCH /api/me`) with persistence across reload, and both backend and frontend render accurate Ethiopian/Gregorian `<DualDate>` values across 2020–2030 including `Pagume 5/6` leap years.
-**Plans:** TBD
+**Plans:** 1/3 plans executed
+- [x] 02-01-PLAN.md
+- [ ] 02-02-PLAN.md
+- [ ] 02-03-PLAN.md
 
 ### Phase 3: P02 - Master Data
 **Goal:** Enable office staff to manage clients (with Ethiopian phone validation and duplicate warnings), the bilingual item catalog with per-store reorder levels (`STORE_2F`, `STORE_6F`), and suppliers.
@@ -225,7 +228,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. P00 - Walking Skeleton | 3/3 | Complete | 2026-12-10 |
-| 2. P01 - Auth, RBAC Core, Language & Calendar | 0/3 | Planned | - |
+| 2. P01 - Auth, RBAC Core, Language & Calendar | 1/3 | In Progress | - |
 | 3. P02 - Master Data | 0/0 | Not started | - |
 | 4. P03 - Order Intake & State Machine Core | 0/0 | Not started | - |
 | 5. P04 - Design & Gate 1 | 0/0 | Not started | - |

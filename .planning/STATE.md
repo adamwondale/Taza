@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: P01 - Auth, RBAC Core, Language & Calendar
-status: ready_to_execute
-stopped_at: Phase 01 complete. Phase 02 is planned.
-last_updated: "2026-12-10T13:54:44Z"
+status: executing
+stopped_at: Completed 02-01-PLAN.md (RBAC core, price redaction, Ethiopian calendar)
+last_updated: "2026-12-10T17:42:40.243Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 01 passed the full Compose phase gate in CI
-state_head: eb408b59fe88d35d57e4bf3f5635f3fab9eb560e
+last_activity_desc: Plan 02-01 completed; backend build, format, and P00/P01 tests pass
+state_head: 006a96bddff4bf382f19a0d55cb3ad34508b567d
 progress:
   total_phases: 14
   completed_phases: 1
   total_plans: 6
-  completed_plans: 3
-  percent: 50
+  completed_plans: 4
+  percent: 7
 ---
 
 # Project State
@@ -27,19 +27,19 @@ See: .planning/PROJECT.md (updated 2026-12-08)
 
 ## Current Position
 
-Phase: 02 (P01 - Auth, RBAC Core, Language & Calendar) — PLANNED
-Plan: 0 of 3 complete
-Status: Ready to execute
-Last activity: 2026-12-10 — Phase 01 passed the full CI gate
+Phase: 02 (P01 - Auth, RBAC Core, Language & Calendar) — EXECUTING
+Plan: 1 of 3 complete
+Status: Plan 02-01 complete — RBAC core, price redaction, and calendar helpers verified
+Last activity: 2026-12-10 — Plan 02-01 completed (commit `006a96b`)
 
-Progress: [█████░░░░░] 50% of currently planned work
+Progress: [█░░░░░░░░░] 7% of currently planned work
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 3
-- Average duration: - min
-- Total execution time: 0.0 hours
+- Total plans completed: 4
+- Average duration: 55m
+- Total execution time: 0.9 hours
 
 **By Phase:**
 
@@ -48,6 +48,11 @@ Progress: [█████░░░░░] 50% of currently planned work
 | - | - | - | - |
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 02 P01 | 55m | 3 tasks | 18 files |
 
 ## Accumulated Context
 
@@ -59,6 +64,9 @@ Decisions are logged in `.planning/PROJECT.md` Key Decisions table and `.plannin
 - [Pre-P00]: Belt-and-suspenders RBAC (`Taza.Api` policies from `PermissionMatrix` + `ICurrentUser` in `Taza.Application` handlers).
 - [Pre-P00]: Lightweight JWT + per-request cached `UserAuthSnapshot` validation in `JwtBearerEvents.OnTokenValidated`.
 - [Pre-P00]: `[PriceField]` attribute + `System.Text.Json` contract modifier (`ShouldSerialize`) + `IOpenApiSchemaTransformer` (`?:`) for zero-leak price redaction.
+- [P01/02-01]: `SecondManager` holds all 38 permissions; `SystemAdmin` holds `users.manage` only, so role separation stays auditable.
+- [P01/02-01]: `OrderStateMachine` ships transition metadata only in P01; endpoints in P03 will consume it, and `Order.Apply` stays in P03.
+- [P01/02-01]: Calendar math uses the `1723856` JDN epoch and treats Ethiopian leap years as `year % 4 == 3` (Pagume 6).
 
 ### Pending Todos
 
@@ -75,6 +83,6 @@ Decisions are logged in `.planning/PROJECT.md` Key Decisions table and `.plannin
 
 ## Session Continuity
 
-Last session: 2026-12-10
-Stopped at: Phase 01 complete. GitHub Actions run 48559720115 passed the phase gate and full regression. The three Phase 02 plans are ready.
+Last session: 2026-12-10T17:42:39.852Z
+Stopped at: Completed 02-01-PLAN.md (RBAC core, price redaction, Ethiopian calendar)
 Resume file: None
