@@ -71,9 +71,9 @@
 
 ## Exit checklist
 
-- [ ] All UT-01, VT-01, E2E-01 pass (E2E on 4 viewports) + full regression
-- [ ] Permission matrix reviewed against SRS §3 line by line
-- [ ] No hard-coded user-facing strings (ESLint rule `i18next/no-literal-string` on)
+- [x] All UT-01, VT-01, E2E-01 pass (E2E on 4 viewports) + full regression
+- [x] Permission matrix reviewed against SRS §3 line by line
+- [x] No hard-coded user-facing strings (ESLint rule `i18next/no-literal-string` on)
 
 ## Open questions
 

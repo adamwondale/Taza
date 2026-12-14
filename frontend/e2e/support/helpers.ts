@@ -31,6 +31,7 @@ export async function expectProblem(response: APIResponse, status: number, code:
 
 export async function openNav(page: Page) {
   const trigger = page.getByTestId('nav-menu-button');
+  await expect(page.getByTestId('nav-sider').or(trigger)).toBeVisible();
   if (await trigger.isVisible()) {
     await expectTouchTarget(trigger);
     await trigger.click();

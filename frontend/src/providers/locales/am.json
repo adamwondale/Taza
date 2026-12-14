@@ -1,6 +1,109 @@
 {
-  "app": { "title": "ታዛ" },
-  "login": { "subtitle": "ማተሚያ እና ማስታወቂያ" },
-  "nav": { "home": "መነሻ", "menu": "ምናሌውን ክፈት", "shellTitle": "የሥራ ቦታ" },
-  "errors": { "UNKNOWN": "ጥያቄውን ማጠናቀቅ አልተቻለም።", "NOT_FOUND": "የተጠየቀው ንጥል አልተገኘም።" }
+  "app": {
+    "title": "ታዛ"
+  },
+  "login": {
+    "subtitle": "ማተሚያ እና ማስታወቂያ"
+  },
+  "auth": {
+    "username": "የተጠቃሚ ስም",
+    "password": "የይለፍ ቃል",
+    "rememberDevice": "ይህን መሣሪያ አስታውስ",
+    "signIn": "ግባ",
+    "logout": "ውጣ",
+    "session": "የመግቢያ ሁኔታ በመፈተሽ ላይ"
+  },
+  "nav": {
+    "home": "መነሻ",
+    "menu": "ምናሌውን ክፈት",
+    "shellTitle": "የሥራ ቦታ",
+    "dashboard": "ዋና ገጽ",
+    "orders": "ትዕዛዞች",
+    "floor": "የወለል ሥራዎች",
+    "users": "ተጠቃሚዎች",
+    "profile": "መገለጫ"
+  },
+  "dashboard": {
+    "title": "ዋና ገጽ",
+    "today": "ዛሬ",
+    "welcome": "እንኳን ደህና መጡ፣ {{name}}።"
+  },
+  "floor": {
+    "title": "የወለል ሥራዎች"
+  },
+  "orders": {
+    "title": "ትዕዛዞች"
+  },
+  "profile": {
+    "title": "መገለጫ",
+    "language": "ቋንቋ",
+    "calendar": "የቀን መቁጠሪያ",
+    "languageSwitch": "ቋንቋን ወደ {{language}} ቀይር",
+    "english": "እንግሊዝኛ",
+    "amharic": "አማርኛ",
+    "ethiopian": "የኢትዮጵያ",
+    "gregorian": "ግሪጎሪያን",
+    "updated": "መገለጫው ተዘምኗል"
+  },
+  "users": {
+    "title": "ተጠቃሚዎች",
+    "create": "ተጠቃሚ ፍጠር",
+    "edit": "አርም",
+    "deactivate": "አቦዝን",
+    "confirmDeactivate": "{{userName}} ይቦዝን?",
+    "resetPassword": "የይለፍ ቃል ቀይር",
+    "newPassword": "አዲስ የይለፍ ቃል",
+    "name": "ስም",
+    "username": "የተጠቃሚ ስም",
+    "role": "የሥራ ድርሻ",
+    "floor": "ወለል",
+    "phone": "ስልክ",
+    "password": "የይለፍ ቃል",
+    "status": "ሁኔታ",
+    "active": "ንቁ",
+    "inactive": "ቦዝኗል",
+    "actions": "ድርጊቶች",
+    "search": "በስም ወይም በተጠቃሚ ስም ፈልግ",
+    "allRoles": "ሁሉም የሥራ ድርሻዎች",
+    "allStatuses": "ሁሉም ሁኔታዎች",
+    "noUsers": "ተጠቃሚ አልተገኘም",
+    "saved": "ተጠቃሚው ተቀምጧል",
+    "deactivated": "ተጠቃሚው ቦዝኗል",
+    "passwordReset": "የይለፍ ቃሉ ተቀይሯል"
+  },
+  "roles": {
+    "firstManager": "የመጀመሪያ ኃላፊ",
+    "secondManager": "ሁለተኛ ኃላፊ",
+    "designer": "ዲዛይነር",
+    "accountant": "የሂሳብ ባለሙያ",
+    "printLead": "የማተሚያ ቡድን ኃላፊ",
+    "printOperator": "የማተሚያ ኦፕሬተር",
+    "garmentLead": "የልብስ ማምረቻ ኃላፊ",
+    "garmentOperator": "የልብስ ማምረቻ ኦፕሬተር",
+    "systemAdmin": "የሥርዓት አስተዳዳሪ"
+  },
+  "common": {
+    "save": "አስቀምጥ",
+    "cancel": "ሰርዝ",
+    "loading": "በመጫን ላይ",
+    "required": "ይህ መስክ አስፈላጊ ነው",
+    "minPassword": "ቢያንስ {{count}} ቁምፊዎች ይጠቀሙ",
+    "tryAgain": "እንደገና ሞክር",
+    "back": "ወደ ዋና ገጽ ተመለስ",
+    "switchToAmharic": "አማ",
+    "switchToEnglish": "EN",
+    "nextPage": "ቀጣይ ገጽ",
+    "previousPage": "ያለፈው ገጽ"
+  },
+  "errors": {
+    "UNKNOWN": "ጥያቄውን ማጠናቀቅ አልተቻለም።",
+    "NOT_FOUND": "የተጠየቀው ንጥል አልተገኘም።",
+    "AUTH_INVALID_CREDENTIALS": "የተጠቃሚ ስሙ ወይም የይለፍ ቃሉ ስህተት ነው።",
+    "AUTH_UNAUTHENTICATED": "የመግቢያ ጊዜዎ አልፏል። እንደገና ይግቡ።",
+    "AUTH_FORBIDDEN": "ይህን ለማድረግ ፈቃድ የለዎትም።",
+    "AUTH_RATE_LIMITED": "ብዙ የመግቢያ ሙከራዎች ተደርገዋል። ቆይተው ይሞክሩ።",
+    "VALIDATION_FAILED": "የተመለከቱትን መስኮች ፈትሸው እንደገና ይሞክሩ።",
+    "USER_DUPLICATE_USERNAME": "ይህ የተጠቃሚ ስም ቀድሞ ተይዟል።",
+    "USER_NOT_FOUND": "ይህ ተጠቃሚ አልተገኘም።"
+  }
 }

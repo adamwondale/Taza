@@ -1,4 +1,4 @@
-import { Card, List, Table } from 'antd';
+import { Card, Empty, List, Table } from 'antd';
 import type { TableProps } from 'antd';
 import type { Key, ReactNode } from 'react';
 import { useMediaQuery } from './useMediaQuery';
@@ -9,17 +9,20 @@ type ResponsiveListProps<T extends object> = {
   rowKey: (item: T) => Key;
   renderCard: (item: T) => ReactNode;
   loading?: boolean;
+  cardTestId?: string;
+  emptyText?: string;
 };
 
 export function ResponsiveList<T extends object>({
-  items, columns, rowKey, renderCard, loading,
+  items, columns, rowKey, renderCard, loading, cardTestId, emptyText,
 }: ResponsiveListProps<T>) {
   const showTable = useMediaQuery('(min-width: 768px)');
+  const locale = emptyText ? { emptyText: <Empty description={emptyText} /> } : undefined;
 
   if (showTable) {
     return (
       <div className="responsive-table">
-        <Table<T> columns={columns} dataSource={items} rowKey={rowKey} loading={loading} pagination={false} />
+        <Table<T> columns={columns} dataSource={items} rowKey={rowKey} loading={loading} pagination={false} locale={locale} />
       </div>
     );
   }
@@ -29,7 +32,12 @@ export function ResponsiveList<T extends object>({
       dataSource={items}
       rowKey={rowKey}
       loading={loading}
-      renderItem={(item) => <List.Item><Card style={{ width: '100%' }}>{renderCard(item)}</Card></List.Item>}
+      locale={locale}
+      renderItem={(item) => (
+        <List.Item>
+          <Card data-testid={cardTestId} style={{ width: '100%' }}>{renderCard(item)}</Card>
+        </List.Item>
+      )}
     />
   );
 }

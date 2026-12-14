@@ -1,6 +1,109 @@
 {
-  "app": { "title": "Taza" },
-  "login": { "subtitle": "Printing and Advertising" },
-  "nav": { "home": "Home", "menu": "Open navigation", "shellTitle": "Workspace" },
-  "errors": { "UNKNOWN": "Could not complete the request.", "NOT_FOUND": "The requested item could not be found." }
+  "app": {
+    "title": "Taza"
+  },
+  "login": {
+    "subtitle": "Printing and Advertising"
+  },
+  "auth": {
+    "username": "Username",
+    "password": "Password",
+    "rememberDevice": "Remember this device",
+    "signIn": "Sign in",
+    "logout": "Sign out",
+    "session": "Checking your session"
+  },
+  "nav": {
+    "home": "Home",
+    "menu": "Open navigation",
+    "shellTitle": "Workspace",
+    "dashboard": "Dashboard",
+    "orders": "Orders",
+    "floor": "Floor queue",
+    "users": "Users",
+    "profile": "Profile"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "today": "Today",
+    "welcome": "Welcome, {{name}}."
+  },
+  "floor": {
+    "title": "Floor queue"
+  },
+  "orders": {
+    "title": "Orders"
+  },
+  "profile": {
+    "title": "Profile",
+    "language": "Language",
+    "calendar": "Calendar",
+    "languageSwitch": "Switch language to {{language}}",
+    "english": "English",
+    "amharic": "አማርኛ",
+    "ethiopian": "Ethiopian",
+    "gregorian": "Gregorian",
+    "updated": "Profile updated"
+  },
+  "users": {
+    "title": "Users",
+    "create": "Create user",
+    "edit": "Edit user",
+    "deactivate": "Deactivate",
+    "confirmDeactivate": "Deactivate {{userName}}?",
+    "resetPassword": "Reset password",
+    "newPassword": "New password",
+    "name": "Name",
+    "username": "Username",
+    "role": "Role",
+    "floor": "Floor",
+    "phone": "Phone",
+    "password": "Password",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "actions": "Actions",
+    "search": "Search by name or username",
+    "allRoles": "All roles",
+    "allStatuses": "All statuses",
+    "noUsers": "No users found",
+    "saved": "User saved",
+    "deactivated": "User deactivated",
+    "passwordReset": "Password reset"
+  },
+  "roles": {
+    "firstManager": "First Manager",
+    "secondManager": "Second Manager",
+    "designer": "Designer",
+    "accountant": "Accountant",
+    "printLead": "Print Lead",
+    "printOperator": "Print Operator",
+    "garmentLead": "Garment Lead",
+    "garmentOperator": "Garment Operator",
+    "systemAdmin": "System Administrator"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading",
+    "required": "This field is required",
+    "minPassword": "Use at least {{count}} characters",
+    "tryAgain": "Try again",
+    "back": "Back to dashboard",
+    "switchToAmharic": "አማ",
+    "switchToEnglish": "EN",
+    "nextPage": "Next page",
+    "previousPage": "Previous page"
+  },
+  "errors": {
+    "UNKNOWN": "Could not complete the request.",
+    "NOT_FOUND": "The requested item could not be found.",
+    "AUTH_INVALID_CREDENTIALS": "The username or password is incorrect.",
+    "AUTH_UNAUTHENTICATED": "Your session has expired. Sign in again.",
+    "AUTH_FORBIDDEN": "You do not have permission to do that.",
+    "AUTH_RATE_LIMITED": "Too many sign-in attempts. Try again later.",
+    "VALIDATION_FAILED": "Check the highlighted fields and try again.",
+    "USER_DUPLICATE_USERNAME": "That username is already in use.",
+    "USER_NOT_FOUND": "This user could not be found."
+  }
 }

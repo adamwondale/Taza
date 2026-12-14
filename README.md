@@ -4,15 +4,18 @@ Order, production and inventory management system for **Taza Printing and Advert
 
 Taza runs printing, garment production, material sales, tenders and advertising. This system tracks every printing and garment job from the moment a client places it until it is delivered and paid. It covers design approval, sample production, mass production, stock and payments.
 
-> **Status:** P00 establishes the API, frontend shell, and test stack. The product roadmap and test cases are in [docs/](docs/README.md).
+> **Status:** P01 adds sign-in, role-based access, user administration, and English and Amharic preferences. [Roadmap and test cases](docs/README.md)
 
-## Run the walking skeleton
+## Run Taza locally
 
-With Docker Compose running, start the development stack and open `http://localhost:8080`.
+With Docker Compose running, start the development stack and open `http://localhost:8080`. Enable demo accounts on a development database to sign in as `sm` with password `Test@12345`.
 
 ```powershell
+$env:TAZA_SEED_DEMO_USERS = 'true'
 docker compose up -d --build --wait
 ```
+
+Production requires a private `Jwt__SigningKey` of at least 32 bytes and an HTTPS entry point. Development and Testing generate a temporary signing key when the setting is absent.
 
 For phase verification, install the frontend dependencies and Chromium, then run the gate. The development and test stacks both use port 8080.
 
@@ -20,7 +23,7 @@ For phase verification, install the frontend dependencies and Chromium, then run
 docker compose down
 npm --prefix frontend ci
 npm --prefix frontend exec -- playwright install chromium
-./scripts/verify-phase.ps1 -Phase P00
+./scripts/verify-phase.ps1 -Phase P01
 docker compose -f docker-compose.test.yml down -v
 ```
 

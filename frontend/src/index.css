@@ -24,8 +24,22 @@ body {
 }
 
 .login-logo {
-  width: min(100%, 160px);
+  width: min(100%, 112px);
   height: auto;
+}
+
+.login-language {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.login-form {
+  margin-top: 24px;
+  text-align: start;
+}
+
+.form-notice {
+  margin-block-end: 16px;
 }
 
 .ant-layout-header.nav-header {
@@ -49,6 +63,55 @@ body {
   object-fit: contain;
 }
 
+.shell {
+  min-height: 100dvh;
+}
+
+.shell-main {
+  min-width: 0;
+}
+
+.app-shell .ant-layout-sider,
+.app-shell .ant-menu-dark {
+  background: #171717;
+}
+
+.app-shell .ant-layout-sider .nav-brand .ant-typography {
+  color: #fff;
+}
+
+.app-shell .ant-menu-dark .ant-menu-item-selected {
+  background: #3a3a3a;
+}
+
+.ant-layout-header.app-header {
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.app-header-title {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nav-header .ant-btn,
+.app-header-actions .ant-btn {
+  min-width: 44px;
+}
+
+.username-label {
+  display: block;
+  max-width: min(26vw, 180px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .shell-content {
   min-width: 0;
   padding: 16px;
@@ -57,6 +120,101 @@ body {
 .responsive-table {
   min-width: 0;
   overflow-x: auto;
+}
+
+.session-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+}
+
+.page-stack {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  max-width: 1320px;
+  margin-inline: auto;
+}
+
+.page-title .ant-typography {
+  margin-block: 0 4px;
+}
+
+.dashboard-date,
+.profile-card {
+  width: min(100%, 560px);
+}
+
+.dual-date {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.dual-date-secondary {
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.users-page-heading,
+.user-card-heading {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.users-filters,
+.user-form-grid,
+.user-card-content,
+.user-name {
+  display: grid;
+  min-width: 0;
+}
+
+.users-filters,
+.user-card-content {
+  gap: 12px;
+}
+
+.users-pagination {
+  justify-content: center;
+}
+
+.user-details {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.user-details dt {
+  color: #595959;
+}
+
+.user-details dd {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .users-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 992px) {
+  .user-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+}
+
+@media (max-width: 575px) {
+  .login-page {
+    padding: 12px;
+  }
 }
 
 .mobile-action-bar {
