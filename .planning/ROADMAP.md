@@ -11,7 +11,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - Decimal phases (e.g., 2.1): Urgent insertions (marked with INSERTED)
 
 - [x] **Phase 1: P00 - Walking Skeleton** - .NET 10 Clean Architecture solution, PostgreSQL/MinIO/Nginx Docker stack, Refine/AntD shell, i18n scaffold, and 4-viewport Playwright/CI harness
-- [ ] **Phase 2: P01 - Auth, RBAC Core, Language & Calendar** - Identity + JWT + `UserAuthSnapshot`, 9-role belt-and-suspenders RBAC, `[PriceField]` JSON/OpenAPI redaction, user admin, Amharic/English i18n, and Ethiopian calendar
+- [x] **Phase 2: P01 - Auth, RBAC Core, Language & Calendar** - Identity + JWT + `UserAuthSnapshot`, 9-role belt-and-suspenders RBAC, `[PriceField]` JSON/OpenAPI redaction, user admin, Amharic/English i18n, and Ethiopian calendar (completed 2026-12-14)
 - [ ] **Phase 3: P02 - Master Data** - Client directory with Ethiopian phone/duplicate warnings, item catalog with `STORE_2F`/`STORE_6F` reorder thresholds, and suppliers
 - [ ] **Phase 4: P03 - Order Intake & State Machine Core** - `TZ-YYYY-NNNNN` orders, garment size breakdowns, server-computed quotations, `OrderStateMachine` (hold/resume/cancel), list & board views
 - [ ] **Phase 5: P04 - Design & Gate 1** - MinIO `IFileStore` with RBAC file access, designer queue, versioned proofs with thumbnails, share log, and Gate 1 client decision
@@ -28,6 +28,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 ## Phase Details
 
 ### Phase 1: P00 - Walking Skeleton
+
 **Goal:** Establish an empty, end-to-end wired .NET 10 Clean Architecture backend, PostgreSQL + MinIO Docker stack, Refine + Ant Design 5 shell, i18n scaffold, and 4-viewport Playwright/CI test harness with zero business features.
 **Mode:** mvp
 **Depends on:** Nothing (first phase)
@@ -39,6 +40,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. `GET /api/health` returns `200 { status: "ok" }`, `GET /api/health/ready` verifies PostgreSQL connectivity, unknown API routes return RFC 7807 `ProblemDetails` with `code`, and `/api/test/reset` is registered only in `Testing` (absent in `Production`).
   3. `docker compose -f docker-compose.test.yml up` boots `nginx`, `api`, `postgres`, and `minio` with `TZ=Africa/Addis_Ababa` and `Noto Sans Ethiopic` fonts.
   4. Opening `/` redirects to `/login` rendering `login-logo` and `"Taza"`, `/_shell` switches between `nav-sider` on desktop and `nav-menu-button`/`nav-drawer` on smaller viewports, `en.json`/`am.json` keys match, and `scripts/verify-phase.ps1 -Phase P00` + CI pass across all 4 viewports with zero horizontal scroll.
+
 **Plans:** 3/3 complete
 
 - [x] [01-01 Backend foundation](phases/01-p00-walking-skeleton/01-01-PLAN.md)
@@ -46,6 +48,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] [01-03 Full-stack verification](phases/01-p00-walking-skeleton/01-03-PLAN.md)
 
 ### Phase 2: P01 - Auth, RBAC Core, Language & Calendar
+
 **Goal:** Implement ASP.NET Core Identity + JWT + `UserAuthSnapshot` validation, belt-and-suspenders 9-role RBAC (`Api` policies + `ICurrentUser` handlers), zero-leak `[PriceField]` JSON/OpenAPI redaction, user administration, Amharic/English i18n, and Ethiopian/Gregorian dual calendar support.
 **Mode:** mvp
 **Depends on:** Phase 1
@@ -58,12 +61,14 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   3. DTO properties tagged with `[PriceField]` are completely omitted from serialized JSON (not `null`) when the caller lacks `prices.view`, and `IOpenApiSchemaTransformer` marks them optional (`?:`) for `npm run gen:api`.
   4. `SecondManager` and `SystemAdmin` can create, edit, deactivate, and reset passwords for users (`/api/users`), while floor roles see only floor navigation and receive `403 AUTH_FORBIDDEN` on office APIs.
   5. Users can switch `am`/`en` (`lang-switch`) and `ethiopian`/`gregorian` (`PATCH /api/me`) with persistence across reload, and both backend and frontend render accurate Ethiopian/Gregorian `<DualDate>` values across 2020–2030 including `Pagume 5/6` leap years.
-**Plans:** 1/3 plans executed
+
+**Plans:** 3/3 plans complete
 - [x] 02-01-PLAN.md
-- [ ] 02-02-PLAN.md
-- [ ] 02-03-PLAN.md
+- [x] 02-02-PLAN.md
+- [x] 02-03-PLAN.md
 
 ### Phase 3: P02 - Master Data
+
 **Goal:** Enable office staff to manage clients (with Ethiopian phone validation and duplicate warnings), the bilingual item catalog with per-store reorder levels (`STORE_2F`, `STORE_6F`), and suppliers.
 **Mode:** mvp
 **Depends on:** Phase 2
@@ -74,9 +79,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. Authorized office roles (`FirstManager`, `SecondManager`, `Accountant`) can search, page (`{ items, total }`), create, and edit clients with Ethiopian phone validation (`09`/`07`/`+251`), while non-authorized roles (e.g., `Designer`) receive `403 AUTH_FORBIDDEN`.
   2. Creating a client with an existing normalized phone or TIN surfaces a non-blocking duplicate warning (`client-duplicate-warning`) allowing `"Save anyway"`.
   3. Authorized roles can create and update items with unique uppercased codes, required Amharic/English names, suppliers, and per-store reorder thresholds for seeded `STORE_2F` and `STORE_6F` locations, rendering cleanly as cards on mobile/small viewports.
+
 **Plans:** TBD
 
 ### Phase 4: P03 - Order Intake & State Machine Core
+
 **Goal:** Enable managers to create Printing and Garment orders (`TZ-YYYY-NNNNN`) with server-computed quotations and payment terms, manage orders via list and board views, and enforce `OrderStateMachine` lifecycle transitions (`create`, `hold`, `resume`, `cancel`).
 **Mode:** mvp
 **Depends on:** Phase 3
@@ -87,9 +94,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. `FirstManager` and `SecondManager` can create Printing and Garment orders (with garment size breakdown summing to quantity, server-computed half-away-from-zero quotation totals, duplicate-order support, and `isOverdue` evaluation) receiving sequential `TZ-YYYY-NNNNN` numbers.
   2. `OrderStateMachine` in `Taza.Domain` owns all 15 statuses, `OrderStatusHistory`, `RowVersion` concurrency, and `allowedActions[]`; `hold` stores `PreviousStatus`, `resume` restores it, `cancel` is restricted to `SecondManager`, and invalid transitions return `409 ORDER_INVALID_TRANSITION`.
   3. Order list, board (`orders-board` with desktop columns and mobile segmented cards), and single-column mobile intake form with sticky `mobile-action-bar` pass across all 4 viewports while omitting all `[PriceField]` values for `Designer` and floor roles.
+
 **Plans:** TBD
 
 ### Phase 5: P04 - Design & Gate 1
+
 **Goal:** Implement MinIO `IFileStore` with RBAC-checked file access, designer queues, immutable proof versioning (`v1`, `v2`…), share logging, and the Gate 1 client design approval workflow.
 **Mode:** mvp
 **Depends on:** Phase 4
@@ -100,9 +109,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. `IFileStore` (MinIO) stores uploaded proofs and design source files (`JPG`/`PNG`/`PDF` <= 50 MB; `AI`/`PSD`/`CDR` <= 200 MB; invalid types/sizes rejected with `400 VALIDATION_FAILED`), generates 400 px thumbnails, and streams files exclusively via RBAC-checked `GET /api/files/{id}`.
   2. `SecondManager` can start design (`start-design`, enforcing `BeforeDesign` deposit gate via `IDepositPolicy`), and `Designer` users can view unassigned/assigned queues (`GET /api/design-queue`), self-assign, and upload immutable proof versions (`v1`, `v2`…) via desktop dropzone or mobile file picker.
   3. `FirstManager` and `SecondManager` can download proofs, log share channels (`mark-proof-shared`), and log Gate 1 client decisions (`approved` → `DesignApproved`, `changesRequested` → `DesignInProgress` incrementing `DesignRevisions`, `rejected` → `OnHold` or SM-only `Cancelled`), blocking non-decision actions while in `AwaitingDesignApproval`.
+
 **Plans:** TBD
 
 ### Phase 6: P05 - Inventory
+
 **Goal:** Build the append-only `StockLedger` per store (`STORE_2F`, `STORE_6F`) with row-locked balance updates, stock-in, photo-backed damage approvals, two-step inter-store transfers, physical stock counts, and state-transition alerts.
 **Mode:** mvp
 **Depends on:** Phase 3
@@ -113,9 +124,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. `StockLedger.Post` appends immutable `StockMovement` rows (no PUT/PATCH/DELETE API routes) and updates cached `ItemLocation.OnHand`/`Reserved` inside explicit `SELECT ... FOR UPDATE` transactions, rejecting any movement that drives balance negative with `409 STOCK_NEGATIVE_NOT_ALLOWED`.
   2. `SecondManager` and store-scoped floor leads (`PrintLead` for `STORE_2F`, `GarmentLead` for `STORE_6F`, `403` across stores) can record `StockIn`, initiate/receive two-step `STORE_2F` ↔ `STORE_6F` transfers, submit photo-backed `DamageRequest`s for SM approval, and run SM physical stock counts.
   3. Crossing `Ok`/`Low`/`Out` thresholds raises `StockAlert` notifications exactly once per state transition, and all stock screens (including mobile camera damage upload and numeric inputs) pass on all 4 viewports.
+
 **Plans:** TBD
 
 ### Phase 7: P06 - Materials & Allocation
+
 **Goal:** Enable the Second Manager to define order `MaterialRequirement` lines, atomically reserve/release Taza stock without overselling or deadlocks, record client-supplied material receipts, and maintain exact derived `MaterialStatus`.
 **Mode:** mvp
 **Depends on:** Phase 4, Phase 6
@@ -126,9 +139,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. `SecondManager` can define `MaterialRequirement` lines (`Taza` vs `Client`, `Sample` vs `Production` stage; read-only for `FirstManager`; locked with `ORDER_LOCKED` after mass production authorization), automatically routing Printing to `STORE_2F` and Garment to `STORE_6F`.
   2. `MaterialAllocator` reserves/releases available Taza stock atomically using deterministic `(ItemId, LocationId)` `SELECT ... FOR UPDATE` lock ordering so parallel reservations never oversell or deadlock (`E2E-06-08 --repeat-each=10` passes).
   3. `MaterialStatus` (`NotDefined`, `Shortage`, `AwaitingClientMaterial`, `External`, `Ready`) derives accurately, shortage raises notifications for SM/FM, `StockIn` auto-allocates waiting orders oldest-deadline-first, and `ClientMaterialReceipt` updates client-supplied progress without touching Taza stock.
+
 **Plans:** TBD
 
 ### Phase 8: P07 - Samples & Gate 2
+
 **Goal:** Automatically route sample production tickets to the 2nd or 6th floor upon Gate 1 approval, deliver a mobile-first (`360x640`) floor interface with photo evidence, and enforce the Gate 2 sample approval loop/skip rules.
 **Mode:** mvp
 **Depends on:** Phase 5, Phase 7
@@ -139,9 +154,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. `DesignApproved` (when `SampleRequired=true`) automatically moves orders to `SampleInProduction` and creates a floor-routed `ProductionTicket` (Printing → Floor 2, Garment → Floor 6), while `SecondManager` can waive samples (`skip-sample` with reason) when `SampleRequired=false`.
   2. Floor leads/operators see only their own floor's tickets on `/floor` with zero price fields, can assign workers (lead), start/pause with reason, and mark sample ready (`mark-sample-ready`) with camera photo evidence (`capture="environment"`), atomically issuing Sample-stage Taza materials.
   3. `FirstManager` and `SecondManager` can present samples and log Gate 2 decisions (`approved` → `SampleApproved`, `changesRequested` with `scope=sample` or `scope=design` resetting Gate 1, `rejected` → `OnHold`/SM `Cancelled`), and mass production remains blocked (`409 ORDER_INVALID_TRANSITION`) until `SampleApproved`.
+
 **Plans:** TBD
 
 ### Phase 9: P08 - Mass Production
+
 **Goal:** Enforce Second Manager mass production authorization (materials ready + deposit gate), convert reserved production stock into `Issue` movements, track daily per-size/per-floor output, and enforce target completion or SM override.
 **Mode:** mvp
 **Depends on:** Phase 7, Phase 8
@@ -152,9 +169,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. Only `SecondManager` can execute `authorize-mass-production`, previewing and atomically converting Production-stage Taza reservations into `Issue` movements and creating the Mass `ProductionTicket`, while rejecting unready materials (`ORDER_MATERIALS_NOT_READY`) or unmet deposit (`ORDER_DEPOSIT_NOT_RECEIVED`).
   2. Client-material (`External`) orders authorize cleanly with zero stock movement mutations, and failed stock issue rolls back the status transition atomically (`UT-08-18`).
   3. Assigned floor staff log daily good/waste outputs (with per-size tracking for garments) on mobile-friendly numeric keypads; `report-production-complete` enforces `good >= target` unless `SecondManager` supplies an override reason, posts extra/returned material movements, and alerts SM, FM, and Accountant.
+
 **Plans:** TBD
 
 ### Phase 10: P09 - Billing & Payments
+
 **Goal:** Deliver deposit and final invoicing, immutable append-only `Payment` rows with reversals, full cheque clearing lifecycle, credit authorization, real `IDepositPolicy` gates, auto-ready-for-delivery transitions, and client balances/refunds.
 **Mode:** mvp
 **Depends on:** Phase 9
@@ -165,9 +184,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. Finance roles issue deposit invoices at any status and final invoices only from `ProductionCompleted` onward (`PAYMENT_FINAL_INVOICE_LOCKED`), and record immutable `Payment` rows (`Cash`, `BankTransfer`, `Cheque`) where edits/deletes are rejected and corrections use `POST /api/payments/{id}/reverse`.
   2. Cheque status transitions (`Received` → `Deposited` → `Cleared` or `Bounced`) ensure only `Cleared` cheques count toward `Paid` (bounced cheques reopen balance and notify Accountant/SM), while real `IDepositPolicy` gates `start-design` and `authorize-mass-production`.
   3. `SecondManager` can authorize credit (`CreditAuthorization`) with overdue ageing tracked on the Receivables view; `ProductionCompleted` + (`Paid` or `CreditAuthorized`) triggers `auto-ready-for-delivery`; client balances and `RefundDue` decisions update accurately; and designers/floor roles remain completely blocked from all money data (`AT-12`).
+
 **Plans:** TBD
 
 ### Phase 11: P10 - Delivery & Closure
+
 **Goal:** Complete the physical order lifecycle with partial and full delivery recording, early Second Manager closure, full post-closure immutability (`ORDER_LOCKED`), and complete cancellation cleanup.
 **Mode:** mvp
 **Depends on:** Phase 10
@@ -178,9 +199,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. `FirstManager` and `SecondManager` record partial or full deliveries on `ReadyForDelivery` orders (requiring receiver name/phone, quantity, and optional signed delivery-note camera photo), auto-closing the order (`DeliveredAndClosed`) when cumulative delivered >= ordered, or allowing `SecondManager` to close early with a reason.
   2. Orders in `DeliveredAndClosed` or `Cancelled` reject all edits (`409 ORDER_LOCKED`) except payments against an open credit balance.
   3. Cancelling any non-terminal order (`SecondManager`) releases all unissued stock reservations, closes/pauses open floor production tickets while preserving issued stock, and flags received money as `RefundDue`; the full UI-driven printing happy path (`E2E-10-09`) passes end-to-end.
+
 **Plans:** TBD
 
 ### Phase 12: P11 - Notifications
+
 **Goal:** Deliver every SRS event to the right users via transactional `NotificationOutbox`, Hangfire workers, user-scoped price-safe SignalR push, Telegram Bot deep-link pairing, and `08:00 EAT` scheduled reminders.
 **Mode:** mvp
 **Depends on:** Phase 11
@@ -191,9 +214,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. Business mutations persist `NotificationOutbox` rows in the same `IUnitOfWork` transaction; Hangfire reliably processes retries and dispatches localized, price-safe messages (zero ETB amounts for designers/floor roles) to SignalR `/hubs/notifications` (`user:{userId}` groups) and `Telegram.Bot`.
   2. Real-time alerts increment `notif-bell` and invalidate Refine queries within 5 seconds without page reload, and users can pair/unlink Telegram via 15-minute `t.me/` deep links (QR on desktop, link on mobile) and manage non-critical mute toggles while critical alerts remain locked.
   3. Hangfire runs daily `08:00 EAT` reminders (2-day/passed deadlines, 3-day stale client design approvals, daily Accountant overdue credit) and weekly Monday SM summaries, verifiable via `Testing`-only `POST /api/test/jobs/{name}` hooks.
+
 **Plans:** TBD
 
 ### Phase 13: P12 - Dashboards, Reports & Audit
+
 **Goal:** Provide tailored role dashboards, 11 operational and financial reports with Excel/PDF exports, bilingual Amharic/English Quotation and Delivery Note PDFs, linked orders, and a read-only `AuditLog` viewer.
 **Mode:** mvp
 **Depends on:** Phase 12
@@ -204,9 +229,11 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   1. Each role lands on its tailored dashboard (`Manager`, `Accountant`, `Designer`, `Floor`) with live KPIs/queues and zero price leakage to designers or floor roles.
   2. Authorized users can view and export all 11 reports (`json`, ClosedXML `xlsx`, QuestPDF `pdf`), with money reports hidden in UI and returning `403 AUTH_FORBIDDEN` for roles lacking `prices.view`, and stock reports scoped to the lead's own store.
   3. System generates bilingual (`am`/`en`) Quotation and Delivery Note PDFs with `Noto Sans Ethiopic` and dual calendar dates, links related orders bidirectionally, and captures EF Core `SaveChanges` history in a `SecondManager`-only `AuditLog` viewer.
+
 **Plans:** TBD
 
 ### Phase 14: P13 - Hardening & Go-Live
+
 **Goal:** Validate the complete integrated platform against `AT-01`..`AT-14` across all 4 viewports, enable opening data Excel imports, installable PWA shell, verified backups/restore, production security hardening, and bilingual manuals.
 **Mode:** mvp
 **Depends on:** Phase 13
@@ -218,6 +245,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. `vite-plugin-pwa` serves an installable `"Taza"` app shell with offline fallback and `NetworkOnly` for `/api/*` and `/hubs/*` (never caching priced API responses).
   3. Production Docker Compose enforces HTTPS/HSTS, CSP/nosniff/frame-ancestors security headers, SM-gated Hangfire dashboard, clean dependency vulnerability audits, p95 < 2s performance at 50k-order scale, and a timed/verified `pg_dump` + MinIO restore rehearsal.
   4. Full `AT-01`..`AT-14` acceptance tests and complete `P00`–`P13` route-crawl horizontal-scroll checks pass across all 4 viewports (`desktop`, `tablet`, `mobile`, `small`) with role manuals in Amharic and English ready for manager sign-off.
+
 **Plans:** TBD
 
 ## Progress
@@ -228,7 +256,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. P00 - Walking Skeleton | 3/3 | Complete | 2026-12-10 |
-| 2. P01 - Auth, RBAC Core, Language & Calendar | 1/3 | In Progress | - |
+| 2. P01 - Auth, RBAC Core, Language & Calendar | 3/3 | Complete    | 2026-12-14 |
 | 3. P02 - Master Data | 0/0 | Not started | - |
 | 4. P03 - Order Intake & State Machine Core | 0/0 | Not started | - |
 | 5. P04 - Design & Gate 1 | 0/0 | Not started | - |

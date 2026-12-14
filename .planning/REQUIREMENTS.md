@@ -16,12 +16,12 @@ Requirements for initial MVP release (`P00`–`P13`), derived from `docs/00-mast
 
 ### Auth, RBAC Core, Language & Calendar (`P01`)
 
-- [ ] **AUTH-01**: Users authenticate with username/password (`POST /api/auth/login`) receiving 15-min JWT access tokens and `httpOnly` refresh cookies (12h default, 30d remember-device), with 5-attempt/15-min rate limiting (429) and `POST /api/auth/refresh` / `logout`
-- [ ] **AUTH-02**: Belt-and-suspenders RBAC enforces ASP.NET authorization policies on API routes from static `PermissionMatrix` (9 roles) AND injects `ICurrentUser` into `Taza.Application` handlers for permission, floor, and assignment checks (proven consistent with `OrderStateMachine` by unit tests)
-- [ ] **AUTH-03**: `JwtBearerEvents.OnTokenValidated` validates a cached `UserAuthSnapshot` (`IsActive`, `Role`, `Floor`, `SecurityStamp`) so deactivated or role/floor-reassigned users lose access immediately rather than waiting out the 15-min JWT lifetime
-- [ ] **AUTH-04**: `[PriceField]` attribute + `System.Text.Json` `DefaultJsonTypeInfoResolver` modifier omits money properties completely (not `null`) whenever `ICurrentUser` lacks `prices.view`, paired with an `IOpenApiSchemaTransformer` so `npm run gen:api` types those fields as optional (`?:`)
-- [ ] **AUTH-05**: Authorized admins (`SecondManager`, `SystemAdmin` via `users.manage`) can list, create, update, deactivate, and reset passwords for users (`/api/users`), and any user can update language (`am`/`en`) and calendar (`ethiopian`/`gregorian`) via `PATCH /api/me`
-- [ ] **I18N-01**: Backend (`Domain`) and frontend (`lib/ethiopianCalendar.ts`) convert accurately between Gregorian and Ethiopian dates including `Pagume 5/6` leap years (verified 2020–2030), displayed via `<DualDate>` and `react-i18next` (`am`/`en`) with `eslint-plugin-i18next` guarding against literal strings
+- [x] **AUTH-01**: Users authenticate with username/password (`POST /api/auth/login`) receiving 15-min JWT access tokens and `httpOnly` refresh cookies (12h default, 30d remember-device), with 5-attempt/15-min rate limiting (429) and `POST /api/auth/refresh` / `logout`
+- [x] **AUTH-02**: Belt-and-suspenders RBAC enforces ASP.NET authorization policies on API routes from static `PermissionMatrix` (9 roles) AND injects `ICurrentUser` into `Taza.Application` handlers for permission, floor, and assignment checks (proven consistent with `OrderStateMachine` by unit tests)
+- [x] **AUTH-03**: `JwtBearerEvents.OnTokenValidated` validates a cached `UserAuthSnapshot` (`IsActive`, `Role`, `Floor`, `SecurityStamp`) so deactivated or role/floor-reassigned users lose access immediately rather than waiting out the 15-min JWT lifetime
+- [x] **AUTH-04**: `[PriceField]` attribute + `System.Text.Json` `DefaultJsonTypeInfoResolver` modifier omits money properties completely (not `null`) whenever `ICurrentUser` lacks `prices.view`, paired with an `IOpenApiSchemaTransformer` so `npm run gen:api` types those fields as optional (`?:`)
+- [x] **AUTH-05**: Authorized admins (`SecondManager`, `SystemAdmin` via `users.manage`) can list, create, update, deactivate, and reset passwords for users (`/api/users`), and any user can update language (`am`/`en`) and calendar (`ethiopian`/`gregorian`) via `PATCH /api/me`
+- [x] **I18N-01**: Backend (`Domain`) and frontend (`lib/ethiopianCalendar.ts`) convert accurately between Gregorian and Ethiopian dates including `Pagume 5/6` leap years (verified 2020–2030), displayed via `<DualDate>` and `react-i18next` (`am`/`en`) with `eslint-plugin-i18next` guarding against literal strings
 
 ### Master Data (`P02`)
 
@@ -112,12 +112,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SKEL-02 | Phase 1 (P00) | Complete |
 | SKEL-03 | Phase 1 (P00) | Complete |
 | SKEL-04 | Phase 1 (P00) | Complete |
-| AUTH-01 | Phase 2 (P01) | Pending |
-| AUTH-02 | Phase 2 (P01) | Pending |
-| AUTH-03 | Phase 2 (P01) | Pending |
-| AUTH-04 | Phase 2 (P01) | Pending |
-| AUTH-05 | Phase 2 (P01) | Pending |
-| I18N-01 | Phase 2 (P01) | Pending |
+| AUTH-01 | Phase 2 (P01) | Complete |
+| AUTH-02 | Phase 2 (P01) | Complete |
+| AUTH-03 | Phase 2 (P01) | Complete |
+| AUTH-04 | Phase 2 (P01) | Complete |
+| AUTH-05 | Phase 2 (P01) | Complete |
+| I18N-01 | Phase 2 (P01) | Complete |
 | MAST-01 | Phase 3 (P02) | Pending |
 | MAST-02 | Phase 3 (P02) | Pending |
 | ORDR-01 | Phase 4 (P03) | Pending |
