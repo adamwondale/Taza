@@ -49,6 +49,21 @@ public sealed class TestEndpointRegistrationTests
         methods.ShouldContain("POST");
     }
 
+    [Fact]
+    [Trait("Phase", "P01")]
+    public void MapTestEndpoints_InTestingEnvironment_RegistersClock()
+    {
+        var app = WebApplication.CreateBuilder().Build();
+
+        app.MapTestSupportEndpoints(new StubHostEnvironment("Testing"));
+
+        var clock = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .Single(endpoint => endpoint.RoutePattern.RawText == "/api/test/clock");
+        clock.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.ShouldContain("POST");
+    }
+
     private sealed class StubHostEnvironment(string environmentName) : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = environmentName;

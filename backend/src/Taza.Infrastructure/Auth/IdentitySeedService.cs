@@ -1,0 +1,61 @@
+using Microsoft.EntityFrameworkCore;
+using Taza.Application.Common.Auth;
+using Taza.Domain.Users;
+using Taza.Infrastructure.Persistence;
+
+namespace Taza.Infrastructure.Auth;
+
+public sealed class IdentitySeedService(TazaDbContext db, IUserRepository users, AuthSnapshotCache snapshots)
+{
+    private static readonly (string UserName, Role Role, string DisplayName)[] TestUsers =
+    [
+        ("fm", Role.FirstManager, "First Manager"),
+        ("sm", Role.SecondManager, "Second Manager"),
+        ("designer1", Role.Designer, "Designer One"),
+        ("accountant", Role.Accountant, "Accountant"),
+        ("printlead", Role.PrintLead, "Print Lead"),
+        ("printop", Role.PrintOperator, "Print Operator"),
+        ("garmentlead", Role.GarmentLead, "Garment Lead"),
+        ("garmentop", Role.GarmentOperator, "Garment Operator"),
+        ("admin", Role.SystemAdmin, "System Admin"),
+    ];
+
+    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var (userName, role, displayName) in TestUsers)
+        {
+            if (await users.FindByUserNameAsync(userName, cancellationToken) is not null)
+            {
+                continue;
+            }
+
+            var result = await users.CreateAsync(new UserRecord
+            {
+                UserName = userName,
+                Name = displayName,
+                Role = role,
+                Floor = FloorRules.DefaultFloorFor(role),
+            }, "Test@12345", cancellationToken);
+
+            if (!result.IsSuccess && result.Error?.Code != "USER_DUPLICATE_USERNAME")
+            {
+                throw new InvalidOperationException("Could not seed a test user.");
+            }
+        }
+    }
+
+    public async Task ResetAsync(CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync("""
+            TRUNCATE TABLE refresh_tokens, asp_net_users, asp_net_roles, asp_net_user_claims,
+                asp_net_user_logins, asp_net_user_tokens, asp_net_user_roles, asp_net_role_claims
+                RESTART IDENTITY;
+            """, cancellationToken);
+
+        db.ChangeTracker.Clear();
+        await SeedAsync(cancellationToken);
+        await transaction.CommitAsync(CancellationToken.None);
+        await snapshots.ClearAsync();
+    }
+}

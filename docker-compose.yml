@@ -40,6 +40,7 @@ services:
       dockerfile: src/Taza.Api/Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Auth__SeedDemoUsers: "${TAZA_SEED_DEMO_USERS:-false}"
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=taza;Username=taza;Password=taza
     depends_on:
       postgres:

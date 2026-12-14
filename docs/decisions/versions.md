@@ -9,7 +9,11 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend (`Taza.Application`) | `FluentValidation.DependencyInjectionExtensions` | 12.2.0 | 2026-12-10 | Assembly validator DI registration |
 | Backend (`Taza.Infrastructure`) | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | 2026-12-10 | PostgreSQL provider for EF Core 10 |
 | Backend (`Taza.Infrastructure`) | `EFCore.NamingConventions` | 10.0.1 | 2026-12-10 | `UseSnakeCaseNamingConvention()` |
-| Backend (`Taza.Infrastructure`, `Taza.Api`) | `Microsoft.EntityFrameworkCore.Design` | 10.0.15 | 2026-12-10 | Pinned `10.0.15` (`PrivateAssets="all"`) to match `Npgsql.EntityFrameworkCore.PostgreSQL` `10.0.4` EF Core `10.0.15` dependency |
+| Backend (`Taza.Infrastructure`, `Taza.Api`) | `Microsoft.EntityFrameworkCore.Design` | 10.0.16 | 2026-12-11 | Matches the EF Core version required by the Identity storage package |
+| Backend (`Taza.Infrastructure`) | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.16 | 2026-12-11 | ASP.NET Core Identity persistence |
+| Backend (`Taza.Infrastructure`) | `Microsoft.IdentityModel.JsonWebTokens` | 8.19.2 | 2026-12-11 | JWT signing |
+| Backend (`Taza.Infrastructure`) | `Microsoft.Bcl.Cryptography` | 10.0.16 | 2026-12-11 | Pins the transitive dependency to the patched release from [GHSA-jhxf-6qff-p2jg](https://github.com/dotnet/runtime/security/advisories/GHSA-jhxf-6qff-p2jg) |
+| Backend (`Taza.Api`) | `Microsoft.AspNetCore.Authentication.JwtBearer` | 10.0.16 | 2026-12-11 | JWT validation and authorization challenges |
 | Backend (`Taza.Api`) | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | 2026-12-10 | Native `/openapi/v1.json` |
 | Backend (`Taza.Api`) | `Serilog.AspNetCore` | 10.0.0 | 2026-12-10 | Structured logging |
 | Backend (`Tests`) | `Microsoft.NET.Test.Sdk` | 18.13.0 | 2026-12-10 | xUnit test host (`Taza.Domain.Tests`, `Taza.Application.Tests`) |

@@ -72,7 +72,7 @@ public sealed class EthiopianCalendarTests
     [Fact]
     public void Format_Hidar19_2019_Amharic_UsesExactMonthSpelling()
     {
-        // UT-01-21
+        // Extra coverage: exact month spelling shared with VT-01-02
         EthiopianCalendar.Format(new EthDate(2019, 3, 19), "am").ShouldBe("ኅዳር 19, 2019");
         EthiopianCalendar.Format(new EthDate(2019, 3, 19), "en").ShouldBe("Hidar 19, 2019");
     }

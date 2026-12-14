@@ -7,6 +7,12 @@ namespace Taza.Api.Errors;
 
 public static class ProblemDetailsMapper
 {
+    public static IResult ToResult(DomainError error)
+    {
+        var problem = Map(error);
+        return Results.Json(problem, statusCode: problem.Status, contentType: "application/problem+json");
+    }
+
     public static ProblemDetails Map(DomainError error)
     {
         var status = MapStatusCode(error.Code);
@@ -61,10 +67,10 @@ public static class ProblemDetailsMapper
         {
             "AUTH_INVALID_CREDENTIALS" or "AUTH_UNAUTHENTICATED" => StatusCodes.Status401Unauthorized,
             "AUTH_FORBIDDEN" => StatusCodes.Status403Forbidden,
-            "NOT_FOUND" => StatusCodes.Status404NotFound,
+            "NOT_FOUND" or "USER_NOT_FOUND" => StatusCodes.Status404NotFound,
             "AUTH_RATE_LIMITED" => StatusCodes.Status429TooManyRequests,
             "SERVICE_UNAVAILABLE" => StatusCodes.Status503ServiceUnavailable,
-            "CONCURRENCY_CONFLICT" => StatusCodes.Status409Conflict,
+            "CONCURRENCY_CONFLICT" or "USER_DUPLICATE_USERNAME" => StatusCodes.Status409Conflict,
             _ when code.StartsWith("ORDER_", StringComparison.Ordinal)
                 || code.StartsWith("STOCK_", StringComparison.Ordinal)
                 || code.StartsWith("PAYMENT_", StringComparison.Ordinal) => StatusCodes.Status409Conflict,

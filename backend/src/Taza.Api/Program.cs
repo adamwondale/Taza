@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -5,14 +6,17 @@ using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Serilog;
+using Taza.Api.Auth;
 using Taza.Api.Endpoints;
 using Taza.Api.Errors;
 using Taza.Api.Middleware;
 using Taza.Api.Serialization;
+using Taza.Api.Testing;
 using Taza.Application;
 using Taza.Application.Common.Auth;
 using Taza.Domain.Common;
 using Taza.Infrastructure;
+using Taza.Infrastructure.Auth;
 using Taza.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,7 +27,15 @@ builder.Host.UseSerilog((context, configuration) =>
         .Enrich.FromLogContext()
         .WriteTo.Console());
 
-builder.Services.TryAddSingleton(TimeProvider.System);
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddSingleton<MutableTimeProvider>();
+    builder.Services.AddSingleton<TimeProvider>(services => services.GetRequiredService<MutableTimeProvider>());
+}
+else
+{
+    builder.Services.TryAddSingleton(TimeProvider.System);
+}
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton(serviceProvider =>
     new PriceFieldJsonTypeInfoModifier(() =>
@@ -34,14 +46,27 @@ builder.Services.AddSingleton(serviceProvider =>
             .GetService<ICurrentUser>()));
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddTazaAuth();
+if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.PostConfigure<JwtOptions>(options =>
+    {
+        if (string.IsNullOrEmpty(options.SigningKey))
+        {
+            options.SigningKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        }
+    });
+}
 builder.Services.AddOpenApi(options =>
     options.AddSchemaTransformer<PriceFieldOpenApiSchemaTransformer>());
 builder.Services.AddProblemDetails();
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
 
 builder.Services.AddOptions<JsonOptions>()
     .Configure<PriceFieldJsonTypeInfoModifier>((options, modifier) =>
     {
         options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        options.SerializerOptions.RespectRequiredConstructorParameters = true;
         options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
         options.SerializerOptions.TypeInfoResolver = new DefaultJsonTypeInfoResolver
         {
@@ -57,14 +82,23 @@ app.UseStatusCodePages(async statusCodeContext =>
 {
     var httpContext = statusCodeContext.HttpContext;
     if (!httpContext.Request.Path.StartsWithSegments("/api")
-        || httpContext.Response.HasStarted
-        || httpContext.Response.StatusCode != StatusCodes.Status404NotFound)
+        || httpContext.Response.HasStarted)
     {
         return;
     }
 
-    var problem = ProblemDetailsMapper.Map(
-        new DomainError("NOT_FOUND", "The requested resource was not found."));
+    var error = httpContext.Response.StatusCode switch
+    {
+        StatusCodes.Status404NotFound => new DomainError("NOT_FOUND", "The requested resource was not found."),
+        StatusCodes.Status400BadRequest => new DomainError("VALIDATION_FAILED", "The request body or parameters are invalid."),
+        _ => null
+    };
+    if (error is null)
+    {
+        return;
+    }
+
+    var problem = ProblemDetailsMapper.Map(error);
     problem.Instance = httpContext.Request.Path;
 
     await httpContext.Response.WriteAsJsonAsync(
@@ -96,10 +130,23 @@ if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
             await Task.Delay(TimeSpan.FromSeconds(2));
         }
     }
+
+    if (app.Environment.IsEnvironment("Testing")
+        || (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Auth:SeedDemoUsers")))
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IdentitySeedService>().SeedAsync(CancellationToken.None);
+    }
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapOpenApi("/openapi/v1.json");
 app.MapHealthEndpoints();
+app.MapAuthEndpoints();
+app.MapUsersEndpoints();
+app.MapProfileEndpoints();
 app.MapTestSupportEndpoints(app.Environment);
 
 app.Run();
