@@ -25,19 +25,23 @@ backend/
 |---|---|
 | `User` (Identity) | Name, Phone, UserName, Role, Language (`am`/`en`), CalendarPref (`ethiopian`/`gregorian`), TelegramChatId, Floor, IsActive |
 | `Client` | Name, Type, ContactPerson, Phones, Telegram, WhatsApp, Email, Address, Tin, CreditLimit, Notes |
-| `Order` | OrderNo, ClientId, Category, Title, Specifications (jsonb), Quantity, Unit, Deadline, Priority, Status, PreviousStatus, MaterialStatus, PaymentTerms, DepositPercent, DepositGate, PaymentStatus, SampleRequired, DesignRevisions, SampleRevisions, AssignedDesignerId, TotalAmount, RowVersion |
-| `OrderLine` | OrderId, Description, Quantity, UnitPrice, LineTotal |
+| `Order` | OrderNo, ClientId, Category (derived from the lines), Title, Specifications (jsonb), Deadline, Priority, Status, PreviousStatus, MaterialStatus, PaymentTerms, DepositPercent, DepositGate, PaymentStatus, SampleRequired, DesignRevisions, SampleRevisions, AssignedDesignerId, TotalAmount, RowVersion |
+| `OrderLine` | OrderId, LineNo, Kind (`Print`/`Garment`/`Service`), Description, Quantity, Unit, SizeBreakdown (jsonb, Garment lines only), UnitPrice, LineTotal. Print and Garment lines are **production lines**: each gets its own sample and mass tickets on its floor and is delivered separately. Service lines (design fee, transport) are billed only |
 | `OrderStatusHistory` | OrderId, FromStatus, ToStatus, Action, UserId, Note, At |
-| `MaterialRequirement` | OrderId, ItemId?, Description, Quantity, Unit, Source (`Taza`/`Client`), Stage (`Sample`/`Production`), ReservedQty, IssuedQty, ReturnedQty |
+| `MaterialRequirement` | OrderId, OrderLineId? (null = whole order), ItemId?, Description, Quantity, Unit, Source (`Taza`/`Client`), Stage (`Sample`/`Production`), ReservedQty, IssuedQty, ReturnedQty |
 | `ClientMaterialReceipt` | MaterialRequirementId, QtyReceived, ReceivedBy, ReceivedAt, ConditionNote |
 | `Proof` | OrderId, Version, UploadedBy, FileIds, IsApproved |
 | `ApprovalLog` | OrderId, Gate (`Design`/`Sample`), ProofId?, SharedChannel, SharedAt, Decision, ClientContact, Notes, EvidenceFileId |
-| `ProductionTicket` | OrderId, Type (`Sample`/`Mass`), Floor (2/6), Status, PauseReason, TargetQty, Assignees, StartedAt, CompletedAt |
+| `ProductionTicket` | OrderId, OrderLineId, Type (`Sample`/`Mass`), Floor (2 for Print lines, 6 for Garment lines), Status, PauseReason, TargetQty (1 for samples, line quantity for mass), Assignees, StartedAt, CompletedAt |
 | `ProductionOutput` | TicketId, Date, GoodQty, WasteQty, Size?, Notes |
 | `Item`, `Location`, `ItemLocation` | Catalog; stores `STORE_2F`, `STORE_6F`; ItemLocation holds ReorderLevel and cached OnHand/Reserved |
 | `StockMovement` | ItemId, LocationId, Type, Quantity (signed), UnitCost, OrderId?, Reference, Reason, SupplierId?, ApprovedBy, At |
 | `DamageRequest`, `StockCount`, `Supplier` | See SRS §6 |
-| `Invoice`, `Payment`, `CreditAuthorization`, `Delivery` | See SRS §6 |
+| `Invoice` | OrderId, Type (`Deposit`/`Final`), Amount, VatAmount, WithholdingAmount, FiscalReceiptNo. At most one Final per order; Σ invoice amounts ≤ order total |
+| `Payment` | OrderId, Amount (negative for a reversal), Method, Reference, BankName?, ChequeNo?, ReversesPaymentId?, Reason?, ReceivedAt, AttachmentId?. Never updated or deleted |
+| `ChequeEvent` | PaymentId, Status (`ChequeStatus`), Reason? (required for Bounced), UserId, At. Append-only; a cheque's current status is its latest event |
+| `CreditAuthorization` | OrderId, Amount, DueDate, Note, AuthorizedBy, At |
+| `Delivery`, `DeliveryLine` | Delivery: OrderId, ReceiverName, ReceiverPhone, DeliveredAt, PhotoId?, Notes. DeliveryLine: DeliveryId, OrderLineId (production lines only), Quantity |
 | `Notification`, `Attachment`, `AuditLog` | See SRS §6 |
 
 Money: `decimal(14,2)`. Quantities: `decimal(14,3)`. All IDs: `Guid` (UUID v7 via `Guid.CreateVersion7()`).
@@ -45,7 +49,8 @@ Money: `decimal(14,2)`. Quantities: `decimal(14,3)`. All IDs: `Guid` (UUID v7 vi
 ### Enums (exact names, used in API JSON as strings)
 
 ```csharp
-enum OrderCategory { Printing, Garment }
+enum OrderCategory { Printing, Garment, Mixed }   // derived: only Print lines, only Garment lines, or both
+enum OrderLineKind { Print, Garment, Service }
 enum OrderStatus { PendingReview, DesignInProgress, ProofUploaded, AwaitingDesignApproval, DesignApproved,
                    SampleInProduction, SampleReady, AwaitingSampleApproval, SampleApproved,
                    MassProductionActive, ProductionCompleted, ReadyForDelivery, DeliveredAndClosed,
@@ -90,35 +95,40 @@ No exceptions for business rules. Exceptions only for programmer errors and infr
 3. Runs the guard. Failure → the guard's error code.
 4. Sets the new status, appends `OrderStatusHistory`, returns side-effect events (`DomainEvent`s) for the handler to execute (create ticket, issue stock, notify).
 
-The order DTO exposes `allowedActions: string[]` computed by the same table for the current user, so the UI shows only valid buttons.
+The order DTO exposes two lists computed by the same table for the current user:
+
+- `allowedActions: string[]`: actions whose row exists, whose roles include the user, and whose **state guards** pass. The UI shows these as buttons.
+- `blockedActions: { action, code }[]`: actions whose row exists and whose roles include the user, but a state guard fails (for example `{ "action": "authorize-mass-production", "code": "ORDER_MATERIALS_NOT_READY" }`). The UI shows them disabled with the translated reason (`errors.<code>`), so staff know what to do next.
+
+State guards depend only on stored data: deposit gate, material status, assigned designer, payment status. Input guards (reason, notes, files, photo, receiver) are checked only when the action is submitted and never appear in `blockedActions`. Actions the user's role can never perform appear in neither list.
 
 | From | Action (endpoint suffix) | To | Roles | Guard (error code on failure) | Events |
 |---|---|---|---|---|---|
 | (new) | create | PendingReview | FM, SM | validation | `OrderCreated` |
 | PendingReview | `start-design` (designerId) | DesignInProgress | SM | deposit gate if `BeforeDesign` (`ORDER_DEPOSIT_NOT_RECEIVED`) | `DesignerAssigned` |
-| DesignInProgress | `upload-proof` (files) | ProofUploaded | Designer, SM | ≥1 file (`ORDER_PROOF_FILE_REQUIRED`) | `ProofUploaded` |
+| DesignInProgress | `upload-proof` (files) | ProofUploaded | Assigned Designer, SM | designer is the assigned one (`ORDER_NOT_ASSIGNED`); ≥1 file (`ORDER_PROOF_FILE_REQUIRED`) | `ProofUploaded` |
 | ProofUploaded | `mark-proof-shared` (channel) | AwaitingDesignApproval | FM, SM | channel set (`VALIDATION_FAILED`) | — |
 | AwaitingDesignApproval | `log-design-decision` = approved | DesignApproved | FM, SM | — | `DesignApproved` → system then applies `auto-start-sample` |
 | AwaitingDesignApproval | `log-design-decision` = changesRequested | DesignInProgress | FM, SM | notes required (`ORDER_NOTES_REQUIRED`) | `DesignRevisionRequested`, DesignRevisions+1 |
 | AwaitingDesignApproval | `log-design-decision` = rejected (+ outcome hold/cancel) | OnHold or Cancelled | FM, SM | reason required (`ORDER_REASON_REQUIRED`) | as hold/cancel |
-| DesignApproved | `auto-start-sample` (system) | SampleInProduction | System | SampleRequired = true | `SampleTicketCreated` (floor by category) |
+| DesignApproved | `auto-start-sample` (system) | SampleInProduction | System | SampleRequired = true | `SampleTicketCreated` once per production line (floor from the line kind) |
 | DesignApproved | `skip-sample` (reason) | SampleApproved | SM | SampleRequired = false and reason (`ORDER_REASON_REQUIRED`) | `SampleWaived` |
-| SampleInProduction | `mark-sample-ready` (photo) | SampleReady | PrintLead/GarmentLead (own floor), assigned operator, SM | photo attached (`ORDER_SAMPLE_PHOTO_REQUIRED`) | `SampleReady`, issue Sample-stage materials |
+| SampleInProduction | `mark-sample-ready` (ticketId, photo) | SampleReady once **every** sample ticket is ready; otherwise only the ticket is marked ready | PrintLead/GarmentLead (ticket's floor), assigned operator, SM | photo attached (`ORDER_SAMPLE_PHOTO_REQUIRED`) | `SampleTicketReady`; `SampleReady` when the last one is ready; issue that line's Sample-stage materials (whole-order lines when the order reaches SampleReady) |
 | SampleReady | `mark-sample-presented` | AwaitingSampleApproval | FM, SM | — | — |
 | AwaitingSampleApproval | `log-sample-decision` = approved | SampleApproved | FM, SM | — | `SampleApproved` |
-| AwaitingSampleApproval | `log-sample-decision` = changesRequested, scope=sample | SampleInProduction | FM, SM | notes (`ORDER_NOTES_REQUIRED`) | SampleRevisions+1, new sample ticket |
+| AwaitingSampleApproval | `log-sample-decision` = changesRequested, scope=sample | SampleInProduction | FM, SM | notes (`ORDER_NOTES_REQUIRED`) | SampleRevisions+1, new sample tickets for the lines named in `lineIds` (default: all production lines) |
 | AwaitingSampleApproval | `log-sample-decision` = changesRequested, scope=design | DesignInProgress | FM, SM | notes (`ORDER_NOTES_REQUIRED`) | design approval reset, DesignRevisions+1 |
 | AwaitingSampleApproval | `log-sample-decision` = rejected | OnHold or Cancelled | FM, SM | reason (`ORDER_REASON_REQUIRED`) | as hold/cancel |
-| SampleApproved | `authorize-mass-production` | MassProductionActive | SM | MaterialStatus ∈ {Ready, External} (`ORDER_MATERIALS_NOT_READY`); deposit gate if `BeforeProduction` (`ORDER_DEPOSIT_NOT_RECEIVED`) | `MassProductionAuthorized` → issue reserved Production stock, create mass ticket |
-| MassProductionActive | `report-production-complete` | ProductionCompleted | PrintLead/GarmentLead (own floor), SM | good qty ≥ order qty, or SM override with reason (`ORDER_TARGET_NOT_REACHED`) | `ProductionCompleted` |
+| SampleApproved | `authorize-mass-production` | MassProductionActive | SM | MaterialStatus ∈ {Ready, External} (`ORDER_MATERIALS_NOT_READY`); deposit gate if `BeforeProduction` (`ORDER_DEPOSIT_NOT_RECEIVED`) | `MassProductionAuthorized` → issue reserved Production stock, create one mass ticket per production line |
+| MassProductionActive | `report-production-complete` (ticketId) | ProductionCompleted once **every** mass ticket is complete; otherwise only the ticket completes | PrintLead/GarmentLead (ticket's floor), SM | ticket good qty ≥ line qty, or SM override with reason (`ORDER_TARGET_NOT_REACHED`) | `TicketCompleted`; `ProductionCompleted` when the last one completes |
 | ProductionCompleted | `auto-ready-for-delivery` (system, after payment/credit change) | ReadyForDelivery | System | PaymentStatus ∈ {Paid, CreditAuthorized} | `ReadyForDelivery` |
-| ReadyForDelivery | `record-delivery` | DeliveredAndClosed* | FM, SM | delivered qty > 0 and receiver name (`ORDER_DELIVERY_DETAILS_REQUIRED`) | `Delivered` |
+| ReadyForDelivery | `record-delivery` (lines: orderLineId + qty) | DeliveredAndClosed* | FM, SM | ≥1 line with qty > 0 and receiver name (`ORDER_DELIVERY_DETAILS_REQUIRED`); each qty ≤ that line's undelivered qty and only production lines (`VALIDATION_FAILED`) | `Delivered` |
 | ReadyForDelivery (partly delivered) | `close-order` (reason) | DeliveredAndClosed | SM | reason (`ORDER_REASON_REQUIRED`) | `Delivered` |
 | any active | `hold` (reason) | OnHold | FM, SM | reason (`ORDER_REASON_REQUIRED`) | PreviousStatus stored; tickets paused |
 | OnHold | `resume` | PreviousStatus | FM, SM | — | tickets resumed |
 | any except DeliveredAndClosed, Cancelled | `cancel` (reason) | Cancelled | SM | reason (`ORDER_REASON_REQUIRED`) | release reservations; payments flagged for refund decision |
 
-\* With partial delivery (P10) the order stays `ReadyForDelivery` until delivered quantity reaches ordered quantity or SM closes it.
+\* With partial delivery (P10) the order stays `ReadyForDelivery` until **every production line's** delivered quantity reaches its ordered quantity, or SM closes it.
 
 "Active" = any status except `DeliveredAndClosed`, `Cancelled`, `OnHold`.
 
@@ -146,6 +156,7 @@ Responses use RFC 7807 `ProblemDetails` with an extra `code` property (and `erro
 | 401 | `AUTH_INVALID_CREDENTIALS` | Bad login |
 | 401 | `AUTH_UNAUTHENTICATED` | Missing/expired token |
 | 403 | `AUTH_FORBIDDEN` | Role/permission/floor not allowed |
+| 403 | `ORDER_NOT_ASSIGNED` | Designer acts on an order assigned to another designer (or to nobody) |
 | 404 | `NOT_FOUND` | Unknown id |
 | 409 | `ORDER_INVALID_TRANSITION` | Action not valid from current status |
 | 409 | `ORDER_DEPOSIT_NOT_RECEIVED` | Deposit gate not satisfied |
@@ -159,6 +170,12 @@ Responses use RFC 7807 `ProblemDetails` with an extra `code` property (and `erro
 | 409 | `PAYMENT_FINAL_INVOICE_LOCKED` | Final invoice before ProductionCompleted |
 | 409 | `PAYMENT_IMMUTABLE` | Attempt to edit/delete a payment |
 | 409 | `PAYMENT_CHEQUE_INVALID_STATUS` | Illegal cheque status change |
+| 400 | `PAYMENT_REASON_REQUIRED` | Bounced cheque or payment reversal without a reason |
+| 409 | `PAYMENT_EXCEEDS_BALANCE` | Payment larger than the collectable amount (balance minus pending cheques) |
+| 409 | `PAYMENT_INVOICE_TOTAL_EXCEEDED` | New invoice would make Σ invoice amounts exceed the order total |
+| 409 | `PAYMENT_FINAL_INVOICE_EXISTS` | Second final invoice for the same order |
+| 409 | `PAYMENT_CREDIT_EXCEEDS_BALANCE` | Credit amount larger than the order's unpaid balance |
+| 409 | `PAYMENT_CREDIT_LIMIT_EXCEEDED` | Credit would push the client's credit exposure above their credit limit |
 | 409 | `CONCURRENCY_CONFLICT` | RowVersion mismatch |
 
 Add new codes to this table in the same commit that introduces them.

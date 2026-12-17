@@ -8,12 +8,12 @@
 
 | ID | Task | Detail |
 |---|---|---|
-| T10-01 | Delivery | `record-delivery {deliveredQty, receiverName, receiverPhone, deliveredAt, photoId?, notes}` (FM, SM) from ReadyForDelivery; guard `ORDER_DELIVERY_DETAILS_REQUIRED` |
-| T10-02 | Partial delivery | Order closes (DeliveredAndClosed) when Σ delivered ≥ ordered; otherwise stays ReadyForDelivery with progress; SM `close-order {reason}` closes early |
+| T10-01 | Delivery | `record-delivery {lines: [{orderLineId, qty}], receiverName, receiverPhone, deliveredAt, photoId?, notes}` (FM, SM) from ReadyForDelivery; writes `Delivery` + `DeliveryLine` rows; guard `ORDER_DELIVERY_DETAILS_REQUIRED`; each qty ≤ that line's undelivered qty and only production lines (`VALIDATION_FAILED`) |
+| T10-02 | Partial delivery | Order closes (DeliveredAndClosed) when every production line's Σ delivered ≥ its ordered quantity; otherwise stays ReadyForDelivery with per-line progress; SM `close-order {reason}` closes early |
 | T10-03 | Delivery guard | Delivery when payment status not Paid/CreditAuthorized → `ORDER_DELIVERY_NOT_ALLOWED` (defence in depth; normally unreachable because of auto-ready rule) |
 | T10-04 | Lock | Any write on a DeliveredAndClosed or Cancelled order → `ORDER_LOCKED`, except payments against an open credit balance (FR-DLV-04) |
 | T10-05 | Cancellation completeness | Cancel from any non-terminal status: release reservations, pause/close open tickets, set RefundDue if money received; issued stock untouched (lead records returns) |
-| T10-06 | UI | Delivery dialog (camera for signed delivery note on mobile), delivery progress, close-early (SM), read-only banner on closed orders |
+| T10-06 | UI | Delivery dialog with one quantity field per undelivered production line, pre-filled with the remaining quantity (camera for signed delivery note on mobile), per-line delivery progress, close-early (SM), read-only banner on closed orders |
 
 ## Backend unit tests (`[Trait("Phase","P10")]`)
 
@@ -30,6 +30,9 @@
 | UT-10-09 | `CancellationTests` | `CancelDuringMassProduction_ClosesTicketsAndKeepsIssuedStock` | ticket Closed; no Return movements |
 | UT-10-10 | `CancellationTests` | `CancelWithReservations_ReleasesAll` | AT-13 → reserved 0 |
 | UT-10-11 | `CancellationTests` | `CancelDelivered_ReturnsInvalidTransition` | → `ORDER_INVALID_TRANSITION` |
+| UT-10-12 | `OrderStateMachineTests` | `RecordDelivery_MixedOrder_ClosesOnlyWhenEveryLineDelivered` | Banner 2 + T-shirt 100; deliver Banner 2 → ReadyForDelivery; then T-shirt 100 → DeliveredAndClosed |
+| UT-10-13 | `OrderStateMachineTests` | `RecordDelivery_QtyAboveUndelivered_Fails` | line 1000, delivered 600, deliver 500 → `VALIDATION_FAILED` |
+| UT-10-14 | `OrderStateMachineTests` | `RecordDelivery_ServiceLine_Fails` | → `VALIDATION_FAILED` |
 
 ## E2E tests (`e2e/tests/p10-delivery.spec.ts`)
 
@@ -43,8 +46,9 @@
 | E2E-10-06 | `AT-13 cancel releases reservations` | order with 1000 reserved (P06 path); sm cancels | stock available back to 1200; reserved 0 | `@P10` |
 | E2E-10-07 | `cancel during production closes floor ticket` | order MassProductionActive; sm cancels | printlead `/floor` no longer lists the ticket as active; issued stock unchanged | `@P10 @floor` |
 | E2E-10-08 | `delivery dialog with photo on phone` | mobile + small: fm records delivery with photo capture | bottom drawer, photo input `capture`, no horizontal scroll | `@P10` |
+| E2E-10-10 | `mixed order delivers line by line` | mixed order ReadyForDelivery (API); fm delivers Banner 2 only | progress Banner 2/2, T-shirt 0/100, still Ready for delivery; deliver T-shirt 100 → Delivered and closed | `@P10` |
 
-**data-testid:** `action-record-delivery`, `delivery-qty`, `delivery-receiver`, `delivery-phone`, `delivery-photo`, `delivery-progress`, `action-close-order`, `order-readonly-banner`.
+**data-testid:** `action-record-delivery`, `delivery-qty-<lineNo>`, `delivery-receiver`, `delivery-phone`, `delivery-photo`, `delivery-progress`, `action-close-order`, `order-readonly-banner`.
 
 ## Exit checklist
 

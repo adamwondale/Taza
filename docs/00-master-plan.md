@@ -74,13 +74,13 @@ Each phase is a vertical slice: domain + API + UI + tests. A phase is complete o
 | P00 | Walking skeleton | Repo, solution, Docker, CI, test harness | §9, NFR-10 | Health endpoint; login page renders on 4 viewports without horizontal scroll; CI runs both test layers |
 | P01 | Auth, roles, language, calendar | Secure login, role permissions, Amharic/English, Ethiopian dates | FR-USR, §3, NFR-02 | Each role sees only its menus; API returns 403 for forbidden calls; dates show in both calendars |
 | P02 | Master data | Clients, item catalog, store locations | FR-CLI, FR-INV-01 | Create/edit/search clients and items on all viewports; duplicate phone warning |
-| P03 | Order intake + state machine core | Orders, quotation lines, payment terms, list/board, hold/resume/cancel | FR-ORD, §4 | Order numbers `TZ-YYYY-NNNNN`; totals correct; invalid transitions rejected with codes |
+| P03 | Order intake + state machine core | Orders with print/garment/service lines (mixed orders allowed), payment terms, list/board, hold/resume/cancel, blocked-action reasons | FR-ORD, §4 | Order numbers `TZ-YYYY-NNNNN`; totals correct; invalid transitions rejected with codes |
 | P04 | Design + Gate 1 | Design queue, proof versions, share log, design decision | FR-DES, FR-APR | Changes requested loops back with revision count; gate blocks progress |
 | P05 | Inventory | Stock ledger, stock in, damage approval, transfer, count, alerts | FR-INV | Balances derive from ledger; stock never negative; low/out-of-stock alerts once per change |
 | P06 | Materials + allocation | Material lines, reservation, shortage, client material receipts | FR-MAT-01..06, §4.3 | AT-01, AT-02 pass; MaterialStatus correct in all cases |
 | P07 | Samples + Gate 2 | Sample tickets per floor, mobile ticket UI, sample decision, skip sample | FR-PRD-01..05/07, FR-APR | AT-03, AT-05 pass; floor screens pass on small viewport |
 | P08 | Mass production | Authorization guards, stock issue, output logs, completion, actual usage | FR-PRD-06/08/09/10, FR-MAT-07..09 | AT-06, AT-07, AT-08 pass |
-| P09 | Billing + payments | Invoices, payments, cheques, credit, deposit gate, refunds | FR-PAY | AT-09, AT-10, AT-11 pass; floor roles see no prices (AT-12) |
+| P09 | Billing + payments | Invoices, payments, cheque event history, pending-cheque holds, overpayment guards, credit with client limit, deposit gate, refunds | FR-PAY | AT-09, AT-10, AT-11 pass; floor roles see no prices (AT-12) |
 | P10 | Delivery + closure | Delivery records, partial delivery, close, cancel side effects | FR-DLV, FR-MAT-10 | AT-13 passes; closed orders read-only |
 | P11 | Notifications | In-app SignalR, Telegram bot, reminders | FR-NOT, FR-APR-06, FR-PAY-07 | AT-14 passes; event matrix delivered to right roles |
 | P12 | Dashboards, reports, audit | Role dashboards, XLSX/PDF reports, quotation/delivery PDFs, audit log | FR-RPT, FR-AUD, FR-ORD-10, FR-DLV-03 | Money reports hidden from non-finance roles; exports open correctly |

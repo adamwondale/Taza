@@ -30,13 +30,13 @@ Requirements for initial MVP release (`P00`–`P13`), derived from `docs/00-mast
 
 ### Order Intake & State Machine Core (`P03`)
 
-- [ ] **ORDR-01**: `FirstManager` and `SecondManager` can create Printing and Garment orders (`TZ-YYYY-NNNNN`) with specifications, garment size breakdowns, line-item quotations (server-computed half-away-from-zero totals), deadlines, payment terms, and duplicate-order support
-- [ ] **ORDR-02**: Static `OrderStateMachine` in `Taza.Domain` owns all 15 statuses, guard error codes, `OrderStatusHistory`, `RowVersion` optimistic concurrency, and `allowedActions[]` projection; supports `hold`, `resume` (to `PreviousStatus`), and `cancel` (`SecondManager`) with list and board views
+- [ ] **ORDR-01**: `FirstManager` and `SecondManager` can create orders (`TZ-YYYY-NNNNN`) with specifications and one or more order lines (`Print`, `Garment` or `Service`; Category derived as Printing, Garment or Mixed; size breakdown per garment line; server-computed half-away-from-zero totals), deadlines, payment terms, and duplicate-order support
+- [ ] **ORDR-02**: Static `OrderStateMachine` in `Taza.Domain` owns all 15 statuses, guard error codes, `OrderStatusHistory`, `RowVersion` optimistic concurrency, and `allowedActions[]` + `blockedActions[{action, code}]` projection (state-guard failures shown to the user as reasons); supports `hold`, `resume` (to `PreviousStatus`), and `cancel` (`SecondManager`) with list and board views
 
 ### Design & Gate 1 (`P04`)
 
 - [ ] **DESN-01**: `IFileStore` (MinIO S3) stores uploaded design source files and proofs (`JPG`/`PNG`/`PDF` <= 50 MB; `AI`/`PSD`/`CDR` <= 200 MB) with 400 px thumbnails served through RBAC-checked API endpoints
-- [ ] **DESN-02**: `SecondManager` starts design (`start-design`, checking `BeforeDesign` deposit gate via `IDepositPolicy`), `Designer` self-assigns or uploads immutable proof versions (`v1`, `v2`…), and `FirstManager`/`SecondManager` record share channel and Gate 1 client decision (`approved`, `changesRequested` incrementing `DesignRevisions`, or `rejected` → `OnHold`/`Cancelled`)
+- [ ] **DESN-02**: `SecondManager` starts design (`start-design`, checking `BeforeDesign` deposit gate via `IDepositPolicy`), `Designer` self-assigns, and only the assigned designer (or `SecondManager` on their behalf; otherwise `ORDER_NOT_ASSIGNED`) uploads immutable proof versions (`v1`, `v2`…), and `FirstManager`/`SecondManager` record share channel and Gate 1 client decision (`approved`, `changesRequested` incrementing `DesignRevisions`, or `rejected` → `OnHold`/`Cancelled`)
 
 ### Inventory (`P05`)
 
@@ -50,22 +50,22 @@ Requirements for initial MVP release (`P00`–`P13`), derived from `docs/00-mast
 
 ### Samples & Gate 2 (`P07`)
 
-- [ ] **SMPL-01**: `DesignApproved` auto-creates floor-routed `ProductionTicket` (`Sample`: Printing → Floor 2, Garment → Floor 6) unless `SecondManager` executes `skip-sample` with a reason; floor leads/operators see only their own floor's tickets on a mobile-first (`360×640`) interface
-- [ ] **SMPL-02**: Assigned floor staff mark sample ready (`mark-sample-ready`) with camera photo evidence (issuing Sample-stage materials), and `FirstManager`/`SecondManager` log Gate 2 decision (`approved`, `changesRequested` with `scope=sample` or `scope=design` resetting Gate 1, or `rejected`)
+- [ ] **SMPL-01**: `DesignApproved` auto-creates one floor-routed `ProductionTicket` (`Sample`) per production line (Print line → Floor 2, Garment line → Floor 6) unless `SecondManager` executes `skip-sample` with a reason; floor leads/operators see only their own floor's tickets on a mobile-first (`360×640`) interface
+- [ ] **SMPL-02**: Assigned floor staff mark each sample ticket ready (`mark-sample-ready`; order becomes `SampleReady` when all are ready) with camera photo evidence (issuing Sample-stage materials), and `FirstManager`/`SecondManager` log Gate 2 decision (`approved`, `changesRequested` with `scope=sample` or `scope=design` resetting Gate 1, or `rejected`)
 
 ### Mass Production (`P08`)
 
-- [ ] **PROD-01**: Only `SecondManager` can authorize mass production (`authorize-mass-production`), enforcing `MaterialStatus ∈ {Ready, External}` and `BeforeProduction` deposit policy, atomically issuing reserved Production stock and creating the Mass `ProductionTicket`
-- [ ] **PROD-02**: Floor leads/operators log daily good and waste output counts (per-size for garments) and actual usage; `report-production-complete` enforces good qty >= ordered qty unless `SecondManager` supplies an override reason
+- [ ] **PROD-01**: Only `SecondManager` can authorize mass production (`authorize-mass-production`), enforcing `MaterialStatus ∈ {Ready, External}` and `BeforeProduction` deposit policy, atomically issuing reserved Production stock and creating one Mass `ProductionTicket` per production line
+- [ ] **PROD-02**: Floor leads/operators log daily good and waste output counts (per-size for garments) and actual usage; `report-production-complete` (per ticket; order completes when every mass ticket is complete) enforces good qty >= line qty unless `SecondManager` supplies an override reason
 
 ### Billing & Payments (`P09`)
 
-- [ ] **BILL-01**: Finance roles (`Accountant`, `FirstManager`, `SecondManager` per matrix) issue deposit and final invoices (final invoice locked until `ProductionCompleted`) and record immutable `Payment` rows (`Cash`, `BankTransfer`, `Cheque`) with reversal entries instead of edits/deletes
-- [ ] **BILL-02**: Cheque clearing lifecycle (`Received` → `Deposited` → `Cleared`/`Bounced`) ensures only `Cleared` cheques count toward `Paid`; `SecondManager` can authorize `CreditAuthorization`; real `IDepositPolicy` gates `start-design`/`authorize-mass-production`; `ProductionCompleted` + `Paid`/`CreditAuthorized` triggers `auto-ready-for-delivery`; client balances and refunds (`RefundDue`) are tracked accurately
+- [ ] **BILL-01**: Finance roles (`Accountant`, `FirstManager`, `SecondManager` per matrix) issue deposit and final invoices (final invoice locked until `ProductionCompleted`, one final per order, Σ invoices ≤ order total) and record immutable `Payment` rows (`Cash`, `BankTransfer`, `Cheque`) with reasoned reversal entries instead of edits/deletes; a payment may not exceed the collectable amount (balance minus pending cheques, `PAYMENT_EXCEEDS_BALANCE`)
+- [ ] **BILL-02**: Cheque clearing lifecycle stored as append-only `ChequeEvent`s (`Received` → `Deposited` → `Cleared`/`Bounced`, bounce needs a reason) ensures only `Cleared` cheques count toward `Paid` while pending cheques hold their amount; `SecondManager` can authorize `CreditAuthorization` (≤ order balance and within the client's credit limit across open credit orders); real `IDepositPolicy` gates `start-design`/`authorize-mass-production`; `ProductionCompleted` + `Paid`/`CreditAuthorized` triggers `auto-ready-for-delivery`; client balances and refunds (`RefundDue`) are tracked accurately
 
 ### Delivery & Closure (`P10`)
 
-- [ ] **DLVR-01**: `FirstManager`/`SecondManager` record partial or full deliveries (`ReadyForDelivery`) with receiver name, quantity, and signed delivery-note photo (`DeliveredAndClosed` locks edits with `ORDER_LOCKED`, except open credit payments), or `SecondManager` closes partially delivered orders with a reason
+- [ ] **DLVR-01**: `FirstManager`/`SecondManager` record partial or full deliveries (`ReadyForDelivery`) per production line (`DeliveryLine`; order closes when every line is fully delivered) with receiver name, quantities, and signed delivery-note photo (`DeliveredAndClosed` locks edits with `ORDER_LOCKED`, except open credit payments), or `SecondManager` closes partially delivered orders with a reason
 - [ ] **DLVR-02**: Cancelling an order (`SecondManager`) cleanly closes open production tickets, releases unissued stock reservations, and flags paid amounts as `RefundDue`
 
 ### Notifications (`P11`)

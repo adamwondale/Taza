@@ -96,13 +96,13 @@ Muted to sit with the palette. Use only for status, never decoration.
 |---|---|---|---|---|---|
 | D1 | Orders list | D+M | FM, SM, ACC | P03 | Filters (status, category, overdue), search, status badges, deadline dual-date, overdue tag; list/board toggle |
 | D2 | Orders board | D+M | FM, SM | P03 | Kanban columns by status group (desktop); segmented status filter + cards (mobile) |
-| D3 | Create order | D+M | FM, SM | P03 | Sections: client, category (Printing/Garment), title, specs, quantity/unit, size breakdown (garment), deadline, priority, sample required, quotation lines editor with totals, payment terms, deposit %, deposit gate, attachments; sticky save bar on mobile |
-| D4 | Order detail – overview | D+M | All (prices hidden for DES/floor) | P03 | Header: order number, client, status badge, deadline, overdue tag; **progress stepper** (Intake → Design → Sample → Production → Payment → Delivery); allowed-action buttons; key facts |
+| D3 | Create order | D+M | FM, SM | P03 | Sections: client, title, specs, deadline, priority, sample required, order lines editor (each line: kind Print/Garment/Service, description, quantity/unit, unit price, size breakdown grid on garment lines; add/remove line) with totals, category shown as a read-only chip (Printing/Garment/Mixed), payment terms, deposit %, deposit gate, attachments; sticky save bar on mobile |
+| D4 | Order detail – overview | D+M | All (prices hidden for DES/floor) | P03 | Header: order number, client, status badge, deadline, overdue tag; **progress stepper** (Intake → Design → Sample → Production → Payment → Delivery); allowed-action buttons plus blocked actions shown disabled with the reason underneath (e.g. "Deposit not received"); key facts |
 | D5 | Order detail – Design tab | D+M | FM, SM, DES | P04 | Proof gallery with versions (v1, v2…), approved tag, download, upload (designer), share log, decision history, revision count |
 | D6 | Order detail – Materials tab | D+M | SM (edit), FM (view) | P06 | Material status chip, lines with source (Taza/Client), stage, reserved/needed progress bars, client material receipts |
-| D7 | Order detail – Production tab | D+M | FM, SM, leads | P07/P08 | Sample ticket card (photos, status), mass ticket progress (good/waste, per-size grid), planned vs actual materials |
-| D8 | Order detail – Billing tab | D+M | ACC, SM, FM (view) | P09 | Totals, balance, payment status badge, invoices list, payments list (method, reference, cheque status), reverse action |
-| D9 | Order detail – Delivery tab | D+M | FM, SM | P10 | Delivered vs ordered progress, delivery records with receiver and photo, delivery note PDF button |
+| D7 | Order detail – Production tab | D+M | FM, SM, leads | P07/P08 | One sample ticket card and one mass ticket per production line, each tagged with its floor (photos, status, good/waste, per-size grid), planned vs actual materials |
+| D8 | Order detail – Billing tab | D+M | ACC, SM, FM (view) | P09 | Totals, balance, payment status badge, invoices list, payments list (method, reference, cheque status), pending cheques amount, cheque history (received → deposited → cleared/bounced, who and when), reverse action |
+| D9 | Order detail – Delivery tab | D+M | FM, SM | P10 | Delivered vs ordered progress per production line, delivery records (lines and quantities) with receiver and photo, delivery note PDF button |
 | D10 | Order detail – Timeline | D+M | All | P03 | Vertical timeline of status changes, decisions, files, stock movements, payments; who and when |
 
 ### E. Order dialogs (drawers on mobile)

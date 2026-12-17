@@ -18,7 +18,7 @@ frontend/
       DualDate.tsx          renders a date in Ethiopian and Gregorian per user preference
       Money.tsx             ETB formatting; renders nothing if the field is absent
       StatusBadge.tsx       order status → coloured tag + translated label
-      AllowedActions.tsx    renders buttons only for actions in order.allowedActions
+      AllowedActions.tsx    renders buttons for order.allowedActions, and order.blockedActions as disabled buttons with the translated reason
     pages/<resource>/       list.tsx, create.tsx, edit.tsx, show.tsx per resource
     pages/floor/            mobile-first floor screens (tickets, output entry)
     lib/ethiopianCalendar.ts  pure conversion functions (Vitest-tested)
@@ -28,7 +28,7 @@ frontend/
 
 ## 2. Rules
 
-1. **No business rules in the UI.** Buttons for state changes come only from `order.allowedActions`. Validation in forms is for convenience; the API re-validates.
+1. **No business rules in the UI.** Buttons for state changes come only from `order.allowedActions`; disabled buttons and their reasons come only from `order.blockedActions` (`errors.<code>`). The UI never works out on its own why an action is unavailable. Validation in forms is for convenience; the API re-validates.
 2. **All user-facing text through i18n keys.** Key format `area.element` (`orders.create.title`). Every key exists in both `en.json` and `am.json`; a Vitest test (VT-01-03) fails if a key is missing in either.
 3. **Money only through `<Money>`**, which renders nothing when the API omitted the field (redacted for the role).
 4. **Dates only through `<DualDate>`.** Primary calendar per user preference, the other in smaller text.

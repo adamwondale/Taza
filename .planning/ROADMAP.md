@@ -92,7 +92,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 **Spec:** [docs/phases/P03-orders-intake.md](../docs/phases/P03-orders-intake.md)
 **Success Criteria** (what must be TRUE):
   1. `FirstManager` and `SecondManager` can create Printing and Garment orders (with garment size breakdown summing to quantity, server-computed half-away-from-zero quotation totals, duplicate-order support, and `isOverdue` evaluation) receiving sequential `TZ-YYYY-NNNNN` numbers.
-  2. `OrderStateMachine` in `Taza.Domain` owns all 15 statuses, `OrderStatusHistory`, `RowVersion` concurrency, and `allowedActions[]`; `hold` stores `PreviousStatus`, `resume` restores it, `cancel` is restricted to `SecondManager`, and invalid transitions return `409 ORDER_INVALID_TRANSITION`.
+  2. `OrderStateMachine` in `Taza.Domain` owns all 15 statuses, `OrderStatusHistory`, `RowVersion` concurrency, `allowedActions[]` and `blockedActions[]` (with reason codes); `hold` stores `PreviousStatus`, `resume` restores it, `cancel` is restricted to `SecondManager`, and invalid transitions return `409 ORDER_INVALID_TRANSITION`.
   3. Order list, board (`orders-board` with desktop columns and mobile segmented cards), and single-column mobile intake form with sticky `mobile-action-bar` pass across all 4 viewports while omitting all `[PriceField]` values for `Designer` and floor roles.
 
 **Plans:** TBD

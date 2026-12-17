@@ -65,11 +65,13 @@ Named scenarios (added in the phase that first needs them):
 |---|---|---|
 | `client-basic` | Client "Abebe Printing Buyer", phone `0911000001` | P02 |
 | `items-basic` | `PAPER-A4-80` (sheet, STORE_2F, reorder 200, on hand 0), `FABRIC-COTTON` (metre, STORE_6F, reorder 50, on hand 0) | P02 |
-| `order-pending-printing` | client-basic + Printing order qty 1000, terms OnDelivery | P03 |
+| `order-pending-printing` | client-basic + order with one Print line "A4 flyer" 1000 sheet × 12.50, terms OnDelivery | P03 |
 | `order-awaiting-design-approval` | order with proof v1 shared via Telegram | P04 |
 | `stock-paper-1200` | items-basic + StockIn 1200 PAPER-A4-80 at STORE_2F | P05 |
 | `order-design-approved-printing` / `-garment` | order at SampleInProduction with ticket | P07 |
+| `order-design-approved-mixed` | order with Print "Banner" 2 pcs + Garment "T-shirt" 100 pcs (S50 M50) at SampleInProduction, one ticket per floor | P07 |
 | `order-sample-approved-ready` | Printing order SampleApproved, 1000 paper reserved, MaterialStatus Ready | P08 |
+| `order-sample-approved-mixed` | the mixed order at SampleApproved, MaterialStatus External | P08 |
 | `order-production-completed-unpaid` | order ProductionCompleted, total 50,000 ETB, terms Deposit 50% BeforeProduction, deposit paid | P09 |
 | `order-ready-for-delivery` | order ReadyForDelivery, paid in full | P10 |
 

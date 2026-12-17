@@ -26,7 +26,7 @@ Every order moves through enforced state-machine gates with strict role-based ac
 - [ ] **Infrastructure & Skeleton (P00):** .NET 10 Clean Architecture backend (`Domain`, `Application`, `Infrastructure`, `Api`, `Domain.Tests`, `Application.Tests`), PostgreSQL + EF Core, MinIO, Docker Compose, Refine + Ant Design frontend, i18n scaffold, Playwright 4-viewport harness, CI
 - [ ] **Auth, RBAC, Language & Calendar (P01):** ASP.NET Core Identity + JWT + `UserAuthSnapshot` validation cache, static `PermissionMatrix` across 9 roles, belt-and-suspenders `Api` + `ICurrentUser` handler enforcement, `[PriceField]` JSON redaction, user admin, Amharic/English + Ethiopian/Gregorian dates
 - [ ] **Master Data (P02):** Clients (with duplicate phone warning), item catalog, 2nd/6th floor store locations
-- [ ] **Order Intake & State Machine Core (P03):** Orders (`TZ-YYYY-NNNNN`), quotation lines, payment terms, list/board, hold/resume/cancel
+- [ ] **Order Intake & State Machine Core (P03):** Orders (`TZ-YYYY-NNNNN`) with print/garment/service lines (mixed orders), payment terms, list/board, hold/resume/cancel
 - [ ] **Design & Gate 1 (P04):** Design queue, proof versioning, share log, client design approval gate
 - [ ] **Inventory (P05):** Append-only `StockLedger`, stock in, damage approval, transfers, stock counts, low/out-of-stock alerts
 - [ ] **Materials & Allocation (P06):** Material requirements, Taza stock reservation, shortage detection, client-supplied material receipts
