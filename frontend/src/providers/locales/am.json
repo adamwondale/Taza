@@ -16,6 +16,8 @@
   "nav": {
     "home": "መነሻ",
     "menu": "ምናሌውን ክፈት",
+    "collapse": "የጎን ምናሌውን አሳንስ",
+    "expand": "የጎን ምናሌውን አስፋ",
     "shellTitle": "የሥራ ቦታ",
     "dashboard": "ዋና ገጽ",
     "orders": "ትዕዛዞች",

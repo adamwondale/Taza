@@ -16,6 +16,8 @@
   "nav": {
     "home": "Home",
     "menu": "Open navigation",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
     "shellTitle": "Workspace",
     "dashboard": "Dashboard",
     "orders": "Orders",

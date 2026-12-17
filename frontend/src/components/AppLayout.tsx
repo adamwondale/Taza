@@ -1,4 +1,4 @@
-import { AppstoreOutlined, MenuOutlined, ProfileOutlined, ShoppingOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, ProfileOutlined, ShoppingOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons';
 import { Button, Drawer, Layout, Menu, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,8 @@ import { useSession } from '../api/session';
 import { canAccess } from '../providers/accessControl';
 import { AppHeader } from './AppHeader';
 import { useMediaQuery } from './useMediaQuery';
+
+const COLLAPSED_KEY = 'taza_sider_collapsed';
 
 const navigation = [
   { resource: 'dashboard', icon: AppstoreOutlined },
@@ -22,10 +24,16 @@ export function AppLayout({ authenticated = false }: { authenticated?: boolean }
   const { pathname } = useLocation();
   const isDesktop = useMediaQuery('(min-width: 992px)');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const brand = (
-    <div className="nav-brand">
-      <img src="/taza-logo.jpg" alt="" />
-      <Typography.Text strong>{t('app.title')}</Typography.Text>
+  const [collapsed, setCollapsed] = useState(() => window.localStorage.getItem(COLLAPSED_KEY) === '1');
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    window.localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
+  };
+  const brand = (dark: boolean, markOnly = false) => (
+    <div className={markOnly ? 'nav-brand nav-brand-collapsed' : 'nav-brand'}>
+      <img src={dark ? '/taza-mark-white.png' : '/taza-mark.png'} alt="" />
+      {!markOnly && <Typography.Text strong>{t('app.title')}</Typography.Text>}
     </div>
   );
 
@@ -50,9 +58,30 @@ export function AppLayout({ authenticated = false }: { authenticated?: boolean }
   return (
     <Layout className={authenticated ? 'shell app-shell' : 'shell'}>
       {isDesktop && (
-        <Layout.Sider width={224} theme={authenticated ? 'dark' : 'light'} data-testid="nav-sider">
-          {brand}
-          {menu(authenticated)}
+        <Layout.Sider
+          className="nav-sider"
+          width={224}
+          collapsedWidth={72}
+          collapsible
+          collapsed={collapsed}
+          trigger={null}
+          theme={authenticated ? 'dark' : 'light'}
+          data-testid="nav-sider"
+        >
+          {brand(authenticated, collapsed)}
+          <div className="nav-sider-menu">{menu(authenticated)}</div>
+          <Button
+            className="nav-collapse"
+            data-testid="nav-collapse"
+            type="text"
+            size="large"
+            block
+            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            aria-label={collapsed ? t('nav.expand') : t('nav.collapse')}
+            aria-expanded={!collapsed}
+            title={collapsed ? t('nav.expand') : t('nav.collapse')}
+            onClick={toggleCollapsed}
+          />
         </Layout.Sider>
       )}
       <Layout className="shell-main">
@@ -69,7 +98,7 @@ export function AppLayout({ authenticated = false }: { authenticated?: boolean }
               type="text"
               onClick={() => setDrawerOpen(true)}
             />
-            {brand}
+            {brand(false)}
           </Layout.Header>
         )}
         {!isDesktop && (

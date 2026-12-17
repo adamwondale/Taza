@@ -15,7 +15,7 @@ export function LoginPage() {
     <main className="login-page">
       <Card className="login-card">
         <div className="login-language"><LanguageSwitch /></div>
-        <img className="login-logo" src="/taza-logo.jpg" data-testid="login-logo" alt={t('app.title')} />
+        <img className="login-logo" src="/taza-logo.png" data-testid="login-logo" alt={t('app.title')} />
         <Typography.Title level={1}>{t('app.title')}</Typography.Title>
         <Typography.Text type="secondary">{t('login.subtitle')}</Typography.Text>
         <Form<LoginRequest>

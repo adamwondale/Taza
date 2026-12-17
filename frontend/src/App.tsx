@@ -17,6 +17,7 @@ import type { Resource } from './providers/accessControl';
 import { authProvider } from './providers/authProvider';
 import { dataProvider } from './providers/dataProvider';
 import i18n from './providers/i18n';
+import { tazaTheme } from './theme';
 
 const resources = [
   { name: 'dashboard', list: '/dashboard' },
@@ -59,13 +60,7 @@ function OrdersPage() {
 export function App() {
   return (
     <ConfigProvider
-      theme={{ token: {
-        colorPrimary: '#111111',
-        colorBgBase: '#ffffff',
-        fontFamily: 'var(--taza-font)',
-        fontSize: 14,
-        controlHeightLG: 44,
-      } }}
+      theme={tazaTheme}
     >
       <AntApp>
         <BrowserRouter>

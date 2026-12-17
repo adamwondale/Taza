@@ -4,6 +4,8 @@
 
 body {
   margin: 0;
+  background: #DEDCDC;
+  color: #191D23;
   font-family: var(--taza-font);
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -23,8 +25,13 @@ body {
   text-align: center;
 }
 
+.login-card.ant-card {
+  box-shadow: 0 1px 3px rgba(25, 29, 35, 0.08);
+}
+
 .login-logo {
-  width: min(100%, 112px);
+  width: min(100%, 200px);
+  margin-block-end: 12px;
   height: auto;
 }
 
@@ -47,7 +54,7 @@ body {
   align-items: center;
   gap: 12px;
   padding-inline: 12px;
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .nav-brand {
@@ -58,9 +65,47 @@ body {
 }
 
 .nav-brand img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+.nav-brand-collapsed {
+  justify-content: center;
+}
+
+/* Desktop sidebar: sticky full height, menu scrolls, collapse toggle pinned at the bottom. */
+.ant-layout-sider.nav-sider {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.nav-sider .ant-layout-sider-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-sider-menu {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.nav-sider .ant-btn.nav-collapse {
+  flex: none;
+  height: 48px;
+  border-radius: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.app-shell .nav-sider .ant-btn.nav-collapse {
+  color: #C9CED4;
+}
+
+.app-shell .nav-sider .ant-btn.nav-collapse:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .shell {
@@ -73,7 +118,7 @@ body {
 
 .app-shell .ant-layout-sider,
 .app-shell .ant-menu-dark {
-  background: #171717;
+  background: #191D23;
 }
 
 .app-shell .ant-layout-sider .nav-brand .ant-typography {
@@ -81,11 +126,11 @@ body {
 }
 
 .app-shell .ant-menu-dark .ant-menu-item-selected {
-  background: #3a3a3a;
+  background: #57707A;
 }
 
 .ant-layout-header.app-header {
-  border-bottom: 1px solid #e5e5e5;
+  border-bottom: 1px solid #C5BAC4;
 }
 
 .app-header-title {
@@ -191,7 +236,7 @@ body {
 }
 
 .user-details dt {
-  color: #595959;
+  color: #57707A;
 }
 
 .user-details dd {
@@ -222,6 +267,6 @@ body {
   bottom: 0;
   z-index: 1;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid #e5e5e5;
-  background: #fff;
+  border-top: 1px solid #C5BAC4;
+  background: #FFFFFF;
 }
