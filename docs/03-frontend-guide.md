@@ -61,8 +61,13 @@ Breakpoints are Ant Design's: `xs <576`, `sm ≥576`, `md ≥768`, `lg ≥992`, 
 
 ## 5. PWA
 
-`vite-plugin-pwa` with a manifest (name "Taza", icons generated from `assets/brand/taza-logo.jpg`, theme black/white). Cache the app shell only; never cache API responses containing prices. Introduced in P13; P00 only reserves the config.
+`vite-plugin-pwa` with a manifest (name "Taza", icons generated from `assets/brand/taza-mark.png`, `theme_color` `#191D23`, `background_color` `#DEDCDC`). Cache the app shell only; never cache API responses containing prices. Introduced in P13; P00 only reserves the config.
 
 ## 6. Branding
 
-Monochrome from the logo: primary `#111111`, background `#FFFFFF`, one accent for status colours (AntD defaults are acceptable). Logo on login page and header. A transparent PNG/SVG version must be produced before P13.
+The Taza palette is defined once in `frontend/src/theme.ts` (Ant Design `ConfigProvider` tokens and component overrides), using the colour roles and contrast rules in [05-ui-screens.md §1](05-ui-screens.md#1-palette-and-roles): primary `#191D23`, accent `#57707A`, secondary `#7B919C`, surface `#989DAA`, muted `#C5BAC4`, background `#DEDCDC`, cards white, plus success `#4F7A5F`, warning `#A8803A`, danger `#A6474A`.
+
+- Change colours only in `theme.ts`. Components use theme tokens or the CSS that already exists in `index.css`; no new hard-coded hex values in components.
+- White text is never placed on `#7B919C` (contrast too low); use `#191D23` text there.
+- Logos are transparent PNGs in `frontend/public/`: `taza-logo.png` (full logo, login page), `taza-mark.png` / `taza-mark-white.png` (circle mark for light and dark backgrounds: mobile header and dark sidebar). Originals are in `assets/brand/`.
+- The desktop sidebar is dark (`#191D23`), collapsible to icons, and remembers its state (`localStorage` key `taza_sider_collapsed`).
