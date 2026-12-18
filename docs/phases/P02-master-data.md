@@ -50,8 +50,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-02, E2E-02 pass on 4 viewports + full regression
-- [ ] Amharic labels present for all new fields
+- [x] All UT-02, E2E-02 pass on 4 viewports + full regression
+- [x] Amharic labels present for all new fields
 
 ## Open questions
 

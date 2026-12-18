@@ -1,4 +1,4 @@
-import { AppstoreOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, ProfileOutlined, ShoppingOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, ContactsOutlined, InboxOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, ProfileOutlined, ShopOutlined, ShoppingOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons';
 import { Button, Drawer, Layout, Menu, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,10 @@ const COLLAPSED_KEY = 'taza_sider_collapsed';
 
 const navigation = [
   { resource: 'dashboard', icon: AppstoreOutlined },
+  { resource: 'clients', icon: ContactsOutlined },
   { resource: 'orders', icon: ShoppingOutlined },
+  { resource: 'items', icon: InboxOutlined },
+  { resource: 'suppliers', icon: ShopOutlined },
   { resource: 'floor', icon: ToolOutlined },
   { resource: 'users', icon: TeamOutlined },
   { resource: 'profile', icon: ProfileOutlined },
@@ -51,8 +54,9 @@ export function AppLayout({ authenticated = false }: { authenticated?: boolean }
         key: '/_shell',
         label: <Link to="/_shell" onClick={() => setDrawerOpen(false)}>{t('nav.home')}</Link>,
       }];
+  const activeKey = '/' + (pathname.split('/')[1] || 'dashboard');
   const menu = (dark: boolean) => (
-    <Menu mode="inline" theme={dark ? 'dark' : 'light'} selectedKeys={[pathname]} items={links} />
+    <Menu mode="inline" theme={dark ? 'dark' : 'light'} selectedKeys={[activeKey]} items={links} />
   );
 
   return (

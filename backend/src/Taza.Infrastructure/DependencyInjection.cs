@@ -6,8 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
+using Taza.Application.Features.Clients;
+using Taza.Application.Features.Items;
+using Taza.Application.Features.Suppliers;
 using Taza.Infrastructure.Auth;
 using Taza.Infrastructure.Persistence;
+using Taza.Infrastructure.Persistence.Repositories;
 
 namespace Taza.Infrastructure;
 
@@ -54,6 +58,10 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserAuthSnapshotStore, UserAuthSnapshotStore>();
+        services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IItemRepository, ItemRepository>();
+        services.AddScoped<ISupplierRepository, SupplierRepository>();
+        services.AddScoped<MasterDataSeedService>();
         services.AddScoped<IdentitySeedService>();
 
         return services;

@@ -212,6 +212,7 @@ body {
 }
 
 .users-filters,
+.master-filters,
 .user-form-grid,
 .user-card-content,
 .user-name {
@@ -220,8 +221,18 @@ body {
 }
 
 .users-filters,
+.master-filters,
 .user-card-content {
   gap: 12px;
+}
+
+.item-location-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
 }
 
 .users-pagination {
@@ -246,6 +257,9 @@ body {
 @media (min-width: 768px) {
   .users-filters {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .master-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
 

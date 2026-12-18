@@ -118,6 +118,7 @@ if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
             await using var scope = app.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<TazaDbContext>();
             await db.Database.MigrateAsync();
+            await scope.ServiceProvider.GetRequiredService<MasterDataSeedService>().EnsureStoresAsync(CancellationToken.None);
             break;
         }
         catch (Exception ex) when (attempt < maxAttempts)
@@ -146,6 +147,9 @@ app.MapOpenApi("/openapi/v1.json");
 app.MapHealthEndpoints();
 app.MapAuthEndpoints();
 app.MapUsersEndpoints();
+app.MapClientsEndpoints();
+app.MapItemsEndpoints();
+app.MapSuppliersEndpoints();
 app.MapProfileEndpoints();
 app.MapTestSupportEndpoints(app.Environment);
 

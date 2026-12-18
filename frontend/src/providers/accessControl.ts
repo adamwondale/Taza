@@ -4,7 +4,10 @@ import { getCurrentUser } from '../api/session';
 
 const resources = {
   dashboard: null,
+  clients: 'clients.view',
   orders: 'orders.view',
+  items: 'items.view',
+  suppliers: 'suppliers.manage',
   floor: 'tickets.view-own',
   users: 'users.manage',
   profile: null,

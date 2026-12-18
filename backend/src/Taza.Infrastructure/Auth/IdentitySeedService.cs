@@ -5,7 +5,11 @@ using Taza.Infrastructure.Persistence;
 
 namespace Taza.Infrastructure.Auth;
 
-public sealed class IdentitySeedService(TazaDbContext db, IUserRepository users, AuthSnapshotCache snapshots)
+public sealed class IdentitySeedService(
+    TazaDbContext db,
+    IUserRepository users,
+    AuthSnapshotCache snapshots,
+    MasterDataSeedService masterData)
 {
     private static readonly (string UserName, Role Role, string DisplayName)[] TestUsers =
     [
@@ -48,13 +52,15 @@ public sealed class IdentitySeedService(TazaDbContext db, IUserRepository users,
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Database.ExecuteSqlRawAsync("""
-            TRUNCATE TABLE refresh_tokens, asp_net_users, asp_net_roles, asp_net_user_claims,
+            TRUNCATE TABLE clients, item_locations, items, locations, suppliers,
+                refresh_tokens, asp_net_users, asp_net_roles, asp_net_user_claims,
                 asp_net_user_logins, asp_net_user_tokens, asp_net_user_roles, asp_net_role_claims
                 RESTART IDENTITY;
             """, cancellationToken);
 
         db.ChangeTracker.Clear();
         await SeedAsync(cancellationToken);
+        await masterData.EnsureStoresAsync(cancellationToken);
         await transaction.CommitAsync(CancellationToken.None);
         await snapshots.ClearAsync();
     }

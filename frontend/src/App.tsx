@@ -6,11 +6,16 @@ import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { checkSession, useSession } from './api/session';
 import { AppLayout } from './components/AppLayout';
+import { ClientsPage } from './pages/clients';
+import { ClientShowPage } from './pages/clients/show';
 import { DashboardPage } from './pages/dashboard';
 import { FloorPage } from './pages/floor';
+import { ItemsPage } from './pages/items';
+import { ItemShowPage } from './pages/items/show';
 import { LoginPage } from './pages/login';
 import { ProfilePage } from './pages/profile';
 import { ShellTestPage } from './pages/shell-test';
+import { SuppliersPage } from './pages/suppliers';
 import { UsersPage } from './pages/users';
 import { accessControlProvider, canAccess } from './providers/accessControl';
 import type { Resource } from './providers/accessControl';
@@ -21,7 +26,10 @@ import { tazaTheme } from './theme';
 
 const resources = [
   { name: 'dashboard', list: '/dashboard' },
+  { name: 'clients', list: '/clients', show: '/clients/:id' },
   { name: 'orders', list: '/orders' },
+  { name: 'items', list: '/items', show: '/items/:id' },
+  { name: 'suppliers', list: '/suppliers' },
   { name: 'floor', list: '/floor' },
   { name: 'users', list: '/users' },
   { name: 'profile', list: '/profile' },
@@ -83,6 +91,17 @@ export function App() {
                 <Route element={<AppLayout authenticated />}>
                   <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/profile" element={<ProfilePage />} />
+                  <Route element={<RequireResource resource="clients" />}>
+                    <Route path="/clients" element={<ClientsPage />} />
+                    <Route path="/clients/:id" element={<ClientShowPage />} />
+                  </Route>
+                  <Route element={<RequireResource resource="items" />}>
+                    <Route path="/items" element={<ItemsPage />} />
+                    <Route path="/items/:id" element={<ItemShowPage />} />
+                  </Route>
+                  <Route element={<RequireResource resource="suppliers" />}>
+                    <Route path="/suppliers" element={<SuppliersPage />} />
+                  </Route>
                   <Route element={<RequireResource resource="floor" />}>
                     <Route path="/floor" element={<FloorPage />} />
                   </Route>

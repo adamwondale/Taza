@@ -30,7 +30,7 @@ describe('i18n key parity', () => {
       );
 
     const keys = translationKeys(en);
-    for (const namespace of ['app', 'auth', 'nav', 'users', 'profile', 'roles', 'common']) {
+    for (const namespace of ['app', 'auth', 'nav', 'users', 'profile', 'roles', 'common', 'clients', 'items', 'suppliers']) {
       expect(keys.some((key) => key.startsWith(`${namespace}.`))).toBe(true);
     }
     expect(keys).toEqual(expect.arrayContaining([

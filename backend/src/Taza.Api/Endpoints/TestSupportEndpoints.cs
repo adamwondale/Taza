@@ -5,6 +5,7 @@ using Taza.Api.Testing;
 using Taza.Application.Common.Auth;
 using Taza.Domain.Common;
 using Taza.Infrastructure.Auth;
+using Taza.Infrastructure.Persistence;
 
 namespace Taza.Api.Endpoints;
 
@@ -24,6 +25,7 @@ public static class TestSupportEndpoints
             .AllowAnonymous();
 
         group.MapPost("/reset", ResetAsync);
+        group.MapPost("/seed/{scenario}", SeedAsync);
         group.MapPost("/clock", SetClock);
 
         return endpoints;
@@ -39,6 +41,17 @@ public static class TestSupportEndpoints
         rateLimiter.ClearAll();
         clock.Reset();
         return Results.NoContent();
+    }
+
+    private static async Task<IResult> SeedAsync(
+        string scenario,
+        [FromServices] MasterDataSeedService masterData,
+        CancellationToken cancellationToken)
+    {
+        var result = await masterData.SeedScenarioAsync(scenario, cancellationToken);
+        return result is not null
+            ? Results.Ok(result)
+            : ProblemDetailsMapper.ToResult(new DomainError("NOT_FOUND", $"Unknown seed scenario '{scenario}'."));
     }
 
     private static IResult SetClock(ClockRequest input, [FromServices] MutableTimeProvider clock)

@@ -23,6 +23,12 @@ export async function resetDb(request: APIRequestContext) {
   expect(response.status()).toBe(204);
 }
 
+export async function seed(request: APIRequestContext, scenario: string): Promise<Record<string, unknown>> {
+  const response = await request.post(`/api/test/seed/${encodeURIComponent(scenario)}`);
+  expect(response.status()).toBe(200);
+  return await response.json() as Record<string, unknown>;
+}
+
 export async function expectProblem(response: APIResponse, status: number, code: string) {
   expect(response.status()).toBe(status);
   expect(response.headers()['content-type']).toContain('application/problem+json');

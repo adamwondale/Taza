@@ -4,7 +4,7 @@ using Taza.Domain.Common;
 
 namespace Taza.Application.Common.Behaviors;
 
-internal static class ValidationErrors
+public static class ValidationErrors
 {
     public static DomainError From(ValidationResult validation) =>
         new("VALIDATION_FAILED", "One or more validation errors occurred.",

@@ -12,7 +12,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 
 - [x] **Phase 1: P00 - Walking Skeleton** - .NET 10 Clean Architecture solution, PostgreSQL/MinIO/Nginx Docker stack, Refine/AntD shell, i18n scaffold, and 4-viewport Playwright/CI harness
 - [x] **Phase 2: P01 - Auth, RBAC Core, Language & Calendar** - Identity + JWT + `UserAuthSnapshot`, 9-role belt-and-suspenders RBAC, `[PriceField]` JSON/OpenAPI redaction, user admin, Amharic/English i18n, and Ethiopian calendar (completed 2026-12-14)
-- [ ] **Phase 3: P02 - Master Data** - Client directory with Ethiopian phone/duplicate warnings, item catalog with `STORE_2F`/`STORE_6F` reorder thresholds, and suppliers
+- [x] **Phase 3: P02 - Master Data** - Client directory with Ethiopian phone/duplicate warnings, item catalog with `STORE_2F`/`STORE_6F` reorder thresholds, and suppliers (completed 2026-12-18)
 - [ ] **Phase 4: P03 - Order Intake & State Machine Core** - `TZ-YYYY-NNNNN` orders, garment size breakdowns, server-computed quotations, `OrderStateMachine` (hold/resume/cancel), list & board views
 - [ ] **Phase 5: P04 - Design & Gate 1** - MinIO `IFileStore` with RBAC file access, designer queue, versioned proofs with thumbnails, share log, and Gate 1 client decision
 - [ ] **Phase 6: P05 - Inventory** - Append-only `StockLedger` with `SELECT ... FOR UPDATE`, stock-in, photo-backed damage approval, two-step inter-store transfers, stock counts, and alerts
@@ -257,7 +257,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 |-------|----------------|--------|-----------|
 | 1. P00 - Walking Skeleton | 3/3 | Complete | 2026-12-10 |
 | 2. P01 - Auth, RBAC Core, Language & Calendar | 3/3 | Complete    | 2026-12-14 |
-| 3. P02 - Master Data | 0/0 | Not started | - |
+| 3. P02 - Master Data | 1/1 | Complete | 2026-12-18 |
 | 4. P03 - Order Intake & State Machine Core | 0/0 | Not started | - |
 | 5. P04 - Design & Gate 1 | 0/0 | Not started | - |
 | 6. P05 - Inventory | 0/0 | Not started | - |

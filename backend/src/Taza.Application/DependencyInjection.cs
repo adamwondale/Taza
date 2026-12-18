@@ -1,7 +1,10 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Taza.Application.Features.Auth;
+using Taza.Application.Features.Clients;
+using Taza.Application.Features.Items;
 using Taza.Application.Features.Profile;
+using Taza.Application.Features.Suppliers;
 using Taza.Application.Features.Users;
 
 namespace Taza.Application;
@@ -22,6 +25,20 @@ public static class DependencyInjection
         services.AddScoped<UserAdminMutations>();
         services.AddScoped<GetMeHandler>();
         services.AddScoped<UpdateMeHandler>();
+        services.AddScoped<DuplicateClientChecker>();
+        services.AddScoped<CreateClientHandler>();
+        services.AddScoped<UpdateClientHandler>();
+        services.AddScoped<ListClientsHandler>();
+        services.AddScoped<GetClientHandler>();
+        services.AddScoped<CheckDuplicateClientHandler>();
+        services.AddScoped<CreateItemHandler>();
+        services.AddScoped<UpdateItemHandler>();
+        services.AddScoped<SetItemLocationsHandler>();
+        services.AddScoped<ListItemsHandler>();
+        services.AddScoped<GetItemHandler>();
+        services.AddScoped<ListLocationsHandler>();
+        services.AddScoped<CreateSupplierHandler>();
+        services.AddScoped<ListSuppliersHandler>();
         return services;
     }
 }
