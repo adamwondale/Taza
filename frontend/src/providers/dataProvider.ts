@@ -4,14 +4,17 @@ import { apiBaseUrl } from '../api/client';
 import type {
   CreateClient,
   CreateItem,
+  CreateOrder,
   CreateSupplier,
   CreateUser,
   UpdateClient,
   UpdateItem,
+  UpdateOrder,
   UpdateUser,
 } from '../api/contracts';
 import { ApiError } from '../api/errors';
 import { createItem, getItem, listItems, updateItem } from '../api/items';
+import { createOrder, getOrder, listOrders, updateOrder } from '../api/orders';
 import { createSupplier, listSuppliers } from '../api/suppliers';
 import { createUser, listUsers, updateUser } from '../api/users';
 
@@ -48,6 +51,17 @@ export const dataProvider: DataProvider = {
       const { items, total } = await listClients(buildListParams(pagination, filters, ['q', 'type']));
       return { data: items as unknown as TData[], total };
     }
+    if (resource === 'orders') {
+      const params = buildListParams(pagination, filters, ['status', 'category', 'clientId', 'overdue', 'q']);
+      for (const enumParam of ['status', 'category'] as const) {
+        const val = params.get(enumParam);
+        if (val) {
+          params.set(enumParam, val.charAt(0).toUpperCase() + val.slice(1));
+        }
+      }
+      const { items, total } = await listOrders(params);
+      return { data: items as unknown as TData[], total };
+    }
     if (resource === 'items') {
       const { items, total } = await listItems(buildListParams(pagination, filters, ['q', 'category', 'active']));
       return { data: items as unknown as TData[], total };
@@ -62,6 +76,9 @@ export const dataProvider: DataProvider = {
     if (resource === 'clients') {
       return { data: await getClient(String(id)) as unknown as TData };
     }
+    if (resource === 'orders') {
+      return { data: await getOrder(String(id)) as unknown as TData };
+    }
     if (resource === 'items') {
       return { data: await getItem(String(id)) as unknown as TData };
     }
@@ -73,6 +90,9 @@ export const dataProvider: DataProvider = {
     }
     if (resource === 'clients') {
       return { data: await createClient(variables as CreateClient) as unknown as TData };
+    }
+    if (resource === 'orders') {
+      return { data: await createOrder(variables as CreateOrder) as unknown as TData };
     }
     if (resource === 'items') {
       return { data: await createItem(variables as CreateItem) as unknown as TData };
@@ -88,6 +108,9 @@ export const dataProvider: DataProvider = {
     }
     if (resource === 'clients') {
       return { data: await updateClient(String(id), variables as UpdateClient) as unknown as TData };
+    }
+    if (resource === 'orders') {
+      return { data: await updateOrder(String(id), variables as UpdateOrder) as unknown as TData };
     }
     if (resource === 'items') {
       return { data: await updateItem(String(id), variables as UpdateItem) as unknown as TData };

@@ -284,3 +284,134 @@ body {
   border-top: 1px solid #C5BAC4;
   background: #FFFFFF;
 }
+
+.dual-date-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dual-date-picker-eth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.dual-date-picker-preview .dual-date {
+  font-size: 0.95rem;
+}
+
+.order-meta-stack,
+.order-lines-stack,
+.order-sizes-wrapper,
+.order-custom-sizes,
+.order-board-mobile,
+.orders-board-mobile,
+.orders-board-column-cards,
+.orders-filters,
+.order-line-grid {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.order-line-card {
+  border-color: #C5BAC4;
+}
+
+.order-sizes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.order-size-cell {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.order-custom-size-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 100px) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.order-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.order-allowed-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.order-blocked-action {
+  display: grid;
+  gap: 4px;
+}
+
+.orders-overdue-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.orders-board {
+  min-width: 0;
+}
+
+.orders-board-scroll {
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.orders-board-column {
+  flex: 0 0 280px;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding: 12px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #C5BAC4;
+}
+
+.orders-board-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.orders-board-segments {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+@media (max-width: 767px) {
+  .order-form-page {
+    padding-bottom: 84px;
+  }
+}
+
+@media (min-width: 768px) {
+  .orders-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .order-line-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

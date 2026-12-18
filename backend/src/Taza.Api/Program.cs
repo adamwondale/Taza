@@ -150,6 +150,7 @@ app.MapUsersEndpoints();
 app.MapClientsEndpoints();
 app.MapItemsEndpoints();
 app.MapSuppliersEndpoints();
+app.MapOrdersEndpoints();
 app.MapProfileEndpoints();
 app.MapTestSupportEndpoints(app.Environment);
 

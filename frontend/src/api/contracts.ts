@@ -158,3 +158,161 @@ export type CreateSupplier = {
 };
 
 export type SuppliersPage = { items: Supplier[]; total: number };
+
+export const orderStatuses = [
+  'pendingReview',
+  'designInProgress',
+  'proofUploaded',
+  'awaitingDesignApproval',
+  'designApproved',
+  'sampleInProduction',
+  'sampleReady',
+  'awaitingSampleApproval',
+  'sampleApproved',
+  'massProductionActive',
+  'productionCompleted',
+  'readyForDelivery',
+  'deliveredAndClosed',
+  'onHold',
+  'cancelled',
+] as const;
+
+export type OrderStatus = typeof orderStatuses[number];
+
+export const orderCategories = ['printing', 'garment', 'mixed'] as const;
+export type OrderCategory = typeof orderCategories[number];
+
+export const orderLineKinds = ['print', 'garment', 'service'] as const;
+export type OrderLineKind = typeof orderLineKinds[number];
+
+export const materialStatuses = [
+  'notDefined',
+  'external',
+  'awaitingClientMaterial',
+  'shortage',
+  'ready',
+] as const;
+export type MaterialStatus = typeof materialStatuses[number];
+
+export const paymentTermsList = ['fullUpfront', 'deposit', 'onDelivery', 'credit'] as const;
+export type PaymentTerms = typeof paymentTermsList[number];
+
+export const depositGates = ['beforeDesign', 'beforeProduction'] as const;
+export type DepositGate = typeof depositGates[number];
+
+export const paymentStatuses = [
+  'unpaid',
+  'partial',
+  'paid',
+  'creditAuthorized',
+  'overdue',
+  'refundDue',
+] as const;
+export type PaymentStatus = typeof paymentStatuses[number];
+
+export const orderPriorities = ['low', 'normal', 'high', 'urgent'] as const;
+export type OrderPriority = typeof orderPriorities[number];
+
+export const garmentSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
+
+export type OrderLineInput = {
+  kind: OrderLineKind;
+  description: string;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  sizeBreakdown?: Record<string, number> | null;
+};
+
+export type OrderLine = {
+  id: string;
+  lineNo: number;
+  kind: OrderLineKind;
+  description: string;
+  quantity: number;
+  unit: string;
+  sizeBreakdown: Record<string, number> | null;
+  unitPrice?: number;
+  lineTotal?: number;
+};
+
+export type OrderStatusHistory = {
+  id: string;
+  fromStatus: OrderStatus | null;
+  toStatus: OrderStatus;
+  action: string;
+  userId: string;
+  actorName: string;
+  note: string | null;
+  at: string;
+};
+
+export type BlockedAction = {
+  action: string;
+  code: string;
+};
+
+export type OrderSpecifications = {
+  description?: string | null;
+};
+
+export type Order = {
+  id: string;
+  orderNo: string;
+  clientId: string;
+  clientName: string;
+  category: OrderCategory;
+  title: string;
+  deadline: string;
+  priority: OrderPriority;
+  status: OrderStatus;
+  previousStatus: OrderStatus | null;
+  materialStatus: MaterialStatus;
+  paymentTerms: PaymentTerms;
+  depositPercent: number;
+  depositGate: DepositGate;
+  paymentStatus: PaymentStatus;
+  sampleRequired: boolean;
+  isOverdue: boolean;
+  subtotal?: number;
+  discount?: number;
+  totalAmount?: number;
+  rowVersion: number;
+  createdAt: string;
+};
+
+export type OrderDetail = Order & {
+  specifications: OrderSpecifications;
+  designRevisions: number;
+  sampleRevisions: number;
+  assignedDesignerId: string | null;
+  lines: OrderLine[];
+  history: OrderStatusHistory[];
+  allowedActions: string[];
+  blockedActions: BlockedAction[];
+};
+
+export type CreateOrder = {
+  clientId: string;
+  title: string;
+  specifications?: OrderSpecifications | null;
+  deadline: string;
+  priority: OrderPriority;
+  paymentTerms: PaymentTerms;
+  depositPercent: number;
+  depositGate: DepositGate;
+  sampleRequired: boolean;
+  discount: number;
+  lines: OrderLineInput[];
+};
+
+export type UpdateOrder = CreateOrder & {
+  rowVersion?: number;
+};
+
+export type OrderActionRequest = {
+  reason?: string | null;
+  rowVersion?: number;
+};
+
+export type OrdersPage = { items: Order[]; total: number };

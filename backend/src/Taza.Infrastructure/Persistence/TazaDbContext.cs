@@ -1,10 +1,13 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Taza.Application.Common.Behaviors;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
 using Taza.Domain.Inventory;
+using Taza.Domain.Orders;
 using Taza.Infrastructure.Auth;
 
 namespace Taza.Infrastructure.Persistence;
@@ -12,12 +15,29 @@ namespace Taza.Infrastructure.Persistence;
 public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     : IdentityDbContext<TazaUser, IdentityRole<Guid>, Guid>(options), IUnitOfWork
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Client> Clients => Set<Client>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<Item> Items => Set<Item>();
     public DbSet<ItemLocation> ItemLocations => Set<ItemLocation>();
     public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderLine> OrderLines => Set<OrderLine>();
+    public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
+
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException("A concurrency conflict occurred while saving changes.", ex);
+        }
+    }
 
     public async Task<T> WithTransactionAsync<T>(
         Func<CancellationToken, Task<T>> action,
@@ -142,5 +162,138 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             supplier.Property(x => x.ItemsNote).HasMaxLength(1000);
             supplier.HasIndex(x => x.Name);
         });
+
+        var specificationsComparer = new ValueComparer<OrderSpecifications>(
+            (a, b) => a == b,
+            v => v.GetHashCode(),
+            v => new OrderSpecifications(v.Description));
+
+        var sizeBreakdownComparer = new ValueComparer<IReadOnlyDictionary<string, decimal>?>(
+            (a, b) => SizeBreakdownEquals(a, b),
+            v => SizeBreakdownHash(v),
+            v => v == null ? null : new Dictionary<string, decimal>(v, StringComparer.Ordinal));
+
+        builder.Entity<Order>(order =>
+        {
+            order.ToTable("orders");
+            order.HasKey(x => x.Id);
+            order.Property(x => x.Id).ValueGeneratedNever();
+            order.Property(x => x.OrderNo).HasMaxLength(32).IsRequired();
+            order.Property(x => x.Category).HasConversion<string>().HasMaxLength(32).IsRequired();
+            order.Property(x => x.Title).HasMaxLength(256).IsRequired();
+            order.Property(x => x.Specifications)
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, JsonOptions),
+                    v => JsonSerializer.Deserialize<OrderSpecifications>(v, JsonOptions) ?? new OrderSpecifications(),
+                    specificationsComparer)
+                .HasColumnType("jsonb")
+                .IsRequired();
+            order.Property(x => x.Priority).HasConversion<string>().HasMaxLength(32).IsRequired();
+            order.Property(x => x.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+            order.Property(x => x.PreviousStatus).HasConversion<string>().HasMaxLength(32);
+            order.Property(x => x.MaterialStatus).HasConversion<string>().HasMaxLength(32).IsRequired();
+            order.Property(x => x.PaymentTerms).HasConversion<string>().HasMaxLength(32).IsRequired();
+            order.Property(x => x.DepositGate).HasConversion<string>().HasMaxLength(32).IsRequired();
+            order.Property(x => x.PaymentStatus).HasConversion<string>().HasMaxLength(32).IsRequired();
+            order.Property(x => x.Subtotal).HasPrecision(14, 2);
+            order.Property(x => x.Discount).HasPrecision(14, 2);
+            order.Property(x => x.TotalAmount).HasPrecision(14, 2);
+            order.Property(x => x.RowVersion).IsConcurrencyToken().IsRequired();
+
+            order.HasIndex(x => x.OrderNo).HasDatabaseName("ix_orders_order_no").IsUnique();
+            order.HasIndex(x => x.ClientId);
+            order.HasIndex(x => new { x.Status, x.Deadline });
+
+            order.HasOne<Client>()
+                .WithMany()
+                .HasForeignKey(x => x.ClientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            order.HasMany(x => x.Lines)
+                .WithOne()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            order.HasMany(x => x.History)
+                .WithOne()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<OrderLine>(line =>
+        {
+            line.ToTable("order_lines");
+            line.HasKey(x => x.Id);
+            line.Property(x => x.Id).ValueGeneratedNever();
+            line.Property(x => x.Kind).HasConversion<string>().HasMaxLength(32).IsRequired();
+            line.Property(x => x.Description).HasMaxLength(512).IsRequired();
+            line.Property(x => x.Quantity).HasPrecision(14, 3);
+            line.Property(x => x.Unit).HasMaxLength(64).IsRequired();
+            line.Property(x => x.SizeBreakdown)
+                .HasConversion(
+                    v => v == null ? null : JsonSerializer.Serialize(v, JsonOptions),
+                    v => string.IsNullOrWhiteSpace(v)
+                        ? null
+                        : JsonSerializer.Deserialize<Dictionary<string, decimal>>(v, JsonOptions),
+                    sizeBreakdownComparer)
+                .HasColumnType("jsonb");
+            line.Property(x => x.UnitPrice).HasPrecision(14, 2);
+            line.Property(x => x.LineTotal).HasPrecision(14, 2);
+            line.HasIndex(x => new { x.OrderId, x.LineNo }).IsUnique();
+        });
+
+        builder.Entity<OrderStatusHistory>(history =>
+        {
+            history.ToTable("order_status_histories");
+            history.HasKey(x => x.Id);
+            history.Property(x => x.Id).ValueGeneratedNever();
+            history.Property(x => x.FromStatus).HasConversion<string>().HasMaxLength(32);
+            history.Property(x => x.ToStatus).HasConversion<string>().HasMaxLength(32).IsRequired();
+            history.Property(x => x.Action).HasMaxLength(64).IsRequired();
+            history.Property(x => x.Note).HasMaxLength(2000);
+            history.HasIndex(x => new { x.OrderId, x.At });
+        });
+    }
+
+    private static bool SizeBreakdownEquals(
+        IReadOnlyDictionary<string, decimal>? a,
+        IReadOnlyDictionary<string, decimal>? b)
+    {
+        if (ReferenceEquals(a, b))
+        {
+            return true;
+        }
+
+        if (a is null || b is null || a.Count != b.Count)
+        {
+            return false;
+        }
+
+        foreach (var (key, value) in a)
+        {
+            if (!b.TryGetValue(key, out var otherValue) || value != otherValue)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int SizeBreakdownHash(IReadOnlyDictionary<string, decimal>? value)
+    {
+        if (value is null)
+        {
+            return 0;
+        }
+
+        var hash = new HashCode();
+        foreach (var (key, qty) in value.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        {
+            hash.Add(key, StringComparer.Ordinal);
+            hash.Add(qty);
+        }
+
+        return hash.ToHashCode();
     }
 }

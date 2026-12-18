@@ -272,6 +272,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListOrders"];
+        put?: never;
+        post: operations["CreateOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["UpdateOrder"];
+        trace?: never;
+    };
+    "/api/orders/{id}/actions/hold": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["HoldOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/actions/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ResumeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/actions/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DuplicateOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -307,6 +403,10 @@ export interface components {
             language: string;
             calendarPref: string;
             permissions: string[];
+        };
+        BlockedActionDto: {
+            action: string;
+            code: string;
         };
         CheckDuplicateClientCommand: {
             phones?: null | string[];
@@ -394,6 +494,30 @@ export interface components {
             active: boolean;
             locations?: null | components["schemas"]["ItemLocationInput"][];
         };
+        CreateOrderCommand: {
+            /** Format: uuid */
+            clientId: string;
+            title: string;
+            specifications: null | components["schemas"]["OrderSpecificationsDto"];
+            /** Format: date */
+            deadline: string;
+            priority?: components["schemas"]["OrderPriority"];
+            paymentTerms?: components["schemas"]["PaymentTerms"];
+            /**
+             * Format: int32
+             * @default 50
+             */
+            depositPercent: number | string;
+            depositGate?: components["schemas"]["DepositGate"];
+            /** @default true */
+            sampleRequired: boolean;
+            /**
+             * Format: double
+             * @default 0
+             */
+            discount: number | string;
+            lines?: null | components["schemas"]["OrderLineInputDto"][];
+        };
         CreateSupplierCommand: {
             name: string;
             phone?: null | string;
@@ -408,6 +532,8 @@ export interface components {
             password: string;
             phone?: null | string;
         };
+        /** @enum {unknown} */
+        DepositGate: "beforeDesign" | "beforeProduction";
         DuplicateClientMatch: {
             /** Format: uuid */
             id: string;
@@ -469,6 +595,8 @@ export interface components {
             /** @default false */
             rememberDevice: boolean;
         };
+        /** @enum {unknown} */
+        MaterialStatus: "notDefined" | "external" | "awaitingClientMaterial" | "shortage" | "ready";
         MeDto: {
             /** Format: uuid */
             id: string;
@@ -483,6 +611,142 @@ export interface components {
             /** Format: date */
             serverToday: string;
         };
+        OrderActionRequest: {
+            reason?: null | string;
+            /** Format: int32 */
+            rowVersion?: null | number | string;
+        };
+        /** @enum {unknown} */
+        OrderCategory: "printing" | "garment" | "mixed";
+        OrderDetailDto: {
+            /** Format: uuid */
+            id: string;
+            orderNo: string;
+            /** Format: uuid */
+            clientId: string;
+            clientName: string;
+            category: components["schemas"]["OrderCategory"];
+            title: string;
+            specifications: components["schemas"]["OrderSpecificationsDto"];
+            /** Format: date */
+            deadline: string;
+            priority: components["schemas"]["OrderPriority"];
+            status: components["schemas"]["OrderStatus"];
+            previousStatus: null | components["schemas"]["OrderStatus"];
+            materialStatus: components["schemas"]["MaterialStatus"];
+            paymentTerms: components["schemas"]["PaymentTerms"];
+            /** Format: int32 */
+            depositPercent: number | string;
+            depositGate: components["schemas"]["DepositGate"];
+            paymentStatus: components["schemas"]["PaymentStatus"];
+            sampleRequired: boolean;
+            /** Format: int32 */
+            designRevisions: number | string;
+            /** Format: int32 */
+            sampleRevisions: number | string;
+            /** Format: uuid */
+            assignedDesignerId: null | string;
+            isOverdue: boolean;
+            /** Format: double */
+            subtotal?: number | string;
+            /** Format: double */
+            discount?: number | string;
+            /** Format: double */
+            totalAmount?: number | string;
+            /** Format: int32 */
+            rowVersion: number | string;
+            /** Format: date-time */
+            createdAt: string;
+            lines: components["schemas"]["OrderLineDto"][];
+            history: components["schemas"]["OrderStatusHistoryDto"][];
+            allowedActions: string[];
+            blockedActions: components["schemas"]["BlockedActionDto"][];
+        };
+        OrderDto: {
+            /** Format: uuid */
+            id: string;
+            orderNo: string;
+            /** Format: uuid */
+            clientId: string;
+            clientName: string;
+            category: components["schemas"]["OrderCategory"];
+            title: string;
+            /** Format: date */
+            deadline: string;
+            priority: components["schemas"]["OrderPriority"];
+            status: components["schemas"]["OrderStatus"];
+            previousStatus: null | components["schemas"]["OrderStatus"];
+            materialStatus: components["schemas"]["MaterialStatus"];
+            paymentTerms: components["schemas"]["PaymentTerms"];
+            /** Format: int32 */
+            depositPercent: number | string;
+            depositGate: components["schemas"]["DepositGate"];
+            paymentStatus: components["schemas"]["PaymentStatus"];
+            sampleRequired: boolean;
+            isOverdue: boolean;
+            /** Format: double */
+            subtotal?: number | string;
+            /** Format: double */
+            discount?: number | string;
+            /** Format: double */
+            totalAmount?: number | string;
+            /** Format: int32 */
+            rowVersion: number | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        OrderLineDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            lineNo: number | string;
+            kind: components["schemas"]["OrderLineKind"];
+            description: string;
+            /** Format: double */
+            quantity: number | string;
+            unit: string;
+            sizeBreakdown: null | {
+                [key: string]: number | string;
+            };
+            /** Format: double */
+            unitPrice?: number | string;
+            /** Format: double */
+            lineTotal?: number | string;
+        };
+        OrderLineInputDto: {
+            kind: components["schemas"]["OrderLineKind"];
+            description: string;
+            /** Format: double */
+            quantity: number | string;
+            unit: string;
+            /** Format: double */
+            unitPrice: number | string;
+            sizeBreakdown?: null | {
+                [key: string]: number | string;
+            };
+        };
+        /** @enum {unknown} */
+        OrderLineKind: "print" | "garment" | "service";
+        /** @enum {unknown} */
+        OrderPriority: "low" | "normal" | "high" | "urgent";
+        OrderSpecificationsDto: {
+            description?: null | string;
+        };
+        /** @enum {unknown} */
+        OrderStatus: "pendingReview" | "designInProgress" | "proofUploaded" | "awaitingDesignApproval" | "designApproved" | "sampleInProduction" | "sampleReady" | "awaitingSampleApproval" | "sampleApproved" | "massProductionActive" | "productionCompleted" | "readyForDelivery" | "deliveredAndClosed" | "onHold" | "cancelled";
+        OrderStatusHistoryDto: {
+            /** Format: uuid */
+            id: string;
+            fromStatus: null | components["schemas"]["OrderStatus"];
+            toStatus: components["schemas"]["OrderStatus"];
+            action: string;
+            /** Format: uuid */
+            userId: string;
+            actorName: string;
+            note: null | string;
+            /** Format: date-time */
+            at: string;
+        };
         PagedResultOfClientDto: {
             items: components["schemas"]["ClientDto"][];
             /** Format: int32 */
@@ -490,6 +754,11 @@ export interface components {
         };
         PagedResultOfItemDto: {
             items: components["schemas"]["ItemDto"][];
+            /** Format: int32 */
+            total: number | string;
+        };
+        PagedResultOfOrderDto: {
+            items: components["schemas"]["OrderDto"][];
             /** Format: int32 */
             total: number | string;
         };
@@ -503,6 +772,10 @@ export interface components {
             /** Format: int32 */
             total: number | string;
         };
+        /** @enum {unknown} */
+        PaymentStatus: "unpaid" | "partial" | "paid" | "creditAuthorized" | "overdue" | "refundDue";
+        /** @enum {unknown} */
+        PaymentTerms: "fullUpfront" | "deposit" | "onDelivery" | "credit";
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -553,6 +826,25 @@ export interface components {
         UpdateMeCommand: {
             language?: null | string;
             calendarPref?: null | string;
+        };
+        UpdateOrderRequest: {
+            /** Format: uuid */
+            clientId: string;
+            title: string;
+            specifications: null | components["schemas"]["OrderSpecificationsDto"];
+            /** Format: date */
+            deadline: string;
+            priority: components["schemas"]["OrderPriority"];
+            paymentTerms: components["schemas"]["PaymentTerms"];
+            /** Format: int32 */
+            depositPercent: number | string;
+            depositGate: components["schemas"]["DepositGate"];
+            sampleRequired: boolean;
+            /** Format: double */
+            discount: number | string;
+            lines: null | components["schemas"]["OrderLineInputDto"][];
+            /** Format: int32 */
+            rowVersion?: null | number | string;
         };
         UpdateUserRequest: {
             name?: null | string;
@@ -1326,6 +1618,377 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ListOrders: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OrderStatus"];
+                category?: components["schemas"]["OrderCategory"];
+                clientId?: string;
+                overdue?: boolean;
+                q?: string;
+                page?: number | string;
+                pageSize?: number | string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedResultOfOrderDto"];
+                };
+            };
+        };
+    };
+    CreateOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOrderCommand"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    HoldOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["OrderActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ResumeOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["OrderActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    CancelOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["OrderActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DuplicateOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

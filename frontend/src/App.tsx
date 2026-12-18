@@ -1,6 +1,6 @@
 import { Refine } from '@refinedev/core';
 import routerProvider from '@refinedev/react-router';
-import { Alert, App as AntApp, ConfigProvider, Spin, Typography } from 'antd';
+import { Alert, App as AntApp, ConfigProvider, Spin } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
@@ -13,6 +13,10 @@ import { FloorPage } from './pages/floor';
 import { ItemsPage } from './pages/items';
 import { ItemShowPage } from './pages/items/show';
 import { LoginPage } from './pages/login';
+import { OrdersPage } from './pages/orders';
+import { OrderCreatePage } from './pages/orders/create';
+import { OrderEditPage } from './pages/orders/edit';
+import { OrderShowPage } from './pages/orders/show';
 import { ProfilePage } from './pages/profile';
 import { ShellTestPage } from './pages/shell-test';
 import { SuppliersPage } from './pages/suppliers';
@@ -27,7 +31,7 @@ import { tazaTheme } from './theme';
 const resources = [
   { name: 'dashboard', list: '/dashboard' },
   { name: 'clients', list: '/clients', show: '/clients/:id' },
-  { name: 'orders', list: '/orders' },
+  { name: 'orders', list: '/orders', create: '/orders/create', show: '/orders/:id', edit: '/orders/:id/edit' },
   { name: 'items', list: '/items', show: '/items/:id' },
   { name: 'suppliers', list: '/suppliers' },
   { name: 'floor', list: '/floor' },
@@ -60,9 +64,10 @@ function RequireResource({ resource }: { resource: Resource }) {
   return canAccess(user, resource) ? <Outlet /> : <Alert showIcon type="error" message={t('errors.AUTH_FORBIDDEN')} />;
 }
 
-function OrdersPage() {
+function RequirePermission({ permission }: { permission: string }) {
+  const { user } = useSession();
   const { t } = useTranslation();
-  return <Typography.Title level={1}>{t('orders.title')}</Typography.Title>;
+  return user?.permissions.includes(permission) ? <Outlet /> : <Alert showIcon type="error" message={t('errors.AUTH_FORBIDDEN')} />;
 }
 
 export function App() {
@@ -107,6 +112,11 @@ export function App() {
                   </Route>
                   <Route element={<RequireResource resource="orders" />}>
                     <Route path="/orders" element={<OrdersPage />} />
+                    <Route path="/orders/:id" element={<OrderShowPage />} />
+                    <Route element={<RequirePermission permission="orders.create" />}>
+                      <Route path="/orders/create" element={<OrderCreatePage />} />
+                      <Route path="/orders/:id/edit" element={<OrderEditPage />} />
+                    </Route>
                   </Route>
                   <Route element={<RequireResource resource="users" />}>
                     <Route path="/users" element={<UsersPage />} />

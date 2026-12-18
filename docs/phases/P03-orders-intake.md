@@ -75,8 +75,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-03, E2E-03 pass on 4 viewports + full regression
-- [ ] Error codes used here are listed in backend guide §7
+- [x] All UT-03, E2E-03 pass on 4 viewports + full regression
+- [x] Error codes used here are listed in backend guide §7
 
 ## Open questions
 

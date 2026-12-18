@@ -13,7 +13,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 1: P00 - Walking Skeleton** - .NET 10 Clean Architecture solution, PostgreSQL/MinIO/Nginx Docker stack, Refine/AntD shell, i18n scaffold, and 4-viewport Playwright/CI harness
 - [x] **Phase 2: P01 - Auth, RBAC Core, Language & Calendar** - Identity + JWT + `UserAuthSnapshot`, 9-role belt-and-suspenders RBAC, `[PriceField]` JSON/OpenAPI redaction, user admin, Amharic/English i18n, and Ethiopian calendar (completed 2026-12-14)
 - [x] **Phase 3: P02 - Master Data** - Client directory with Ethiopian phone/duplicate warnings, item catalog with `STORE_2F`/`STORE_6F` reorder thresholds, and suppliers (completed 2026-12-18)
-- [ ] **Phase 4: P03 - Order Intake & State Machine Core** - `TZ-YYYY-NNNNN` orders, garment size breakdowns, server-computed quotations, `OrderStateMachine` (hold/resume/cancel), list & board views
+- [x] **Phase 4: P03 - Order Intake & State Machine Core** - `TZ-YYYY-NNNNN` orders, garment size breakdowns, server-computed quotations, `OrderStateMachine` (hold/resume/cancel), list & board views (completed 2026-12-18)
 - [ ] **Phase 5: P04 - Design & Gate 1** - MinIO `IFileStore` with RBAC file access, designer queue, versioned proofs with thumbnails, share log, and Gate 1 client decision
 - [ ] **Phase 6: P05 - Inventory** - Append-only `StockLedger` with `SELECT ... FOR UPDATE`, stock-in, photo-backed damage approval, two-step inter-store transfers, stock counts, and alerts
 - [ ] **Phase 7: P06 - Materials & Allocation** - Order `MaterialRequirement` lines, deadlock-free atomic reservations, derived `MaterialStatus`, oldest-deadline-first auto-allocation, and client material receipts
@@ -95,7 +95,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. `OrderStateMachine` in `Taza.Domain` owns all 15 statuses, `OrderStatusHistory`, `RowVersion` concurrency, `allowedActions[]` and `blockedActions[]` (with reason codes); `hold` stores `PreviousStatus`, `resume` restores it, `cancel` is restricted to `SecondManager`, and invalid transitions return `409 ORDER_INVALID_TRANSITION`.
   3. Order list, board (`orders-board` with desktop columns and mobile segmented cards), and single-column mobile intake form with sticky `mobile-action-bar` pass across all 4 viewports while omitting all `[PriceField]` values for `Designer` and floor roles.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [04-01 Domain & State Machine Core](phases/04-p03-order-intake-state-machine-core/04-01-PLAN.md)
+- [x] [04-02 Application, Infrastructure & API](phases/04-p03-order-intake-state-machine-core/04-02-PLAN.md)
+- [x] [04-03 Frontend & E2E](phases/04-p03-order-intake-state-machine-core/04-03-PLAN.md)
 
 ### Phase 5: P04 - Design & Gate 1
 
@@ -258,7 +261,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 1. P00 - Walking Skeleton | 3/3 | Complete | 2026-12-10 |
 | 2. P01 - Auth, RBAC Core, Language & Calendar | 3/3 | Complete    | 2026-12-14 |
 | 3. P02 - Master Data | 1/1 | Complete | 2026-12-18 |
-| 4. P03 - Order Intake & State Machine Core | 0/0 | Not started | - |
+| 4. P03 - Order Intake & State Machine Core | 3/3 | Complete | 2026-12-18 |
 | 5. P04 - Design & Gate 1 | 0/0 | Not started | - |
 | 6. P05 - Inventory | 0/0 | Not started | - |
 | 7. P06 - Materials & Allocation | 0/0 | Not started | - |

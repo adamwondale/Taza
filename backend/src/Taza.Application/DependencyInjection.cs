@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Taza.Application.Features.Auth;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
+using Taza.Application.Features.Orders;
 using Taza.Application.Features.Profile;
 using Taza.Application.Features.Suppliers;
 using Taza.Application.Features.Users;
@@ -39,6 +40,14 @@ public static class DependencyInjection
         services.AddScoped<ListLocationsHandler>();
         services.AddScoped<CreateSupplierHandler>();
         services.AddScoped<ListSuppliersHandler>();
+        services.AddScoped<CreateOrderHandler>();
+        services.AddScoped<UpdateOrderHandler>();
+        services.AddScoped<ListOrdersHandler>();
+        services.AddScoped<GetOrderHandler>();
+        services.AddScoped<HoldOrderHandler>();
+        services.AddScoped<ResumeOrderHandler>();
+        services.AddScoped<CancelOrderHandler>();
+        services.AddScoped<DuplicateOrderHandler>();
         return services;
     }
 }

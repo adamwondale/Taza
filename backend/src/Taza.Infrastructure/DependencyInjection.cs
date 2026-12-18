@@ -8,6 +8,7 @@ using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
+using Taza.Application.Features.Orders;
 using Taza.Application.Features.Suppliers;
 using Taza.Infrastructure.Auth;
 using Taza.Infrastructure.Persistence;
@@ -61,6 +62,9 @@ public static class DependencyInjection
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<IItemRepository, ItemRepository>();
         services.AddScoped<ISupplierRepository, SupplierRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderYearSequence, PostgresOrderYearSequence>();
+        services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.AddScoped<MasterDataSeedService>();
         services.AddScoped<IdentitySeedService>();
 

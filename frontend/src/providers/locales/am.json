@@ -37,7 +37,161 @@
     "title": "የወለል ሥራዎች"
   },
   "orders": {
-    "title": "ትዕዛዞች"
+    "title": "ትዕዛዞች",
+    "create": "ትዕዛዝ ፍጠር",
+    "edit": "ትዕዛዝ አርም",
+    "duplicate": "ትዕዛዝ ቅዳ",
+    "details": "የትዕዛዝ ዝርዝር",
+    "backToList": "ወደ ትዕዛዞች ተመለስ",
+    "noOrders": "ምንም ትዕዛዝ አልተገኘም",
+    "saved": "ትዕዛዙ ተቀምጧል",
+    "duplicated": "ትዕዛዙ ተቀድቷል",
+    "actionSuccess": "የትዕዛዝ ሁኔታ ተዘምኗል",
+    "search": "በትዕዛዝ ቁጥር፣ ርዕስ ወይም ደንበኛ ፈልግ",
+    "allStatuses": "ሁሉም ሁኔታዎች",
+    "allCategories": "ሁሉም ምድቦች",
+    "overdueOnly": "ጊዜው ያለፈበት ብቻ",
+    "overdue": "ጊዜው ያለፈበት",
+    "view": "ይመልከቱ",
+    "views": {
+      "list": "ዝርዝር",
+      "board": "ቦርድ"
+    },
+    "fields": {
+      "orderNo": "የትዕዛዝ ቁጥር",
+      "client": "ደንበኛ",
+      "title": "ርዕስ",
+      "description": "ዝርዝር መግለጫ",
+      "category": "ምድብ",
+      "status": "ሁኔታ",
+      "deadline": "የመጨረሻ ቀን",
+      "priority": "ቅድሚያ",
+      "sampleRequired": "ናሙና ያስፈልጋል",
+      "yes": "አዎ",
+      "no": "አይ",
+      "materialStatus": "የቁሳቁስ ሁኔታ",
+      "paymentTerms": "የክፍያ ውል",
+      "depositPercent": "ቅድመ ክፍያ %",
+      "depositGate": "የቅድመ ክፍያ ደረጃ",
+      "paymentStatus": "የክፍያ ሁኔታ",
+      "subtotal": "ንዑስ ድምር",
+      "discount": "ቅናሽ",
+      "totalAmount": "ጠቅላላ ድምር",
+      "createdAt": "የተፈጠረበት ቀን"
+    },
+    "datePicker": {
+      "gregorian": "ግሪጎሪያን",
+      "ethiopian": "የኢትዮጵያ",
+      "year": "ዓመት",
+      "month": "ወር",
+      "day": "ቀን"
+    },
+    "lines": {
+      "title": "የትዕዛዝ መስመሮች",
+      "lineLabel": "መስመር {{index}}",
+      "add": "መስመር ጨምር",
+      "remove": "መስመር አስወግድ",
+      "kind": "ዓይነት",
+      "description": "መግለጫ",
+      "quantity": "ብዛት",
+      "unit": "መለኪያ",
+      "unitPrice": "የአንዱ ዋጋ",
+      "lineTotal": "የመስመር ድምር",
+      "sizeBreakdown": "የመጠን ክፍፍል",
+      "customSize": "ሌላ መጠን",
+      "addSize": "መጠን ጨምር",
+      "sizesSum": "የተመደበ: {{sum}} / {{total}}"
+    },
+    "validation": {
+      "linesRequired": "ቢያንስ አንድ የህትመት ወይም የልብስ መስመር ያክሉ።",
+      "sizeBreakdownRequired": "የልብስ መስመሮች ከብዛቱ ጋር የሚመጣጠን የመጠን ክፍፍል ያስፈልጋቸዋል።",
+      "deadlinePast": "የመጨረሻው ቀን ያለፈ መሆን አይችልም።",
+      "depositRange": "የቅድመ ክፍያ መቶኛ ከ1 እስከ 100 መሆን አለበት።",
+      "discountExceeded": "ቅናሽ ከንዑስ ድምር መብለጥ አይችልም።"
+    },
+    "statuses": {
+      "pendingReview": "ግምገማ በመጠባበቅ ላይ",
+      "designInProgress": "ዲዛይን በሂደት ላይ",
+      "proofUploaded": "ፕሩፍ ተጭኗል",
+      "awaitingDesignApproval": "የዲዛይን ማረጋገጫ በመጠባበቅ ላይ",
+      "designApproved": "ዲዛይን ጸድቋል",
+      "sampleInProduction": "ናሙና በምርት ላይ",
+      "sampleReady": "ናሙና ዝግጁ ነው",
+      "awaitingSampleApproval": "የናሙና ማረጋገጫ በመጠባበቅ ላይ",
+      "sampleApproved": "ናሙና ጸድቋል",
+      "massProductionActive": "ብዛት ምርት በሂደት ላይ",
+      "productionCompleted": "ምርት ተጠናቋል",
+      "readyForDelivery": "ለርክክብ ዝግጁ",
+      "deliveredAndClosed": "ተረክቦ ተዘግቷል",
+      "onHold": "ታግዷል",
+      "cancelled": "ተሰርዟል"
+    },
+    "categories": {
+      "printing": "ህትመት",
+      "garment": "ልብስ",
+      "mixed": "ድብልቅ"
+    },
+    "lineKinds": {
+      "print": "ህትመት",
+      "garment": "ልብስ",
+      "service": "አገልግሎት"
+    },
+    "priorities": {
+      "low": "ዝቅተኛ",
+      "normal": "መደበኛ",
+      "high": "ከፍተኛ",
+      "urgent": "አስቸኳይ"
+    },
+    "paymentTerms": {
+      "fullUpfront": "ሙሉ ቅድመ ክፍያ",
+      "deposit": "ቅድመ ክፍያ",
+      "onDelivery": "በርክክብ ጊዜ",
+      "credit": "በብድር"
+    },
+    "depositGates": {
+      "beforeDesign": "ከዲዛይን በፊት",
+      "beforeProduction": "ከምርት በፊት"
+    },
+    "materialStatuses": {
+      "notDefined": "አልተገለጸም",
+      "external": "የውጭ",
+      "awaitingClientMaterial": "የደንበኛ ቁሳቁስ በመጠባበቅ ላይ",
+      "shortage": "እጥረት",
+      "ready": "ዝግጁ"
+    },
+    "paymentStatuses": {
+      "unpaid": "ያልተከፈለ",
+      "partial": "ከፊል የተከፈለ",
+      "paid": "ተከፍሏል",
+      "creditAuthorized": "ብድር ጸድቋል",
+      "overdue": "ጊዜው ያለፈበት",
+      "refundDue": "ተመላሽ የሚገባ"
+    },
+    "actions": {
+      "title": "ድርጊቶች",
+      "create": "ትዕዛዝ ተፈጥሯል",
+      "hold": "ለጊዜው አግድ",
+      "resume": "ትዕዛዝ ቀጥል",
+      "cancel": "ትዕዛዝ ሰርዝ",
+      "reasonLabel": "ምክንያት",
+      "reasonPlaceholder": "ለዚህ ድርጊት ምክንያት ያስገቡ",
+      "confirm": "አረጋግጥ"
+    },
+    "steps": {
+      "intake": "መቀበያ",
+      "design": "ዲዛይን",
+      "sample": "ናሙና",
+      "production": "ምርት",
+      "payment": "ክፍያ",
+      "delivery": "ርክክብ"
+    },
+    "timeline": {
+      "title": "የሂደት ታሪክ",
+      "by": "በ{{actor}}"
+    },
+    "quotation": "የዋጋ ግምት",
+    "attachmentsTitle": "አባሪዎች",
+    "attachmentsStub": "የፋይል አባሪዎች (የዲዛይን ማጣቀሻዎች እና የፕሩፍ መጫን) በምዕራፍ P04 ይከፈታሉ።"
   },
   "clients": {
     "title": "ደንበኞች",
@@ -193,6 +347,10 @@
     "AUTH_RATE_LIMITED": "ብዙ የመግቢያ ሙከራዎች ተደርገዋል። ቆይተው ይሞክሩ።",
     "VALIDATION_FAILED": "የተመለከቱትን መስኮች ፈትሸው እንደገና ይሞክሩ።",
     "USER_DUPLICATE_USERNAME": "ይህ የተጠቃሚ ስም ቀድሞ ተይዟል።",
-    "USER_NOT_FOUND": "ይህ ተጠቃሚ አልተገኘም።"
+    "USER_NOT_FOUND": "ይህ ተጠቃሚ አልተገኘም።",
+    "ORDER_INVALID_TRANSITION": "ይህ የትዕዛዝ ድርጊት በአሁኑ ሁኔታ አይፈቀድም።",
+    "ORDER_REASON_REQUIRED": "እባክዎ ከመቀጠልዎ በፊት ምክንያት ያስገቡ።",
+    "ORDER_LOCKED": "ትዕዛዞችን ማረም የሚቻለው ግምገማ በመጠባበቅ ላይ ሲሆኑ ብቻ ነው።",
+    "CONCURRENCY_CONFLICT": "ይህ ትዕዛዝ በሌላ ተጠቃሚ ተዘምኗል። እባክዎ ገጹን አድሰው እንደገና ይሞክሩ።"
   }
 }

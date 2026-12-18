@@ -1,0 +1,56 @@
+namespace Taza.Domain.Orders;
+
+public enum OrderCategory
+{
+    Printing,
+    Garment,
+    Mixed,
+}
+
+public enum OrderLineKind
+{
+    Print,
+    Garment,
+    Service,
+}
+
+public enum MaterialStatus
+{
+    NotDefined,
+    External,
+    AwaitingClientMaterial,
+    Shortage,
+    Ready,
+}
+
+public enum PaymentTerms
+{
+    FullUpfront,
+    Deposit,
+    OnDelivery,
+    Credit,
+}
+
+public enum DepositGate
+{
+    BeforeDesign,
+    BeforeProduction,
+}
+
+public enum PaymentStatus
+{
+    Unpaid,
+    Partial,
+    Paid,
+    CreditAuthorized,
+    Overdue,
+    RefundDue,
+}
+
+public enum OrderPriority
+{
+    Low,
+    Normal,
+    High,
+    Urgent,
+}

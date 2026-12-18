@@ -1,10 +1,16 @@
 using Microsoft.EntityFrameworkCore;
+using Taza.Application.Features.Orders;
 using Taza.Domain.Clients;
+using Taza.Domain.Common;
 using Taza.Domain.Inventory;
+using Taza.Domain.Orders;
 
 namespace Taza.Infrastructure.Persistence;
 
-public sealed class MasterDataSeedService(TazaDbContext db, TimeProvider timeProvider)
+public sealed class MasterDataSeedService(
+    TazaDbContext db,
+    TimeProvider timeProvider,
+    IOrderNumberGenerator orderNumbers)
 {
     public async Task EnsureStoresAsync(CancellationToken cancellationToken = default)
     {
@@ -39,18 +45,19 @@ public sealed class MasterDataSeedService(TazaDbContext db, TimeProvider timePro
         {
             "client-basic" => await SeedClientBasicAsync(cancellationToken),
             "items-basic" => await SeedItemsBasicAsync(cancellationToken),
+            "order-pending-printing" => await SeedOrderPendingPrintingAsync(cancellationToken),
             _ => null,
         };
     }
 
-    private async Task<object> SeedClientBasicAsync(CancellationToken cancellationToken)
+    private async Task<Client> EnsureClientBasicAsync(CancellationToken cancellationToken)
     {
         var existing = await db.Clients
             .FirstOrDefaultAsync(x => x.Name == "Abebe Printing Buyer", cancellationToken);
 
         if (existing is not null)
         {
-            return new { clientId = existing.Id };
+            return existing;
         }
 
         var client = Client.Create(
@@ -61,7 +68,64 @@ public sealed class MasterDataSeedService(TazaDbContext db, TimeProvider timePro
 
         db.Clients.Add(client);
         await db.SaveChangesAsync(cancellationToken);
+        return client;
+    }
+
+    private async Task<object> SeedClientBasicAsync(CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
         return new { clientId = client.Id };
+    }
+
+    private async Task<object> SeedOrderPendingPrintingAsync(CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        var existing = await db.Orders
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == "A4 Flyers", cancellationToken);
+
+        if (existing is not null)
+        {
+            return new { clientId = client.Id, orderId = existing.Id, orderNo = existing.OrderNo };
+        }
+
+        var actorId = await db.Users
+            .AsNoTracking()
+            .Where(x => x.UserName == "fm")
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (actorId == Guid.Empty)
+        {
+            actorId = Guid.CreateVersion7();
+        }
+
+        var orderNo = await orderNumbers.NextAsync(cancellationToken);
+        var deadline = timeProvider.GetAddisAbabaToday().AddDays(7);
+        var created = Order.Create(
+            orderNo: orderNo,
+            clientId: client.Id,
+            title: "A4 Flyers",
+            specifications: new OrderSpecifications("Full color A4 flyers"),
+            deadline: deadline,
+            paymentTerms: PaymentTerms.OnDelivery,
+            lines: [new OrderLineInput(OrderLineKind.Print, "A4 flyer", 1000m, "sheet", 12.50m)],
+            actorId: actorId,
+            createdAt: timeProvider.GetUtcNow());
+
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to seed order-pending-printing: {created.Error?.Code}");
+        }
+
+        db.Orders.Add(created.Value);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = created.Value.Id,
+            orderNo = created.Value.OrderNo,
+        };
     }
 
     private async Task<object> SeedItemsBasicAsync(CancellationToken cancellationToken)

@@ -37,7 +37,161 @@
     "title": "Floor queue"
   },
   "orders": {
-    "title": "Orders"
+    "title": "Orders",
+    "create": "Create order",
+    "edit": "Edit order",
+    "duplicate": "Duplicate order",
+    "details": "Order details",
+    "backToList": "Back to orders",
+    "noOrders": "No orders found",
+    "saved": "Order saved",
+    "duplicated": "Order duplicated",
+    "actionSuccess": "Order status updated",
+    "search": "Search by order number, title, or client",
+    "allStatuses": "All statuses",
+    "allCategories": "All categories",
+    "overdueOnly": "Overdue only",
+    "overdue": "Overdue",
+    "view": "View",
+    "views": {
+      "list": "List",
+      "board": "Board"
+    },
+    "fields": {
+      "orderNo": "Order no.",
+      "client": "Client",
+      "title": "Title",
+      "description": "Specifications / notes",
+      "category": "Category",
+      "status": "Status",
+      "deadline": "Deadline",
+      "priority": "Priority",
+      "sampleRequired": "Sample required",
+      "yes": "Yes",
+      "no": "No",
+      "materialStatus": "Material status",
+      "paymentTerms": "Payment terms",
+      "depositPercent": "Deposit %",
+      "depositGate": "Deposit gate",
+      "paymentStatus": "Payment status",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "totalAmount": "Total",
+      "createdAt": "Created at"
+    },
+    "datePicker": {
+      "gregorian": "Gregorian",
+      "ethiopian": "Ethiopian",
+      "year": "Year",
+      "month": "Month",
+      "day": "Day"
+    },
+    "lines": {
+      "title": "Order lines",
+      "lineLabel": "Line {{index}}",
+      "add": "Add line",
+      "remove": "Remove line",
+      "kind": "Kind",
+      "description": "Description",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPrice": "Unit price",
+      "lineTotal": "Line total",
+      "sizeBreakdown": "Size breakdown",
+      "customSize": "Custom size",
+      "addSize": "Add size",
+      "sizesSum": "Allocated: {{sum}} / {{total}}"
+    },
+    "validation": {
+      "linesRequired": "Add at least one Print or Garment line.",
+      "sizeBreakdownRequired": "Garment lines require a size breakdown summing to the line quantity.",
+      "deadlinePast": "Deadline cannot be in the past.",
+      "depositRange": "Deposit percentage must be between 1 and 100.",
+      "discountExceeded": "Discount cannot exceed subtotal."
+    },
+    "statuses": {
+      "pendingReview": "Pending review",
+      "designInProgress": "Design in progress",
+      "proofUploaded": "Proof uploaded",
+      "awaitingDesignApproval": "Awaiting design approval",
+      "designApproved": "Design approved",
+      "sampleInProduction": "Sample in production",
+      "sampleReady": "Sample ready",
+      "awaitingSampleApproval": "Awaiting sample approval",
+      "sampleApproved": "Sample approved",
+      "massProductionActive": "Mass production active",
+      "productionCompleted": "Production completed",
+      "readyForDelivery": "Ready for delivery",
+      "deliveredAndClosed": "Delivered and closed",
+      "onHold": "On hold",
+      "cancelled": "Cancelled"
+    },
+    "categories": {
+      "printing": "Printing",
+      "garment": "Garment",
+      "mixed": "Mixed"
+    },
+    "lineKinds": {
+      "print": "Print",
+      "garment": "Garment",
+      "service": "Service"
+    },
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "paymentTerms": {
+      "fullUpfront": "Full upfront",
+      "deposit": "Deposit",
+      "onDelivery": "On delivery",
+      "credit": "Credit"
+    },
+    "depositGates": {
+      "beforeDesign": "Before design",
+      "beforeProduction": "Before production"
+    },
+    "materialStatuses": {
+      "notDefined": "Not defined",
+      "external": "External",
+      "awaitingClientMaterial": "Awaiting client material",
+      "shortage": "Shortage",
+      "ready": "Ready"
+    },
+    "paymentStatuses": {
+      "unpaid": "Unpaid",
+      "partial": "Partial",
+      "paid": "Paid",
+      "creditAuthorized": "Credit authorized",
+      "overdue": "Overdue",
+      "refundDue": "Refund due"
+    },
+    "actions": {
+      "title": "Actions",
+      "create": "Created order",
+      "hold": "Put on hold",
+      "resume": "Resume order",
+      "cancel": "Cancel order",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "Enter the reason for this action",
+      "confirm": "Confirm"
+    },
+    "steps": {
+      "intake": "Intake",
+      "design": "Design",
+      "sample": "Sample",
+      "production": "Production",
+      "payment": "Payment",
+      "delivery": "Delivery"
+    },
+    "timeline": {
+      "title": "Timeline",
+      "by": "by {{actor}}"
+    },
+    "quotation": "Quotation",
+    "attachmentsTitle": "Attachments",
+    "attachmentsStub": "File attachments (design references and proof uploads via MinIO) will be enabled in Phase P04."
   },
   "clients": {
     "title": "Clients",
@@ -193,6 +347,10 @@
     "AUTH_RATE_LIMITED": "Too many sign-in attempts. Try again later.",
     "VALIDATION_FAILED": "Check the highlighted fields and try again.",
     "USER_DUPLICATE_USERNAME": "That username is already in use.",
-    "USER_NOT_FOUND": "This user could not be found."
+    "USER_NOT_FOUND": "This user could not be found.",
+    "ORDER_INVALID_TRANSITION": "This order action is not allowed in the current status.",
+    "ORDER_REASON_REQUIRED": "Please enter a reason before continuing.",
+    "ORDER_LOCKED": "Orders can only be edited while Pending review.",
+    "CONCURRENCY_CONFLICT": "This order was updated by someone else. Reload and try again."
   }
 }

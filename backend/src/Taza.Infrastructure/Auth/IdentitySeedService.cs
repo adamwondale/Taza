@@ -52,10 +52,22 @@ public sealed class IdentitySeedService(
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Database.ExecuteSqlRawAsync("""
-            TRUNCATE TABLE clients, item_locations, items, locations, suppliers,
+            TRUNCATE TABLE order_status_histories, order_lines, orders,
+                clients, item_locations, items, locations, suppliers,
                 refresh_tokens, asp_net_users, asp_net_roles, asp_net_user_claims,
                 asp_net_user_logins, asp_net_user_tokens, asp_net_user_roles, asp_net_role_claims
                 RESTART IDENTITY;
+            DO $$
+            DECLARE seq RECORD;
+            BEGIN
+                FOR seq IN
+                    SELECT sequence_name
+                    FROM information_schema.sequences
+                    WHERE sequence_schema = 'public' AND sequence_name LIKE 'order_no_seq_%'
+                LOOP
+                    EXECUTE format('DROP SEQUENCE IF EXISTS public.%I CASCADE', seq.sequence_name);
+                END LOOP;
+            END $$;
             """, cancellationToken);
 
         db.ChangeTracker.Clear();

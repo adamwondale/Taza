@@ -2,10 +2,12 @@ using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
+using Taza.Application.Features.Orders;
 using Taza.Application.Features.Suppliers;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
 using Taza.Domain.Inventory;
+using Taza.Domain.Orders;
 using Taza.Domain.Users;
 
 namespace Taza.Application.Tests.TestSupport;
@@ -431,5 +433,216 @@ internal sealed class FakeSupplierRepository : ISupplierRepository
     {
         Suppliers.Add(supplier);
         return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeOrderYearSequence : IOrderYearSequence
+{
+    public long NextValue { get; set; } = 1;
+
+    public int? LastYear { get; private set; }
+
+    public Task<long> NextAsync(int year, CancellationToken cancellationToken = default)
+    {
+        LastYear = year;
+        var current = NextValue;
+        NextValue++;
+        return Task.FromResult(current);
+    }
+}
+
+internal sealed class FakeOrderNumberGenerator : IOrderNumberGenerator
+{
+    public int NextCounter { get; set; } = 1;
+
+    public int Year { get; set; } = 2026;
+
+    public Task<string> NextAsync(CancellationToken cancellationToken = default)
+    {
+        var value = $"TZ-{Year:D4}-{NextCounter:D5}";
+        NextCounter++;
+        return Task.FromResult(value);
+    }
+}
+
+internal sealed class FakeOrderRepository : IOrderRepository
+{
+    public List<Order> Orders { get; } = [];
+
+    public Dictionary<Guid, string> ClientNames { get; } = [];
+
+    public Dictionary<Guid, string> UserNames { get; } = [];
+
+    public Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Orders.FirstOrDefault(o => o.Id == id));
+
+    public Task<(IReadOnlyList<Order> Items, int Total)> ListAsync(
+        OrderStatus? status,
+        OrderCategory? category,
+        Guid? clientId,
+        bool? overdue,
+        string? query,
+        DateOnly today,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        IEnumerable<Order> items = Orders;
+
+        if (status is { } filterStatus)
+        {
+            items = items.Where(o => o.Status == filterStatus);
+        }
+
+        if (category is { } filterCategory)
+        {
+            items = items.Where(o => o.Category == filterCategory);
+        }
+
+        if (clientId is { } filterClientId)
+        {
+            items = items.Where(o => o.ClientId == filterClientId);
+        }
+
+        if (overdue is { } isOverdue)
+        {
+            items = items.Where(o => o.IsOverdue(today) == isOverdue);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query))
+        {
+            var term = query.Trim();
+            items = items.Where(o =>
+                o.OrderNo.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || o.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (ClientNames.TryGetValue(o.ClientId, out var clientName)
+                    && clientName.Contains(term, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        var list = items.OrderBy(o => o.Deadline).ThenBy(o => o.OrderNo, StringComparer.Ordinal).ToList();
+        return Task.FromResult(((IReadOnlyList<Order>)list.Skip((page - 1) * pageSize).Take(pageSize).ToList(), list.Count));
+    }
+
+    public Task AddAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        Orders.Add(order);
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> ExistsClientAsync(Guid clientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(ClientNames.ContainsKey(clientId));
+
+    public Task<string?> GetClientNameAsync(Guid clientId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(ClientNames.TryGetValue(clientId, out var name) ? name : null);
+
+    public Task<IReadOnlyDictionary<Guid, string>> GetClientNamesAsync(
+        IReadOnlyCollection<Guid> clientIds,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyDictionary<Guid, string> result = clientIds
+            .Distinct()
+            .Where(id => ClientNames.ContainsKey(id))
+            .ToDictionary(id => id, id => ClientNames[id]);
+        return Task.FromResult(result);
+    }
+
+    public Task<IReadOnlyDictionary<Guid, string>> GetUserNamesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyDictionary<Guid, string> result = userIds
+            .Distinct()
+            .Where(id => UserNames.ContainsKey(id))
+            .ToDictionary(id => id, id => UserNames[id]);
+        return Task.FromResult(result);
+    }
+}
+
+internal sealed class OrderBuilder
+{
+    private string _orderNo = "TZ-2026-00001";
+    private Guid _clientId = Guid.CreateVersion7();
+    private string _title = "Flyers";
+    private OrderSpecifications? _specifications = new("Glossy 130gsm");
+    private DateOnly _deadline = new(2026, 12, 5);
+    private PaymentTerms _paymentTerms = PaymentTerms.OnDelivery;
+    private OrderPriority _priority = OrderPriority.Normal;
+    private bool _sampleRequired = true;
+    private int _depositPercent = 50;
+    private DepositGate _depositGate = DepositGate.BeforeProduction;
+    private decimal _discount;
+    private Guid _actorId = Guid.CreateVersion7();
+    private DateTimeOffset _createdAt = new(2026, 11, 28, 10, 0, 0, TimeSpan.Zero);
+    private List<OrderLineInput> _lines =
+    [
+        new(OrderLineKind.Print, "A4 flyer", 1000m, "sheet", 12.50m),
+    ];
+
+    public OrderBuilder WithOrderNo(string orderNo)
+    {
+        _orderNo = orderNo;
+        return this;
+    }
+
+    public OrderBuilder WithClientId(Guid clientId)
+    {
+        _clientId = clientId;
+        return this;
+    }
+
+    public OrderBuilder WithTitle(string title)
+    {
+        _title = title;
+        return this;
+    }
+
+    public OrderBuilder WithDeadline(DateOnly deadline)
+    {
+        _deadline = deadline;
+        return this;
+    }
+
+    public OrderBuilder WithDiscount(decimal discount)
+    {
+        _discount = discount;
+        return this;
+    }
+
+    public OrderBuilder WithActorId(Guid actorId)
+    {
+        _actorId = actorId;
+        return this;
+    }
+
+    public OrderBuilder WithLines(params OrderLineInput[] lines)
+    {
+        _lines = [.. lines];
+        return this;
+    }
+
+    public Order Build()
+    {
+        var result = Order.Create(
+            _orderNo,
+            _clientId,
+            _title,
+            _specifications,
+            _deadline,
+            _paymentTerms,
+            _lines,
+            _actorId,
+            _createdAt,
+            _priority,
+            _sampleRequired,
+            _depositPercent,
+            _depositGate,
+            _discount);
+
+        if (!result.IsSuccess)
+        {
+            throw new InvalidOperationException($"OrderBuilder failed: {result.Error?.Code} {result.Error?.Message}");
+        }
+
+        return result.Value;
     }
 }
