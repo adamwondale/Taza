@@ -9,6 +9,7 @@ import { AppLayout } from './components/AppLayout';
 import { ClientsPage } from './pages/clients';
 import { ClientShowPage } from './pages/clients/show';
 import { DashboardPage } from './pages/dashboard';
+import { DesignQueuePage } from './pages/design-queue';
 import { FloorPage } from './pages/floor';
 import { ItemsPage } from './pages/items';
 import { ItemShowPage } from './pages/items/show';
@@ -32,6 +33,7 @@ const resources = [
   { name: 'dashboard', list: '/dashboard' },
   { name: 'clients', list: '/clients', show: '/clients/:id' },
   { name: 'orders', list: '/orders', create: '/orders/create', show: '/orders/:id', edit: '/orders/:id/edit' },
+  { name: 'design-queue', list: '/design-queue' },
   { name: 'items', list: '/items', show: '/items/:id' },
   { name: 'suppliers', list: '/suppliers' },
   { name: 'floor', list: '/floor' },
@@ -117,6 +119,9 @@ export function App() {
                       <Route path="/orders/create" element={<OrderCreatePage />} />
                       <Route path="/orders/:id/edit" element={<OrderEditPage />} />
                     </Route>
+                  </Route>
+                  <Route element={<RequireResource resource="design-queue" />}>
+                    <Route path="/design-queue" element={<DesignQueuePage />} />
                   </Route>
                   <Route element={<RequireResource resource="users" />}>
                     <Route path="/users" element={<UsersPage />} />

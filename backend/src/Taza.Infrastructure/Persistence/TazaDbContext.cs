@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Taza.Application.Common.Behaviors;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
+using Taza.Domain.Files;
 using Taza.Domain.Inventory;
 using Taza.Domain.Orders;
 using Taza.Infrastructure.Auth;
@@ -26,6 +27,9 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
     public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
+    public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
+    public DbSet<Proof> Proofs => Set<Proof>();
+    public DbSet<ApprovalLog> ApprovalLogs => Set<ApprovalLog>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -164,9 +168,16 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
         });
 
         var specificationsComparer = new ValueComparer<OrderSpecifications>(
-            (a, b) => a == b,
-            v => v.GetHashCode(),
-            v => new OrderSpecifications(v.Description));
+            (a, b) => SpecificationsEquals(a, b),
+            v => SpecificationsHash(v),
+            v => new OrderSpecifications(
+                v.Description,
+                v.AttachmentIds == null ? null : v.AttachmentIds.ToArray()));
+
+        var guidListComparer = new ValueComparer<List<Guid>>(
+            (a, b) => GuidListEquals(a, b),
+            v => GuidListHash(v),
+            v => v.ToList());
 
         var sizeBreakdownComparer = new ValueComparer<IReadOnlyDictionary<string, decimal>?>(
             (a, b) => SizeBreakdownEquals(a, b),
@@ -218,6 +229,16 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
                 .WithOne()
                 .HasForeignKey(x => x.OrderId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            order.HasMany(x => x.Proofs)
+                .WithOne()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            order.HasMany(x => x.ApprovalLogs)
+                .WithOne()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<OrderLine>(line =>
@@ -253,6 +274,129 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             history.Property(x => x.Note).HasMaxLength(2000);
             history.HasIndex(x => new { x.OrderId, x.At });
         });
+
+        builder.Entity<StoredFile>(file =>
+        {
+            file.ToTable("stored_files");
+            file.HasKey(x => x.Id);
+            file.Property(x => x.Id).ValueGeneratedNever();
+            file.Property(x => x.OriginalName).HasMaxLength(512).IsRequired();
+            file.Property(x => x.MimeType).HasMaxLength(128).IsRequired();
+            file.Property(x => x.ObjectKey).HasMaxLength(512).IsRequired();
+            file.Property(x => x.ThumbnailObjectKey).HasMaxLength(512);
+            file.HasIndex(x => x.ObjectKey).IsUnique();
+            file.HasIndex(x => x.OrderId);
+            file.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Proof>(proof =>
+        {
+            proof.ToTable("proofs");
+            proof.HasKey(x => x.Id);
+            proof.Property(x => x.Id).ValueGeneratedNever();
+            proof.Property(x => x.FileIds)
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, JsonOptions),
+                    v => string.IsNullOrWhiteSpace(v)
+                        ? new List<Guid>()
+                        : JsonSerializer.Deserialize<List<Guid>>(v, JsonOptions) ?? new List<Guid>(),
+                    guidListComparer)
+                .HasColumnType("jsonb")
+                .IsRequired();
+            proof.HasIndex(x => new { x.OrderId, x.Version }).IsUnique();
+        });
+
+        builder.Entity<ApprovalLog>(log =>
+        {
+            log.ToTable("approval_logs");
+            log.HasKey(x => x.Id);
+            log.Property(x => x.Id).ValueGeneratedNever();
+            log.Property(x => x.Gate).HasConversion<string>().HasMaxLength(32).IsRequired();
+            log.Property(x => x.SharedChannel).HasConversion<string>().HasMaxLength(32);
+            log.Property(x => x.Decision).HasConversion<string>().HasMaxLength(32);
+            log.Property(x => x.ClientContact).HasMaxLength(256);
+            log.Property(x => x.Notes).HasMaxLength(2000);
+            log.HasIndex(x => new { x.OrderId, x.At });
+        });
+    }
+
+    private static bool SpecificationsEquals(OrderSpecifications? a, OrderSpecifications? b)
+    {
+        if (ReferenceEquals(a, b))
+        {
+            return true;
+        }
+
+        if (a is null || b is null || !string.Equals(a.Description, b.Description, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (ReferenceEquals(a.AttachmentIds, b.AttachmentIds))
+        {
+            return true;
+        }
+
+        if (a.AttachmentIds is null || b.AttachmentIds is null)
+        {
+            return false;
+        }
+
+        return a.AttachmentIds.SequenceEqual(b.AttachmentIds);
+    }
+
+    private static int SpecificationsHash(OrderSpecifications? value)
+    {
+        if (value is null)
+        {
+            return 0;
+        }
+
+        var hash = new HashCode();
+        hash.Add(value.Description, StringComparer.Ordinal);
+        if (value.AttachmentIds is not null)
+        {
+            foreach (var id in value.AttachmentIds)
+            {
+                hash.Add(id);
+            }
+        }
+
+        return hash.ToHashCode();
+    }
+
+    private static bool GuidListEquals(List<Guid>? a, List<Guid>? b)
+    {
+        if (ReferenceEquals(a, b))
+        {
+            return true;
+        }
+
+        if (a is null || b is null)
+        {
+            return false;
+        }
+
+        return a.SequenceEqual(b);
+    }
+
+    private static int GuidListHash(List<Guid>? value)
+    {
+        if (value is null)
+        {
+            return 0;
+        }
+
+        var hash = new HashCode();
+        foreach (var id in value)
+        {
+            hash.Add(id);
+        }
+
+        return hash.ToHashCode();
     }
 
     private static bool SizeBreakdownEquals(

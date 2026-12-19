@@ -10,6 +10,8 @@ internal sealed class OrderRepository(TazaDbContext db) : IOrderRepository
         await db.Orders
             .Include(x => x.Lines.OrderBy(l => l.LineNo))
             .Include(x => x.History.OrderBy(h => h.At))
+            .Include(x => x.Proofs.OrderBy(p => p.Version))
+            .Include(x => x.ApprovalLogs.OrderBy(a => a.At))
             .AsSplitQuery()
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
@@ -122,5 +124,28 @@ internal sealed class OrderRepository(TazaDbContext db) : IOrderRepository
                 x => x.Id,
                 x => string.IsNullOrWhiteSpace(x.Name) ? (x.UserName ?? x.Id.ToString()) : x.Name,
                 cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Order>> FindDesignQueueAsync(
+        string assigneeFilter,
+        Guid currentUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var query = db.Orders
+            .AsNoTracking()
+            .Include(x => x.ApprovalLogs.OrderBy(a => a.At))
+            .Where(x => x.Status == OrderStatus.DesignInProgress);
+
+        query = assigneeFilter switch
+        {
+            "me" => query.Where(x => x.AssignedDesignerId == currentUserId),
+            "unassigned" => query.Where(x => x.AssignedDesignerId == null),
+            _ => query,
+        };
+
+        return await query
+            .OrderBy(x => x.Deadline)
+            .ThenBy(x => x.OrderNo)
+            .ToListAsync(cancellationToken);
     }
 }

@@ -1,6 +1,8 @@
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Common.Models;
+using Taza.Application.Features.Files;
+using Taza.Application.Files;
 using Taza.Domain.Common;
 using Taza.Domain.Orders;
 
@@ -37,22 +39,92 @@ internal static class OrderHandlerSupport
                 l.SizeBreakdown))
             .ToList();
 
+    public static async Task<Result> AttachOrderFilesAsync(
+        Guid orderId,
+        IReadOnlyList<Guid>? fileIds,
+        IFileRepository files,
+        string fieldName,
+        CancellationToken cancellationToken)
+    {
+        if (fileIds is null || fileIds.Count == 0)
+        {
+            return Result.Success();
+        }
+
+        if (fileIds.Any(id => id == Guid.Empty))
+        {
+            return Result.Failure(ValidationErrors.For(fieldName, "File id cannot be empty."));
+        }
+
+        var distinctIds = fileIds.Distinct().ToArray();
+        var found = await files.FindByIdsAsync(distinctIds, cancellationToken);
+        if (found.Count != distinctIds.Length)
+        {
+            return Result.Failure(ValidationErrors.For(fieldName, "One or more referenced files were not found."));
+        }
+
+        if (found.Any(f => f.OrderId is not null && f.OrderId != orderId))
+        {
+            return Result.Failure(ValidationErrors.For(fieldName, "One or more referenced files already belong to another order."));
+        }
+
+        foreach (var file in found)
+        {
+            file.AttachToOrder(orderId);
+        }
+
+        return Result.Success();
+    }
+
     public static async Task<OrderDetailDto> BuildDetailDtoAsync(
         Order order,
         IOrderRepository orders,
+        IFileRepository files,
         ICurrentUser currentUser,
+        IDepositPolicy depositPolicy,
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
         var clientName = await orders.GetClientNameAsync(order.ClientId, cancellationToken) ?? string.Empty;
-        var userIds = order.History.Select(h => h.UserId).Distinct().ToArray();
+
+        var userIds = order.History.Select(h => h.UserId)
+            .Concat(order.Proofs.Select(p => p.UploadedBy))
+            .Concat(order.ApprovalLogs.Select(a => a.UserId))
+            .Concat(order.AssignedDesignerId is { } designerId ? [designerId] : Array.Empty<Guid>())
+            .Distinct()
+            .ToArray();
+
         var actorNames = await orders.GetUserNamesAsync(userIds, cancellationToken);
+
+        var fileIds = order.Proofs.SelectMany(p => p.FileIds)
+            .Concat(order.ApprovalLogs.Where(a => a.EvidenceFileId is not null).Select(a => a.EvidenceFileId!.Value))
+            .Concat(order.Specifications.AttachmentIds ?? Array.Empty<Guid>())
+            .Distinct()
+            .ToArray();
+
+        IReadOnlyDictionary<Guid, StoredFileSummaryDto>? filesById = null;
+        if (fileIds.Length > 0)
+        {
+            var storedFiles = await files.FindByIdsAsync(fileIds, cancellationToken);
+            filesById = storedFiles.ToDictionary(
+                f => f.Id,
+                f => new StoredFileSummaryDto(
+                    f.Id,
+                    f.OriginalName,
+                    f.MimeType,
+                    f.SizeBytes,
+                    f.ThumbnailObjectKey is not null));
+        }
+
         return OrderDtoMapper.ToDetailDto(
             order,
             clientName,
             actorNames,
             currentUser.Role,
-            timeProvider.GetAddisAbabaToday());
+            timeProvider.GetAddisAbabaToday(),
+            currentUser.UserId,
+            depositPolicy,
+            filesById);
     }
 
     public static async Task<Result<OrderDetailDto>> ExecuteActionAsync(
@@ -63,6 +135,8 @@ internal static class OrderHandlerSupport
         int? rowVersion,
         ICurrentUser currentUser,
         IOrderRepository orders,
+        IFileRepository files,
+        IDepositPolicy depositPolicy,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
@@ -105,7 +179,14 @@ internal static class OrderHandlerSupport
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
-            var dto = await BuildDetailDtoAsync(order, orders, currentUser, timeProvider, ct);
+            var dto = await BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -114,6 +195,8 @@ internal static class OrderHandlerSupport
 public sealed class CreateOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
     IOrderNumberGenerator orderNumbers,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -162,13 +245,26 @@ public sealed class CreateOrderHandler(
                 return Result.Failure<OrderDetailDto>(created.Error!);
             }
 
+            var attachResult = await OrderHandlerSupport.AttachOrderFilesAsync(
+                created.Value.Id,
+                created.Value.Specifications.AttachmentIds,
+                files,
+                "specifications.attachmentIds",
+                ct);
+            if (!attachResult.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(attachResult.Error!);
+            }
+
             await orders.AddAsync(created.Value, ct);
             await unitOfWork.SaveChangesAsync(ct);
 
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 created.Value,
                 orders,
+                files,
                 currentUser,
+                depositPolicy,
                 timeProvider,
                 ct);
             return Result.Success(dto);
@@ -179,6 +275,8 @@ public sealed class CreateOrderHandler(
 public sealed class UpdateOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -233,6 +331,17 @@ public sealed class UpdateOrderHandler(
                 return Result.Failure<OrderDetailDto>(updated.Error!);
             }
 
+            var attachResult = await OrderHandlerSupport.AttachOrderFilesAsync(
+                order.Id,
+                order.Specifications.AttachmentIds,
+                files,
+                "specifications.attachmentIds",
+                ct);
+            if (!attachResult.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(attachResult.Error!);
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -245,7 +354,9 @@ public sealed class UpdateOrderHandler(
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 order,
                 orders,
+                files,
                 currentUser,
+                depositPolicy,
                 timeProvider,
                 ct);
             return Result.Success(dto);
@@ -300,6 +411,8 @@ public sealed class ListOrdersHandler(
 public sealed class GetOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
     TimeProvider timeProvider)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
@@ -320,7 +433,9 @@ public sealed class GetOrderHandler(
         var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
             order,
             orders,
+            files,
             currentUser,
+            depositPolicy,
             timeProvider,
             cancellationToken);
         return Result.Success(dto);
@@ -330,6 +445,8 @@ public sealed class GetOrderHandler(
 public sealed class HoldOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -344,6 +461,8 @@ public sealed class HoldOrderHandler(
             command.RowVersion,
             currentUser,
             orders,
+            files,
+            depositPolicy,
             unitOfWork,
             timeProvider,
             cancellationToken);
@@ -352,6 +471,8 @@ public sealed class HoldOrderHandler(
 public sealed class ResumeOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -366,6 +487,8 @@ public sealed class ResumeOrderHandler(
             command.RowVersion,
             currentUser,
             orders,
+            files,
+            depositPolicy,
             unitOfWork,
             timeProvider,
             cancellationToken);
@@ -374,6 +497,8 @@ public sealed class ResumeOrderHandler(
 public sealed class CancelOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -388,6 +513,8 @@ public sealed class CancelOrderHandler(
             command.RowVersion,
             currentUser,
             orders,
+            files,
+            depositPolicy,
             unitOfWork,
             timeProvider,
             cancellationToken);
@@ -396,6 +523,8 @@ public sealed class CancelOrderHandler(
 public sealed class DuplicateOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
     IOrderNumberGenerator orderNumbers,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -458,10 +587,464 @@ public sealed class DuplicateOrderHandler(
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 created.Value,
                 orders,
+                files,
                 currentUser,
+                depositPolicy,
                 timeProvider,
                 ct);
             return Result.Success(dto);
         }, cancellationToken);
+    }
+}
+
+public sealed class StartDesignHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IUserRepository users,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        StartDesignCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersStartDesign)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        if (command.DesignerId is { } designerId)
+        {
+            if (designerId == Guid.Empty)
+            {
+                return Result.Failure<OrderDetailDto>(ValidationErrors.For("designerId", "Designer id cannot be empty."));
+            }
+
+            var designer = await users.FindByIdAsync(designerId, cancellationToken);
+            if (designer is null || !designer.IsActive || designer.Role != Domain.Users.Role.Designer)
+            {
+                return Result.Failure<OrderDetailDto>(ValidationErrors.For(
+                    "designerId",
+                    "Selected user must be an active designer."));
+            }
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var depositSatisfied = depositPolicy.IsSatisfied(order);
+            var applied = order.Apply(
+                "start-design",
+                new OrderActionContext(
+                    role,
+                    actorId,
+                    timeProvider.GetUtcNow(),
+                    DesignerId: command.DesignerId,
+                    DepositSatisfied: depositSatisfied));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class UploadProofHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        UploadProofCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersUploadProof)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var distinctIds = command.FileIds?
+                .Where(id => id != Guid.Empty)
+                .Distinct()
+                .ToArray() ?? [];
+
+            var applied = order.Apply(
+                "upload-proof",
+                new OrderActionContext(
+                    role,
+                    actorId,
+                    timeProvider.GetUtcNow(),
+                    FileIds: distinctIds));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            var attachResult = await OrderHandlerSupport.AttachOrderFilesAsync(
+                order.Id,
+                distinctIds,
+                files,
+                "fileIds",
+                ct);
+            if (!attachResult.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(attachResult.Error!);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class MarkProofSharedHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        MarkProofSharedCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersLogDecision)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        var validation = new MarkProofSharedValidator().Validate(command);
+        if (!validation.IsValid)
+        {
+            return Result.Failure<OrderDetailDto>(ValidationErrors.From(validation));
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var applied = order.Apply(
+                "mark-proof-shared",
+                new OrderActionContext(
+                    role,
+                    actorId,
+                    timeProvider.GetUtcNow(),
+                    ShareChannel: command.Channel));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class LogDesignDecisionHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        LogDesignDecisionCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersLogDecision)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        var validation = new LogDesignDecisionValidator().Validate(command);
+        if (!validation.IsValid)
+        {
+            return Result.Failure<OrderDetailDto>(ValidationErrors.From(validation));
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var effectiveReason = command.Decision == ClientDecision.Rejected
+                ? (command.Reason ?? command.Notes)
+                : command.Reason;
+            var effectiveNotes = command.Notes
+                ?? (command.Decision == ClientDecision.Rejected ? command.Reason : null);
+
+            var applied = order.Apply(
+                "log-design-decision",
+                new OrderActionContext(
+                    role,
+                    actorId,
+                    timeProvider.GetUtcNow(),
+                    Reason: effectiveReason,
+                    Decision: command.Decision,
+                    ClientContact: command.ClientContact,
+                    Notes: effectiveNotes,
+                    EvidenceFileId: command.EvidenceFileId,
+                    RejectOutcome: command.Outcome));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            if (command.EvidenceFileId is { } evidenceFileId)
+            {
+                var attachResult = await OrderHandlerSupport.AttachOrderFilesAsync(
+                    order.Id,
+                    [evidenceFileId],
+                    files,
+                    "evidenceFileId",
+                    ct);
+                if (!attachResult.IsSuccess)
+                {
+                    return Result.Failure<OrderDetailDto>(attachResult.Error!);
+                }
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class SelfAssignOrderHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        SelfAssignOrderCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersUploadProof)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var assigned = order.SelfAssign(actorId, role, actorId, timeProvider.GetUtcNow());
+            if (!assigned.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(assigned.Error!);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class ListDesignQueueHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders)
+{
+    public async Task<Result<IReadOnlyList<DesignQueueItemDto>>> HandleAsync(
+        ListDesignQueueQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersUploadProof)
+            || currentUser.UserId is not { } actorId)
+        {
+            return Result.Failure<IReadOnlyList<DesignQueueItemDto>>(OrderErrors.Forbidden);
+        }
+
+        var assigneeFilter = string.IsNullOrWhiteSpace(query.Assignee)
+            ? "me"
+            : query.Assignee.Trim().ToLowerInvariant();
+
+        if (assigneeFilter is not ("me" or "unassigned" or "all"))
+        {
+            return Result.Failure<IReadOnlyList<DesignQueueItemDto>>(ValidationErrors.For(
+                "assignee",
+                "Assignee filter must be 'me', 'unassigned', or 'all'."));
+        }
+
+        var items = await orders.FindDesignQueueAsync(assigneeFilter, actorId, cancellationToken);
+
+        var clientNames = await orders.GetClientNamesAsync(
+            items.Select(o => o.ClientId).ToArray(),
+            cancellationToken);
+
+        var designerIds = items
+            .Where(o => o.AssignedDesignerId is not null)
+            .Select(o => o.AssignedDesignerId!.Value)
+            .Distinct()
+            .ToArray();
+
+        var designerNames = designerIds.Length > 0
+            ? await orders.GetUserNamesAsync(designerIds, cancellationToken)
+            : new Dictionary<Guid, string>();
+
+        IReadOnlyList<DesignQueueItemDto> dtos = items
+            .Select(o => OrderDtoMapper.ToDesignQueueItemDto(
+                o,
+                clientNames.TryGetValue(o.ClientId, out var clientName) ? clientName : string.Empty,
+                designerNames))
+            .ToList();
+
+        return Result.Success(dtos);
     }
 }

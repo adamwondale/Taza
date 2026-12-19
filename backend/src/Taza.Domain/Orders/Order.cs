@@ -1,4 +1,5 @@
 using Taza.Domain.Common;
+using Taza.Domain.Users;
 
 namespace Taza.Domain.Orders;
 
@@ -59,6 +60,10 @@ public sealed class Order
     public List<OrderLine> Lines { get; private set; } = [];
 
     public List<OrderStatusHistory> History { get; private set; } = [];
+
+    public List<Proof> Proofs { get; private set; } = [];
+
+    public List<ApprovalLog> ApprovalLogs { get; private set; } = [];
 
     public static Result<Order> Create(
         string orderNo,
@@ -185,6 +190,153 @@ public sealed class Order
 
     public Result<IReadOnlyList<OrderDomainEvent>> Apply(string action, OrderActionContext context) =>
         OrderStateMachine.Apply(this, action, context);
+
+    public Result<Proof> AddProof(Guid uploadedBy, IReadOnlyList<Guid> fileIds, DateTimeOffset createdAt)
+    {
+        var validFileIds = fileIds?.Where(id => id != Guid.Empty).Distinct().ToArray() ?? [];
+        if (validFileIds.Length == 0)
+        {
+            return Result.Failure<Proof>(new DomainError(
+                "ORDER_PROOF_FILE_REQUIRED",
+                "At least one proof file is required."));
+        }
+
+        var nextVersion = Proofs.Count == 0 ? 1 : Proofs.Max(p => p.Version) + 1;
+        var proof = Proof.Create(Id, nextVersion, uploadedBy, validFileIds, createdAt);
+        Proofs.Add(proof);
+        return Result.Success(proof);
+    }
+
+    public Result<ApprovalLog> MarkProofShared(ShareChannel channel, Guid userId, DateTimeOffset at)
+    {
+        var latestProof = Proofs.OrderByDescending(p => p.Version).FirstOrDefault();
+        if (latestProof is null)
+        {
+            return Result.Failure<ApprovalLog>(new DomainError(
+                "ORDER_PROOF_FILE_REQUIRED",
+                "At least one proof must be uploaded before marking as shared."));
+        }
+
+        var log = ApprovalLog.CreateShare(Id, ApprovalGate.Design, latestProof.Id, channel, userId, at);
+        ApprovalLogs.Add(log);
+        return Result.Success(log);
+    }
+
+    public Result<Proof> ApproveLatestSharedProof()
+    {
+        var sharedProofIds = ApprovalLogs
+            .Where(l => l.Gate == ApprovalGate.Design && l.SharedAt is not null && l.ProofId is not null)
+            .Select(l => l.ProofId!.Value)
+            .ToHashSet();
+
+        var latestSharedProof = Proofs
+            .Where(p => sharedProofIds.Contains(p.Id))
+            .OrderByDescending(p => p.Version)
+            .FirstOrDefault();
+
+        if (latestSharedProof is null)
+        {
+            return Result.Failure<Proof>(new DomainError(
+                "ORDER_INVALID_TRANSITION",
+                "No shared proof is available to approve."));
+        }
+
+        foreach (var proof in Proofs)
+        {
+            proof.ClearApproval();
+        }
+
+        latestSharedProof.MarkApproved();
+        return Result.Success(latestSharedProof);
+    }
+
+    public Result DeleteProof(Guid proofId)
+    {
+        var proof = Proofs.FirstOrDefault(p => p.Id == proofId);
+        if (proof is null)
+        {
+            return Result.Failure(new DomainError("NOT_FOUND", "Proof not found."));
+        }
+
+        var deletable = proof.EnsureDeletable();
+        if (!deletable.IsSuccess)
+        {
+            return deletable;
+        }
+
+        Proofs.Remove(proof);
+        return Result.Success();
+    }
+
+    public Result SelfAssign(Guid designerId, Role role, Guid userId, DateTimeOffset at)
+    {
+        if (role != Role.Designer || designerId == Guid.Empty || designerId != userId)
+        {
+            return Result.Failure(new DomainError(
+                "AUTH_FORBIDDEN",
+                "Only a designer can self-assign an order to themselves."));
+        }
+
+        if (Status != OrderStatus.DesignInProgress || AssignedDesignerId is not null)
+        {
+            return Result.Failure(new DomainError(
+                "ORDER_INVALID_TRANSITION",
+                "Order can only be self-assigned while in design without an assigned designer."));
+        }
+
+        AssignedDesignerId = designerId;
+        RowVersion++;
+        History.Add(OrderStatusHistory.Create(
+            Id,
+            Status,
+            Status,
+            "self-assign",
+            userId,
+            null,
+            at));
+        return Result.Success();
+    }
+
+    internal void AssignDesigner(Guid? designerId) => AssignedDesignerId = designerId;
+
+    internal void IncrementDesignRevisions() => DesignRevisions++;
+
+    internal Guid? GetLatestSharedProofId()
+    {
+        var sharedProofIds = ApprovalLogs
+            .Where(l => l.Gate == ApprovalGate.Design && l.SharedAt is not null && l.ProofId is not null)
+            .Select(l => l.ProofId!.Value)
+            .ToHashSet();
+
+        return Proofs
+            .Where(p => sharedProofIds.Contains(p.Id))
+            .OrderByDescending(p => p.Version)
+            .FirstOrDefault()?.Id
+            ?? Proofs.OrderByDescending(p => p.Version).FirstOrDefault()?.Id;
+    }
+
+    internal ApprovalLog RecordDesignDecisionLog(
+        Guid? proofId,
+        ClientDecision decision,
+        string? clientContact,
+        string? notes,
+        Guid? evidenceFileId,
+        Guid userId,
+        DateTimeOffset at)
+    {
+        var log = ApprovalLog.CreateDecision(
+            Id,
+            ApprovalGate.Design,
+            proofId,
+            decision,
+            clientContact,
+            notes,
+            evidenceFileId,
+            userId,
+            at);
+        ApprovalLogs.Add(log);
+        return log;
+    }
 
     internal OrderStatus TransitionTo(
         OrderStatus toStatus,

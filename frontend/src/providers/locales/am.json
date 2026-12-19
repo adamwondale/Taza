@@ -22,6 +22,7 @@
     "dashboard": "ዋና ገጽ",
     "clients": "ደንበኞች",
     "orders": "ትዕዛዞች",
+    "designQueue": "የዲዛይን ወረፋ",
     "items": "ዕቃዎች",
     "suppliers": "አቅራቢዎች",
     "floor": "የወለል ሥራዎች",
@@ -173,9 +174,46 @@
       "hold": "ለጊዜው አግድ",
       "resume": "ትዕዛዝ ቀጥል",
       "cancel": "ትዕዛዝ ሰርዝ",
+      "start-design": "ዲዛይን ጀምር",
+      "upload-proof": "ፕሩፍ ጫን",
+      "mark-proof-shared": "ፕሩፍ አጋራ",
+      "log-design-decision": "የዲዛይን ውሳኔ መዝግብ",
+      "assignDesigner": "የተመደበ ዲዛይነር (አማራጭ)",
+      "unassignedOption": "ያልተመደበ ተወው (ዲዛይነሮች ራሳቸውን መመደብ ይችላሉ)",
+      "shareChannel": "የማጋሪያ መንገድ",
+      "decision": "የደንበኛ ውሳኔ",
+      "clientContact": "የደንበኛ ተጠሪ",
+      "clientContactPlaceholder": "የተጠሪ ስም ወይም ስልክ",
+      "notes": "ማስታወሻ / አስተያየት",
+      "notesPlaceholder": "የደንበኛውን አስተያየት ወይም ምክንያት ያስገቡ",
+      "outcome": "የውድቅ ውጤት",
+      "evidence": "የውሳኔ ማስረጃ (አማራጭ)",
+      "downloadLatestProof": "ለማጋራት ፕሩፉን አውርድ",
       "reasonLabel": "ምክንያት",
       "reasonPlaceholder": "ለዚህ ድርጊት ምክንያት ያስገቡ",
       "confirm": "አረጋግጥ"
+    },
+    "design": {
+      "title": "ዲዛይን እና ፕሩፎች",
+      "assignedDesigner": "የተመደበ ዲዛይነር",
+      "unassigned": "ያልተመደበ",
+      "revisions": "የዲዛይን ክለሳዎች"
+    },
+    "shareChannels": {
+      "telegram": "ቴሌግራም",
+      "whatsApp": "ዋትስአፕ",
+      "flashDrive": "ፍላሽ ድራይቭ",
+      "inPerson": "በአካል",
+      "email": "ኢሜይል"
+    },
+    "decisions": {
+      "approved": "ጸድቋል",
+      "changesRequested": "ማስተካከያ ተጠይቋል",
+      "rejected": "ውድቅ ተደርጓል"
+    },
+    "rejectOutcomes": {
+      "hold": "ለጊዜው አግድ",
+      "cancel": "ትዕዛዝ ሰርዝ"
     },
     "steps": {
       "intake": "መቀበያ",
@@ -187,11 +225,54 @@
     },
     "timeline": {
       "title": "የሂደት ታሪክ",
-      "by": "በ{{actor}}"
+      "by": "በ{{actor}}",
+      "sharedVia": "ፕሩፍ በ{{channel}} ተጋርቷል",
+      "decisionLogged": "የደንበኛ ውሳኔ፦ {{decision}}",
+      "contact": "ተጠሪ፦ {{contact}}",
+      "evidence": "ማስረጃ",
+      "downloadEvidence": "ማስረጃ አውርድ"
     },
     "quotation": "የዋጋ ግምት",
     "attachmentsTitle": "አባሪዎች",
-    "attachmentsStub": "የፋይል አባሪዎች (የዲዛይን ማጣቀሻዎች እና የፕሩፍ መጫን) በምዕራፍ P04 ይከፈታሉ።"
+    "attachmentsUpload": "የማጣቀሻ ፋይሎችን ያክሉ",
+    "attachmentsEmpty": "ምንም አባሪዎች የሉም",
+    "attachmentsStub": "አማራጭ የማጣቀሻ ፋይሎች (JPG, PNG, PDF, AI, PSD, CDR)።"
+  },
+  "designQueue": {
+    "title": "የዲዛይን ወረፋ",
+    "tabs": {
+      "mine": "የእኔ",
+      "unassigned": "ያልተመደቡ",
+      "all": "ሁሉም"
+    },
+    "empty": "በዚህ ወረፋ ውስጥ ምንም ትዕዛዝ የለም",
+    "selfAssign": "ራስን መድብ",
+    "selfAssigned": "ትዕዛዙ ለእርስዎ ተመድቧል",
+    "assignedTo": "የተመደበ ዲዛይነር",
+    "unassigned": "ያልተመደበ",
+    "revisions": "ክለሳዎች",
+    "revisionNotes": "የመጨረሻ ክለሳ ማስታወሻ",
+    "noRevisionNotes": "የለም",
+    "viewOrder": "ትዕዛዙን ክፈት"
+  },
+  "proofs": {
+    "title": "ፕሩፎች",
+    "galleryTitle": "የፕሩፍ እትሞች",
+    "empty": "ገና ምንም ፕሩፍ አልተጫነም",
+    "version": "እትም {{version}}",
+    "approved": "ጸድቋል",
+    "download": "አውርድ",
+    "uploadedBy": "የተጫነው በ{{actor}}",
+    "previewAlt": "ፕሩፍ v{{version}} — {{name}}",
+    "uploadTitle": "የፕሩፍ ፋይሎችን ጫን",
+    "uploadHint": "ፋይሎችን እዚህ ይጎትቱ ወይም ከመሣሪያ ለመምረጥ ይንኩ (JPG/PNG/PDF እስከ 50 MB፤ AI/PSD/CDR እስከ 200 MB)።",
+    "uploadButton": "ፋይል ምረጥ",
+    "cameraButton": "ፎቶ ወይም ፋይል ምረጥ",
+    "uploadedFiles": "የተመረጡ ፋይሎች",
+    "removeFile": "አስወግድ",
+    "uploading": "በመጫን ላይ...",
+    "uploadFailed": "ፋይል መጫን አልተሳካም",
+    "fileRequired": "ቢያንስ አንድ ፋይል ይጫኑ።"
   },
   "clients": {
     "title": "ደንበኞች",
@@ -351,6 +432,10 @@
     "ORDER_INVALID_TRANSITION": "ይህ የትዕዛዝ ድርጊት በአሁኑ ሁኔታ አይፈቀድም።",
     "ORDER_REASON_REQUIRED": "እባክዎ ከመቀጠልዎ በፊት ምክንያት ያስገቡ።",
     "ORDER_LOCKED": "ትዕዛዞችን ማረም የሚቻለው ግምገማ በመጠባበቅ ላይ ሲሆኑ ብቻ ነው።",
+    "ORDER_DEPOSIT_NOT_RECEIVED": "ዲዛይን ከመጀመሩ በፊት ቅድመ ክፍያ መከፈል አለበት።",
+    "ORDER_NOT_ASSIGNED": "ይህ ትዕዛዝ ለእርስዎ አልተመደበም።",
+    "ORDER_PROOF_FILE_REQUIRED": "ከማስገባትዎ በፊት ቢያንስ አንድ የፕሩፍ ፋይል ይጫኑ።",
+    "ORDER_NOTES_REQUIRED": "እባክዎ የተጠየቁትን ማስተካከያዎች የሚገልጽ ማስታወሻ ያስገቡ።",
     "CONCURRENCY_CONFLICT": "ይህ ትዕዛዝ በሌላ ተጠቃሚ ተዘምኗል። እባክዎ ገጹን አድሰው እንደገና ይሞክሩ።"
   }
 }

@@ -10,9 +10,11 @@ using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Suppliers;
+using Taza.Application.Files;
 using Taza.Infrastructure.Auth;
 using Taza.Infrastructure.Persistence;
 using Taza.Infrastructure.Persistence.Repositories;
+using Taza.Infrastructure.Storage;
 
 namespace Taza.Infrastructure;
 
@@ -65,6 +67,10 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderYearSequence, PostgresOrderYearSequence>();
         services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.AddSingleton<IFileStore, MinioFileStore>();
+        services.AddSingleton<IThumbnailGenerator, ThumbnailGenerator>();
+        services.AddScoped<IFileRepository, FileRepository>();
         services.AddScoped<MasterDataSeedService>();
         services.AddScoped<IdentitySeedService>();
 

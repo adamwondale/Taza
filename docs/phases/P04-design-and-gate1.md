@@ -68,8 +68,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-04, E2E-04 pass on 4 viewports + full regression
-- [ ] MinIO bucket created by compose; files not publicly readable
+- [x] All UT-04, E2E-04 pass on 4 viewports + full regression
+- [x] MinIO bucket created by compose; files not publicly readable
 
 ## Open questions
 

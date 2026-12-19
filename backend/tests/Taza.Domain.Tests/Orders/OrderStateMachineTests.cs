@@ -4,8 +4,7 @@ using Taza.Domain.Users;
 
 namespace Taza.Domain.Tests.Orders;
 
-[Trait("Phase", "P03")]
-public sealed class OrderStateMachineTests
+public sealed partial class OrderStateMachineTests
 {
     private static readonly Guid ClientId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid FirstManagerId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -27,6 +26,7 @@ public sealed class OrderStateMachineTests
             CreatedAt).Value;
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void Hold_FromPendingReview_StoresPreviousStatus()
     {
         // UT-03-11
@@ -48,6 +48,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void Hold_WithoutReason_ReturnsReasonRequired()
     {
         // UT-03-12
@@ -64,6 +65,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void Resume_FromOnHold_ReturnsToPreviousStatus()
     {
         // UT-03-13
@@ -88,6 +90,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void Resume_WhenNotOnHold_ReturnsInvalidTransition()
     {
         // UT-03-14
@@ -103,6 +106,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void Cancel_BySecondManager_MovesToCancelled()
     {
         // UT-03-15
@@ -130,6 +134,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void Cancel_ByFirstManager_ReturnsForbidden()
     {
         // UT-03-16
@@ -146,6 +151,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void AnyAction_OnCancelledOrder_ReturnsInvalidTransition()
     {
         // UT-03-17
@@ -168,6 +174,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void AllowedActions_ForFirstManagerOnPendingReview_IsHoldOnly()
     {
         // UT-03-18
@@ -179,6 +186,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void AllowedActions_ForPrintOperator_IsEmpty()
     {
         // UT-03-19
@@ -191,6 +199,7 @@ public sealed class OrderStateMachineTests
     }
 
     [Fact]
+    [Trait("Phase", "P03")]
     public void Actions_ReturnsAllowedAndBlockedLists()
     {
         // UT-03-27

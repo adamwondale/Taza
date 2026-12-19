@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -14,12 +15,17 @@ using Taza.Api.Serialization;
 using Taza.Api.Testing;
 using Taza.Application;
 using Taza.Application.Common.Auth;
+using Taza.Application.Files;
 using Taza.Domain.Common;
 using Taza.Infrastructure;
 using Taza.Infrastructure.Auth;
 using Taza.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
+
+const long maxUploadBytes = 250L * 1024 * 1024;
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = maxUploadBytes);
+builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = maxUploadBytes);
 
 builder.Host.UseSerilog((context, configuration) =>
     configuration
@@ -138,6 +144,16 @@ if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
         await using var scope = app.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IdentitySeedService>().SeedAsync(CancellationToken.None);
     }
+
+    try
+    {
+        await using var storageScope = app.Services.CreateAsyncScope();
+        await storageScope.ServiceProvider.GetRequiredService<IFileStore>().EnsureBucketAsync(CancellationToken.None);
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Storage bucket initialization skipped during startup.");
+    }
 }
 
 app.UseAuthentication();
@@ -151,6 +167,8 @@ app.MapClientsEndpoints();
 app.MapItemsEndpoints();
 app.MapSuppliersEndpoints();
 app.MapOrdersEndpoints();
+app.MapFilesEndpoints();
+app.MapDesignQueueEndpoints();
 app.MapProfileEndpoints();
 app.MapTestSupportEndpoints(app.Environment);
 

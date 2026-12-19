@@ -16,6 +16,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/design-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ListDesignQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/self-assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SelfAssignOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -368,6 +400,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{id}/actions/start-design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StartDesign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/actions/upload-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UploadProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/actions/mark-proof-shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MarkProofShared"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/actions/log-design-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LogDesignDecision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["UploadFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DownloadFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/files/{id}/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetFileThumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -388,6 +532,29 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {unknown} */
+        ApprovalGate: "design" | "sample";
+        ApprovalLogDto: {
+            /** Format: uuid */
+            id: string;
+            gate: components["schemas"]["ApprovalGate"];
+            /** Format: uuid */
+            proofId: null | string;
+            sharedChannel: null | components["schemas"]["ShareChannel"];
+            /** Format: date-time */
+            sharedAt: null | string;
+            decision: null | components["schemas"]["ClientDecision"];
+            clientContact: null | string;
+            notes: null | string;
+            /** Format: uuid */
+            evidenceFileId: null | string;
+            evidenceFile: null | components["schemas"]["StoredFileSummaryDto"];
+            /** Format: uuid */
+            userId: string;
+            actorName: string;
+            /** Format: date-time */
+            at: string;
+        };
         AuthResponseDto: {
             accessToken: string;
             user: components["schemas"]["AuthUserDto"];
@@ -417,6 +584,8 @@ export interface components {
         CheckDuplicateClientResult: {
             duplicates: components["schemas"]["DuplicateClientMatch"][];
         };
+        /** @enum {unknown} */
+        ClientDecision: "approved" | "changesRequested" | "rejected" | null;
         ClientDetailDto: {
             /** Format: uuid */
             id: string;
@@ -534,11 +703,39 @@ export interface components {
         };
         /** @enum {unknown} */
         DepositGate: "beforeDesign" | "beforeProduction";
+        DesignQueueItemDto: {
+            /** Format: uuid */
+            id: string;
+            orderNo: string;
+            title: string;
+            clientName: string;
+            category: components["schemas"]["OrderCategory"];
+            /** Format: date */
+            deadline: string;
+            priority: components["schemas"]["OrderPriority"];
+            /** Format: int32 */
+            designRevisions: number | string;
+            latestRevisionNotes: null | string;
+            /** Format: uuid */
+            assignedDesignerId: null | string;
+            assignedDesignerName: null | string;
+        };
+        /** @enum {unknown} */
+        DesignRejectOutcome: "hold" | "cancel" | null;
         DuplicateClientMatch: {
             /** Format: uuid */
             id: string;
             name: string;
             matchedOn: string;
+        };
+        FileDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            mime: string;
+            /** Format: int64 */
+            size: number | string;
+            hasThumbnail: boolean;
         };
         HealthReadyResponse: {
             status: string;
@@ -547,6 +744,8 @@ export interface components {
             status: string;
             version: string;
         };
+        /** Format: binary */
+        IFormFile: string;
         ItemDto: {
             /** Format: uuid */
             id: string;
@@ -589,11 +788,27 @@ export interface components {
             /** Format: int32 */
             floor: number | string;
         };
+        LogDesignDecisionRequest: {
+            decision?: null | components["schemas"]["ClientDecision"];
+            clientContact?: null | string;
+            notes?: null | string;
+            reason?: null | string;
+            /** Format: uuid */
+            evidenceFileId?: null | string;
+            outcome?: null | components["schemas"]["DesignRejectOutcome"];
+            /** Format: int32 */
+            rowVersion?: null | number | string;
+        };
         LoginCommand: {
             userName: string;
             password: string;
             /** @default false */
             rememberDevice: boolean;
+        };
+        MarkProofSharedRequest: {
+            channel?: null | components["schemas"]["ShareChannel"];
+            /** Format: int32 */
+            rowVersion?: null | number | string;
         };
         /** @enum {unknown} */
         MaterialStatus: "notDefined" | "external" | "awaitingClientMaterial" | "shortage" | "ready";
@@ -646,6 +861,7 @@ export interface components {
             sampleRevisions: number | string;
             /** Format: uuid */
             assignedDesignerId: null | string;
+            assignedDesignerName: null | string;
             isOverdue: boolean;
             /** Format: double */
             subtotal?: number | string;
@@ -659,6 +875,8 @@ export interface components {
             createdAt: string;
             lines: components["schemas"]["OrderLineDto"][];
             history: components["schemas"]["OrderStatusHistoryDto"][];
+            proofs: components["schemas"]["ProofDto"][];
+            approvalLogs: components["schemas"]["ApprovalLogDto"][];
             allowedActions: string[];
             blockedActions: components["schemas"]["BlockedActionDto"][];
         };
@@ -731,6 +949,7 @@ export interface components {
         OrderPriority: "low" | "normal" | "high" | "urgent";
         OrderSpecificationsDto: {
             description?: null | string;
+            attachmentIds?: null | string[];
         };
         /** @enum {unknown} */
         OrderStatus: "pendingReview" | "designInProgress" | "proofUploaded" | "awaitingDesignApproval" | "designApproved" | "sampleInProduction" | "sampleReady" | "awaitingSampleApproval" | "sampleApproved" | "massProductionActive" | "productionCompleted" | "readyForDelivery" | "deliveredAndClosed" | "onHold" | "cancelled";
@@ -784,13 +1003,47 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        ProofDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int32 */
+            version: number | string;
+            /** Format: uuid */
+            uploadedBy: string;
+            uploadedByName: string;
+            files: components["schemas"]["StoredFileSummaryDto"][];
+            isApproved: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
         ResetPasswordRequest: {
             newPassword: string;
         };
         /** @enum {unknown} */
         Role: "firstManager" | "secondManager" | "designer" | "accountant" | "printLead" | "printOperator" | "garmentLead" | "garmentOperator" | "systemAdmin";
+        SelfAssignRequest: {
+            /** Format: int32 */
+            rowVersion?: null | number | string;
+        };
         SetItemLocationsRequest: {
             locations: components["schemas"]["ItemLocationInput"][];
+        };
+        /** @enum {unknown} */
+        ShareChannel: "telegram" | "whatsApp" | "flashDrive" | "inPerson" | "email" | null;
+        StartDesignRequest: {
+            /** Format: uuid */
+            designerId?: null | string;
+            /** Format: int32 */
+            rowVersion?: null | number | string;
+        };
+        StoredFileSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            mime: string;
+            /** Format: int64 */
+            size: number | string;
+            hasThumbnail: boolean;
         };
         SupplierDto: {
             /** Format: uuid */
@@ -854,6 +1107,11 @@ export interface components {
             phone?: null | string;
             isActive?: null | boolean;
         };
+        UploadProofRequest: {
+            fileIds?: null | string[];
+            /** Format: int32 */
+            rowVersion?: null | number | string;
+        };
         UserDto: {
             /** Format: uuid */
             id: string;
@@ -892,6 +1150,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LocationDto"][];
+                };
+            };
+        };
+    };
+    ListDesignQueue: {
+        parameters: {
+            query?: {
+                assignee?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DesignQueueItemDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SelfAssignOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["SelfAssignRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };
@@ -1985,6 +2336,374 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    StartDesign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["StartDesignRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UploadProof: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["UploadProofRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MarkProofShared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["MarkProofSharedRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    LogDesignDecision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["LogDesignDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UploadFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file?: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    DownloadFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetFileThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Not Found */

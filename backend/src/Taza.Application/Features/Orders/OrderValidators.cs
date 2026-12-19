@@ -81,3 +81,25 @@ public sealed class UpdateOrderValidator : OrderWriteValidator<UpdateOrderComman
         RuleFor(x => x.Id).NotEmpty();
     }
 }
+
+public sealed class MarkProofSharedValidator : AbstractValidator<MarkProofSharedCommand>
+{
+    public MarkProofSharedValidator()
+    {
+        RuleFor(x => x.Id).NotEmpty();
+        RuleFor(x => x.Channel).IsInEnum().When(x => x.Channel is not null);
+    }
+}
+
+public sealed class LogDesignDecisionValidator : AbstractValidator<LogDesignDecisionCommand>
+{
+    public LogDesignDecisionValidator()
+    {
+        RuleFor(x => x.Id).NotEmpty();
+        RuleFor(x => x.Decision).IsInEnum().When(x => x.Decision is not null);
+        RuleFor(x => x.Outcome).IsInEnum().When(x => x.Outcome is not null);
+        RuleFor(x => x.ClientContact).MaximumLength(256);
+        RuleFor(x => x.Notes).MaximumLength(2000);
+        RuleFor(x => x.Reason).MaximumLength(2000);
+    }
+}

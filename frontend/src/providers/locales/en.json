@@ -22,6 +22,7 @@
     "dashboard": "Dashboard",
     "clients": "Clients",
     "orders": "Orders",
+    "designQueue": "Design queue",
     "items": "Items",
     "suppliers": "Suppliers",
     "floor": "Floor queue",
@@ -173,9 +174,46 @@
       "hold": "Put on hold",
       "resume": "Resume order",
       "cancel": "Cancel order",
+      "start-design": "Start design",
+      "upload-proof": "Upload proof",
+      "mark-proof-shared": "Share proof",
+      "log-design-decision": "Log design decision",
+      "assignDesigner": "Assigned designer (optional)",
+      "unassignedOption": "Leave unassigned (designers can self-assign)",
+      "shareChannel": "Share channel",
+      "decision": "Client decision",
+      "clientContact": "Client contact",
+      "clientContactPlaceholder": "Name or phone of contact person",
+      "notes": "Notes / feedback",
+      "notesPlaceholder": "Enter client feedback or rejection reason",
+      "outcome": "Rejection outcome",
+      "evidence": "Decision evidence (optional)",
+      "downloadLatestProof": "Download proof to share",
       "reasonLabel": "Reason",
       "reasonPlaceholder": "Enter the reason for this action",
       "confirm": "Confirm"
+    },
+    "design": {
+      "title": "Design & proofs",
+      "assignedDesigner": "Assigned designer",
+      "unassigned": "Unassigned",
+      "revisions": "Design revisions"
+    },
+    "shareChannels": {
+      "telegram": "Telegram",
+      "whatsApp": "WhatsApp",
+      "flashDrive": "Flash drive",
+      "inPerson": "In person",
+      "email": "Email"
+    },
+    "decisions": {
+      "approved": "Approved",
+      "changesRequested": "Changes requested",
+      "rejected": "Rejected"
+    },
+    "rejectOutcomes": {
+      "hold": "Put on hold",
+      "cancel": "Cancel order"
     },
     "steps": {
       "intake": "Intake",
@@ -187,11 +225,54 @@
     },
     "timeline": {
       "title": "Timeline",
-      "by": "by {{actor}}"
+      "by": "by {{actor}}",
+      "sharedVia": "Proof shared via {{channel}}",
+      "decisionLogged": "Client decision: {{decision}}",
+      "contact": "Contact: {{contact}}",
+      "evidence": "Evidence",
+      "downloadEvidence": "Download evidence"
     },
     "quotation": "Quotation",
     "attachmentsTitle": "Attachments",
-    "attachmentsStub": "File attachments (design references and proof uploads via MinIO) will be enabled in Phase P04."
+    "attachmentsUpload": "Add reference files",
+    "attachmentsEmpty": "No attachments",
+    "attachmentsStub": "Optional reference files (JPG, PNG, PDF, AI, PSD, CDR)."
+  },
+  "designQueue": {
+    "title": "Design queue",
+    "tabs": {
+      "mine": "Mine",
+      "unassigned": "Unassigned",
+      "all": "All"
+    },
+    "empty": "No orders in this queue",
+    "selfAssign": "Self-assign",
+    "selfAssigned": "Order assigned to you",
+    "assignedTo": "Assigned designer",
+    "unassigned": "Unassigned",
+    "revisions": "Revisions",
+    "revisionNotes": "Latest revision notes",
+    "noRevisionNotes": "None",
+    "viewOrder": "Open order"
+  },
+  "proofs": {
+    "title": "Proofs",
+    "galleryTitle": "Proof versions",
+    "empty": "No proofs uploaded yet",
+    "version": "Version {{version}}",
+    "approved": "Approved",
+    "download": "Download",
+    "uploadedBy": "Uploaded by {{actor}}",
+    "previewAlt": "Proof v{{version}} — {{name}}",
+    "uploadTitle": "Upload proof files",
+    "uploadHint": "Drag and drop files here, or tap to choose from device (JPG/PNG/PDF up to 50 MB; AI/PSD/CDR up to 200 MB).",
+    "uploadButton": "Choose file",
+    "cameraButton": "Take or pick file",
+    "uploadedFiles": "Selected files",
+    "removeFile": "Remove",
+    "uploading": "Uploading...",
+    "uploadFailed": "File upload failed",
+    "fileRequired": "Upload at least one file."
   },
   "clients": {
     "title": "Clients",
@@ -351,6 +432,10 @@
     "ORDER_INVALID_TRANSITION": "This order action is not allowed in the current status.",
     "ORDER_REASON_REQUIRED": "Please enter a reason before continuing.",
     "ORDER_LOCKED": "Orders can only be edited while Pending review.",
+    "ORDER_DEPOSIT_NOT_RECEIVED": "Deposit must be received before design can begin.",
+    "ORDER_NOT_ASSIGNED": "This order is not assigned to you.",
+    "ORDER_PROOF_FILE_REQUIRED": "Upload at least one proof file before submitting.",
+    "ORDER_NOTES_REQUIRED": "Please enter notes describing the requested changes.",
     "CONCURRENCY_CONFLICT": "This order was updated by someone else. Reload and try again."
   }
 }

@@ -30,4 +30,9 @@ public interface IOrderRepository
     Task<IReadOnlyDictionary<Guid, string>> GetUserNamesAsync(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Order>> FindDesignQueueAsync(
+        string assigneeFilter,
+        Guid currentUserId,
+        CancellationToken cancellationToken = default);
 }

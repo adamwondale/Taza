@@ -71,6 +71,42 @@ public static class OrdersEndpoints
             .Produces<OrderDetailDto>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("/{id:guid}/actions/start-design", StartDesignAsync)
+            .RequireAuthorization(Permissions.OrdersStartDesign)
+            .WithName("StartDesign")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/actions/upload-proof", UploadProofAsync)
+            .RequireAuthorization(Permissions.OrdersUploadProof)
+            .WithName("UploadProof")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/actions/mark-proof-shared", MarkProofSharedAsync)
+            .RequireAuthorization(Permissions.OrdersLogDecision)
+            .WithName("MarkProofShared")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/actions/log-design-decision", LogDesignDecisionAsync)
+            .RequireAuthorization(Permissions.OrdersLogDecision)
+            .WithName("LogDesignDecision")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         return endpoints;
     }
 
@@ -183,6 +219,62 @@ public static class OrdersEndpoints
             : ProblemDetailsMapper.ToResult(result.Error!);
     }
 
+    private static async Task<IResult> StartDesignAsync(
+        Guid id,
+        StartDesignHandler handler,
+        CancellationToken cancellationToken,
+        StartDesignRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new StartDesignCommand(id, request?.DesignerId, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> UploadProofAsync(
+        Guid id,
+        UploadProofHandler handler,
+        CancellationToken cancellationToken,
+        UploadProofRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new UploadProofCommand(id, request?.FileIds, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> MarkProofSharedAsync(
+        Guid id,
+        MarkProofSharedHandler handler,
+        CancellationToken cancellationToken,
+        MarkProofSharedRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new MarkProofSharedCommand(id, request?.Channel, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> LogDesignDecisionAsync(
+        Guid id,
+        LogDesignDecisionHandler handler,
+        CancellationToken cancellationToken,
+        LogDesignDecisionRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new LogDesignDecisionCommand(
+                id,
+                request?.Decision,
+                request?.ClientContact,
+                request?.Notes,
+                request?.Reason,
+                request?.EvidenceFileId,
+                request?.Outcome,
+                request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
     public sealed record UpdateOrderRequest(
         Guid ClientId,
         string Title,
@@ -198,4 +290,19 @@ public static class OrdersEndpoints
         int? RowVersion = null);
 
     public sealed record OrderActionRequest(string? Reason = null, int? RowVersion = null);
+
+    public sealed record StartDesignRequest(Guid? DesignerId = null, int? RowVersion = null);
+
+    public sealed record UploadProofRequest(IReadOnlyList<Guid>? FileIds = null, int? RowVersion = null);
+
+    public sealed record MarkProofSharedRequest(ShareChannel? Channel = null, int? RowVersion = null);
+
+    public sealed record LogDesignDecisionRequest(
+        ClientDecision? Decision = null,
+        string? ClientContact = null,
+        string? Notes = null,
+        string? Reason = null,
+        Guid? EvidenceFileId = null,
+        DesignRejectOutcome? Outcome = null,
+        int? RowVersion = null);
 }

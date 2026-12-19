@@ -1,4 +1,5 @@
 using Taza.Application.Common.Auth;
+using Taza.Application.Features.Files;
 using Taza.Domain.Orders;
 using Taza.Domain.Users;
 
@@ -25,7 +26,44 @@ public sealed record OrderStatusHistoryDto(
     string? Note,
     DateTimeOffset At);
 
+public sealed record ProofDto(
+    Guid Id,
+    int Version,
+    Guid UploadedBy,
+    string UploadedByName,
+    IReadOnlyList<StoredFileSummaryDto> Files,
+    bool IsApproved,
+    DateTimeOffset CreatedAt);
+
+public sealed record ApprovalLogDto(
+    Guid Id,
+    ApprovalGate Gate,
+    Guid? ProofId,
+    ShareChannel? SharedChannel,
+    DateTimeOffset? SharedAt,
+    ClientDecision? Decision,
+    string? ClientContact,
+    string? Notes,
+    Guid? EvidenceFileId,
+    StoredFileSummaryDto? EvidenceFile,
+    Guid UserId,
+    string ActorName,
+    DateTimeOffset At);
+
 public sealed record BlockedActionDto(string Action, string Code);
+
+public sealed record DesignQueueItemDto(
+    Guid Id,
+    string OrderNo,
+    string Title,
+    string ClientName,
+    OrderCategory Category,
+    DateOnly Deadline,
+    OrderPriority Priority,
+    int DesignRevisions,
+    string? LatestRevisionNotes,
+    Guid? AssignedDesignerId,
+    string? AssignedDesignerName);
 
 public sealed record OrderDto(
     Guid Id,
@@ -72,6 +110,7 @@ public sealed record OrderDetailDto(
     int DesignRevisions,
     int SampleRevisions,
     Guid? AssignedDesignerId,
+    string? AssignedDesignerName,
     bool IsOverdue,
     [property: PriceField] decimal Subtotal,
     [property: PriceField] decimal Discount,
@@ -80,6 +119,8 @@ public sealed record OrderDetailDto(
     DateTimeOffset CreatedAt,
     IReadOnlyList<OrderLineDto> Lines,
     IReadOnlyList<OrderStatusHistoryDto> History,
+    IReadOnlyList<ProofDto> Proofs,
+    IReadOnlyList<ApprovalLogDto> ApprovalLogs,
     IReadOnlyList<string> AllowedActions,
     IReadOnlyList<BlockedActionDto> BlockedActions);
 
@@ -115,10 +156,21 @@ public static class OrderDtoMapper
         string clientName,
         IReadOnlyDictionary<Guid, string> actorNames,
         Role? role,
-        DateOnly today)
+        DateOnly today) =>
+        ToDetailDto(order, clientName, actorNames, role, today, currentUserId: null, depositPolicy: null, filesById: null);
+
+    public static OrderDetailDto ToDetailDto(
+        Order order,
+        string clientName,
+        IReadOnlyDictionary<Guid, string> actorNames,
+        Role? role,
+        DateOnly today,
+        Guid? currentUserId = null,
+        IDepositPolicy? depositPolicy = null,
+        IReadOnlyDictionary<Guid, StoredFileSummaryDto>? filesById = null)
     {
         var actions = role is { } currentRole
-            ? OrderStateMachine.Actions(order, currentRole)
+            ? OrderStateMachine.Actions(order, currentRole, currentUserId, depositPolicy)
             : new OrderActionsResult([], []);
 
         var lines = order.Lines
@@ -143,10 +195,50 @@ public static class OrderDtoMapper
                 h.ToStatus,
                 h.Action,
                 h.UserId,
-                actorNames.TryGetValue(h.UserId, out var actorName) ? actorName : h.UserId.ToString(),
+                ResolveActorName(actorNames, h.UserId),
                 h.Note,
                 h.At))
             .ToList();
+
+        var proofs = order.Proofs
+            .OrderBy(p => p.Version)
+            .Select(p => new ProofDto(
+                p.Id,
+                p.Version,
+                p.UploadedBy,
+                ResolveActorName(actorNames, p.UploadedBy),
+                p.FileIds
+                    .Select(id => filesById is not null && filesById.TryGetValue(id, out var summary)
+                        ? summary
+                        : new StoredFileSummaryDto(id, id.ToString(), "application/octet-stream", 0, false))
+                    .ToList(),
+                p.IsApproved,
+                p.CreatedAt))
+            .ToList();
+
+        var approvalLogs = order.ApprovalLogs
+            .OrderBy(a => a.At)
+            .Select(a => new ApprovalLogDto(
+                a.Id,
+                a.Gate,
+                a.ProofId,
+                a.SharedChannel,
+                a.SharedAt,
+                a.Decision,
+                a.ClientContact,
+                a.Notes,
+                a.EvidenceFileId,
+                a.EvidenceFileId is { } evId && filesById is not null && filesById.TryGetValue(evId, out var evFile)
+                    ? evFile
+                    : null,
+                a.UserId,
+                ResolveActorName(actorNames, a.UserId),
+                a.At))
+            .ToList();
+
+        var assignedDesignerName = order.AssignedDesignerId is { } designerId
+            ? ResolveActorName(actorNames, designerId)
+            : null;
 
         return new OrderDetailDto(
             order.Id,
@@ -169,6 +261,7 @@ public static class OrderDtoMapper
             order.DesignRevisions,
             order.SampleRevisions,
             order.AssignedDesignerId,
+            assignedDesignerName,
             order.IsOverdue(today),
             order.Subtotal,
             order.Discount,
@@ -177,7 +270,41 @@ public static class OrderDtoMapper
             order.CreatedAt,
             lines,
             history,
+            proofs,
+            approvalLogs,
             actions.AllowedActions,
             actions.BlockedActions.Select(b => new BlockedActionDto(b.Action, b.Code)).ToList());
     }
+
+    public static DesignQueueItemDto ToDesignQueueItemDto(
+        Order order,
+        string clientName,
+        IReadOnlyDictionary<Guid, string> actorNames)
+    {
+        var latestRevisionNotes = order.ApprovalLogs
+            .Where(a => a.Gate == ApprovalGate.Design && a.Decision == ClientDecision.ChangesRequested)
+            .OrderByDescending(a => a.At)
+            .Select(a => a.Notes)
+            .FirstOrDefault();
+
+        var assignedDesignerName = order.AssignedDesignerId is { } designerId
+            ? ResolveActorName(actorNames, designerId)
+            : null;
+
+        return new DesignQueueItemDto(
+            order.Id,
+            order.OrderNo,
+            order.Title,
+            clientName,
+            order.Category,
+            order.Deadline,
+            order.Priority,
+            order.DesignRevisions,
+            latestRevisionNotes,
+            order.AssignedDesignerId,
+            assignedDesignerName);
+    }
+
+    private static string ResolveActorName(IReadOnlyDictionary<Guid, string> actorNames, Guid userId) =>
+        actorNames.TryGetValue(userId, out var name) ? name : userId.ToString();
 }

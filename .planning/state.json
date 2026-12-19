@@ -1,0 +1,83 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "P00 - Walking Skeleton",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "P01 - Auth, RBAC Core, Language & Calendar",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "P02 - Master Data",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "P03 - Order Intake & State Machine Core",
+      "status": "complete"
+    },
+    {
+      "number": "5",
+      "name": "P04 - Design & Gate 1",
+      "status": "complete"
+    },
+    {
+      "number": "6",
+      "name": "P05 - Inventory",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "P06 - Materials & Allocation",
+      "status": "pending"
+    },
+    {
+      "number": "8",
+      "name": "P07 - Samples & Gate 2",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "P08 - Mass Production",
+      "status": "pending"
+    },
+    {
+      "number": "10",
+      "name": "P09 - Billing & Payments",
+      "status": "pending"
+    },
+    {
+      "number": "11",
+      "name": "P10 - Delivery & Closure",
+      "status": "pending"
+    },
+    {
+      "number": "12",
+      "name": "P11 - Notifications",
+      "status": "pending"
+    },
+    {
+      "number": "13",
+      "name": "P12 - Dashboards, Reports & Audit",
+      "status": "pending"
+    },
+    {
+      "number": "14",
+      "name": "P13 - Hardening & Go-Live",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-plan-phase 6",
+    "label": "Plan Phase 6 (P05 - Inventory)",
+    "reason": "Phase 5 (P04) is verified complete; Phase 6 (P05) is ready for planning"
+  },
+  "updated_at": "2026-12-19T13:39:00.000Z"
+}

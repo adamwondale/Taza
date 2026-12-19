@@ -2,11 +2,13 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Taza.Application.Features.Auth;
 using Taza.Application.Features.Clients;
+using Taza.Application.Features.Files;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Profile;
 using Taza.Application.Features.Suppliers;
 using Taza.Application.Features.Users;
+using Taza.Domain.Orders;
 
 namespace Taza.Application;
 
@@ -48,6 +50,16 @@ public static class DependencyInjection
         services.AddScoped<ResumeOrderHandler>();
         services.AddScoped<CancelOrderHandler>();
         services.AddScoped<DuplicateOrderHandler>();
+        services.AddScoped<StartDesignHandler>();
+        services.AddScoped<UploadProofHandler>();
+        services.AddScoped<MarkProofSharedHandler>();
+        services.AddScoped<LogDesignDecisionHandler>();
+        services.AddScoped<SelfAssignOrderHandler>();
+        services.AddScoped<ListDesignQueueHandler>();
+        services.AddScoped<UploadFileHandler>();
+        services.AddScoped<GetFileHandler>();
+        services.AddScoped<GetFileThumbnailHandler>();
+        services.AddSingleton<IDepositPolicy, DefaultDepositPolicy>();
         return services;
     }
 }

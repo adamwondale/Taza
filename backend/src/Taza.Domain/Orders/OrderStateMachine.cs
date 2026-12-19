@@ -7,7 +7,16 @@ public sealed record OrderActionContext(
     Role Role,
     Guid UserId,
     DateTimeOffset At,
-    string? Reason = null);
+    string? Reason = null,
+    Guid? DesignerId = null,
+    IReadOnlyList<Guid>? FileIds = null,
+    ShareChannel? ShareChannel = null,
+    ClientDecision? Decision = null,
+    string? ClientContact = null,
+    string? Notes = null,
+    Guid? EvidenceFileId = null,
+    DesignRejectOutcome? RejectOutcome = null,
+    bool DepositSatisfied = true);
 
 public sealed record BlockedAction(string Action, string Code);
 
@@ -28,16 +37,22 @@ public sealed record OrderStatusChangedEvent(
 /// <summary>
 /// Static, data-driven order transition metadata from docs/02-backend-guide.md §5.
 /// P01 declares the full 18-transition action-to-role table; P03 activates runtime
-/// <c>Apply</c> and <c>Actions</c> for <c>hold</c>, <c>resume</c>, and <c>cancel</c>.
+/// <c>Apply</c> and <c>Actions</c> for <c>hold</c>, <c>resume</c>, and <c>cancel</c>;
+/// P04 activates Gate 1 design and approval rules.
 /// </summary>
 public static class OrderStateMachine
 {
+    private static readonly DefaultDepositPolicy DefaultDepositPolicyInstance = new();
+
+    private sealed record OrderGuardContext(Role Role, Guid? UserId, bool DepositSatisfied);
+
     private sealed record ActiveRule(
         string Action,
         Func<Order, bool> CanApplyFrom,
         IReadOnlySet<Role> AllowedRoles,
-        Func<Order, DomainError?>? EvaluateStateGuard,
+        Func<Order, OrderGuardContext, DomainError?>? EvaluateStateGuard,
         Func<OrderActionContext, DomainError?>? EvaluateInputGuard,
+        Func<Order, OrderActionContext, Result>? ExecuteSideEffects,
         Func<Order, OrderActionContext, (OrderStatus ToStatus, OrderStatus? PreviousStatus, string? Note)> ComputeTarget);
 
     /// <param name="FromStatus">
@@ -83,7 +98,9 @@ public static class OrderStateMachine
                 $"Role '{context.Role}' is not permitted to execute '{action}'."));
         }
 
-        var stateGuardError = rule.EvaluateStateGuard?.Invoke(order);
+        var stateGuardError = rule.EvaluateStateGuard?.Invoke(
+            order,
+            new OrderGuardContext(context.Role, context.UserId, context.DepositSatisfied));
         if (stateGuardError is not null)
         {
             return Result.Failure<IReadOnlyList<OrderDomainEvent>>(stateGuardError);
@@ -93,6 +110,15 @@ public static class OrderStateMachine
         if (inputGuardError is not null)
         {
             return Result.Failure<IReadOnlyList<OrderDomainEvent>>(inputGuardError);
+        }
+
+        if (rule.ExecuteSideEffects is not null)
+        {
+            var sideEffectResult = rule.ExecuteSideEffects(order, context);
+            if (!sideEffectResult.IsSuccess)
+            {
+                return Result.Failure<IReadOnlyList<OrderDomainEvent>>(sideEffectResult.Error!);
+            }
         }
 
         var (toStatus, previousStatus, note) = rule.ComputeTarget(order, context);
@@ -118,10 +144,28 @@ public static class OrderStateMachine
         return Result.Success(events);
     }
 
-    public static OrderActionsResult Actions(Order order, Role role)
+    public static OrderActionsResult Actions(Order order, Role role) =>
+        Actions(order, role, userId: null, depositPolicy: null);
+
+    public static OrderActionsResult Actions(
+        Order order,
+        Role role,
+        Guid? userId,
+        IDepositPolicy? depositPolicy = null)
+    {
+        var depositSatisfied = (depositPolicy ?? DefaultDepositPolicyInstance).IsSatisfied(order);
+        return Actions(order, role, userId, depositSatisfied);
+    }
+
+    public static OrderActionsResult Actions(
+        Order order,
+        Role role,
+        Guid? userId,
+        bool depositSatisfied)
     {
         var allowed = new List<string>();
         var blocked = new List<BlockedAction>();
+        var guardContext = new OrderGuardContext(role, userId, depositSatisfied);
 
         foreach (var rule in ActiveRules)
         {
@@ -130,7 +174,7 @@ public static class OrderStateMachine
                 continue;
             }
 
-            var stateGuardError = rule.EvaluateStateGuard?.Invoke(order);
+            var stateGuardError = rule.EvaluateStateGuard?.Invoke(order, guardContext);
             if (stateGuardError is null)
             {
                 allowed.Add(rule.Action);
@@ -147,6 +191,123 @@ public static class OrderStateMachine
     private static IReadOnlyList<ActiveRule> BuildActiveRules() =>
         [
             new ActiveRule(
+                Action: "start-design",
+                CanApplyFrom: static order => order.Status == OrderStatus.PendingReview,
+                AllowedRoles: Transitions["start-design"].AllowedRoles,
+                EvaluateStateGuard: static (order, guard) =>
+                    !guard.DepositSatisfied
+                    && order.PaymentTerms is not (PaymentTerms.OnDelivery or PaymentTerms.Credit)
+                    && order.DepositGate == DepositGate.BeforeDesign
+                        ? new DomainError(
+                            "ORDER_DEPOSIT_NOT_RECEIVED",
+                            "Deposit payment must be received before starting design.")
+                        : null,
+                EvaluateInputGuard: static ctx => ctx.DesignerId == Guid.Empty
+                    ? new DomainError("VALIDATION_FAILED", "Designer id cannot be empty.")
+                    : null,
+                ExecuteSideEffects: static (order, ctx) =>
+                {
+                    order.AssignDesigner(ctx.DesignerId);
+                    return Result.Success();
+                },
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.DesignInProgress,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Reason) ? null : ctx.Reason.Trim())),
+
+            new ActiveRule(
+                Action: "upload-proof",
+                CanApplyFrom: static order => order.Status == OrderStatus.DesignInProgress,
+                AllowedRoles: Transitions["upload-proof"].AllowedRoles,
+                EvaluateStateGuard: static (order, guard) =>
+                    guard.Role == Role.Designer
+                    && (guard.UserId is null
+                        || guard.UserId == Guid.Empty
+                        || order.AssignedDesignerId != guard.UserId.Value)
+                        ? new DomainError(
+                            "ORDER_NOT_ASSIGNED",
+                            "Order is not assigned to the current designer.")
+                        : null,
+                EvaluateInputGuard: static ctx =>
+                    ctx.FileIds is null || !ctx.FileIds.Any(id => id != Guid.Empty)
+                        ? new DomainError("ORDER_PROOF_FILE_REQUIRED", "At least one proof file is required.")
+                        : null,
+                ExecuteSideEffects: static (order, ctx) =>
+                    order.AddProof(ctx.UserId, ctx.FileIds!, ctx.At),
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.ProofUploaded,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Notes) ? null : ctx.Notes.Trim())),
+
+            new ActiveRule(
+                Action: "mark-proof-shared",
+                CanApplyFrom: static order => order.Status == OrderStatus.ProofUploaded,
+                AllowedRoles: Transitions["mark-proof-shared"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: static ctx => ctx.ShareChannel is null
+                    ? new DomainError("VALIDATION_FAILED", "Share channel is required.")
+                    : null,
+                ExecuteSideEffects: static (order, ctx) =>
+                    order.MarkProofShared(ctx.ShareChannel!.Value, ctx.UserId, ctx.At),
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.AwaitingDesignApproval,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Notes) ? ctx.ShareChannel!.Value.ToString() : ctx.Notes.Trim())),
+
+            new ActiveRule(
+                Action: "log-design-decision",
+                CanApplyFrom: static order => order.Status == OrderStatus.AwaitingDesignApproval,
+                AllowedRoles: Transitions["log-design-decision"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: ValidateDesignDecisionInput,
+                ExecuteSideEffects: static (order, ctx) =>
+                {
+                    var latestSharedProofId = order.GetLatestSharedProofId();
+                    order.RecordDesignDecisionLog(
+                        latestSharedProofId,
+                        ctx.Decision!.Value,
+                        ctx.ClientContact,
+                        ctx.Notes,
+                        ctx.EvidenceFileId,
+                        ctx.UserId,
+                        ctx.At);
+
+                    if (ctx.Decision == ClientDecision.Approved)
+                    {
+                        return order.ApproveLatestSharedProof();
+                    }
+
+                    if (ctx.Decision == ClientDecision.ChangesRequested)
+                    {
+                        order.IncrementDesignRevisions();
+                    }
+
+                    return Result.Success();
+                },
+                ComputeTarget: static (order, ctx) => ctx.Decision!.Value switch
+                {
+                    ClientDecision.Approved => (
+                        OrderStatus.DesignApproved,
+                        null,
+                        string.IsNullOrWhiteSpace(ctx.Notes)
+                            ? (string.IsNullOrWhiteSpace(ctx.ClientContact) ? null : ctx.ClientContact.Trim())
+                            : ctx.Notes.Trim()),
+                    ClientDecision.ChangesRequested => (
+                        OrderStatus.DesignInProgress,
+                        null,
+                        ctx.Notes!.Trim()),
+                    ClientDecision.Rejected when ctx.RejectOutcome == DesignRejectOutcome.Hold => (
+                        OrderStatus.OnHold,
+                        order.Status,
+                        ctx.Reason!.Trim()),
+                    ClientDecision.Rejected when ctx.RejectOutcome == DesignRejectOutcome.Cancel => (
+                        OrderStatus.Cancelled,
+                        null,
+                        ctx.Reason!.Trim()),
+                    _ => throw new InvalidOperationException($"Unsupported decision '{ctx.Decision}'."),
+                }),
+
+            new ActiveRule(
                 Action: "hold",
                 CanApplyFrom: static order => order.Status is not (
                     OrderStatus.OnHold or OrderStatus.DeliveredAndClosed or OrderStatus.Cancelled),
@@ -155,6 +316,7 @@ public static class OrderStateMachine
                 EvaluateInputGuard: static ctx => string.IsNullOrWhiteSpace(ctx.Reason)
                     ? new DomainError("ORDER_REASON_REQUIRED", "A reason is required to place an order on hold.")
                     : null,
+                ExecuteSideEffects: null,
                 ComputeTarget: static (order, ctx) => (OrderStatus.OnHold, order.Status, ctx.Reason!.Trim())),
 
             new ActiveRule(
@@ -163,6 +325,7 @@ public static class OrderStateMachine
                 AllowedRoles: Transitions["resume"].AllowedRoles,
                 EvaluateStateGuard: null,
                 EvaluateInputGuard: null,
+                ExecuteSideEffects: null,
                 ComputeTarget: static (order, ctx) => (
                     order.PreviousStatus!.Value,
                     null,
@@ -177,8 +340,47 @@ public static class OrderStateMachine
                 EvaluateInputGuard: static ctx => string.IsNullOrWhiteSpace(ctx.Reason)
                     ? new DomainError("ORDER_REASON_REQUIRED", "A reason is required to cancel an order.")
                     : null,
+                ExecuteSideEffects: null,
                 ComputeTarget: static (_, ctx) => (OrderStatus.Cancelled, null, ctx.Reason!.Trim())),
         ];
+
+    private static DomainError? ValidateDesignDecisionInput(OrderActionContext ctx)
+    {
+        if (ctx.Decision is null)
+        {
+            return new DomainError("VALIDATION_FAILED", "Client decision is required.");
+        }
+
+        return ctx.Decision.Value switch
+        {
+            ClientDecision.Approved => null,
+            ClientDecision.ChangesRequested => string.IsNullOrWhiteSpace(ctx.Notes)
+                ? new DomainError("ORDER_NOTES_REQUIRED", "Notes are required when requesting design changes.")
+                : null,
+            ClientDecision.Rejected => ValidateRejectedDecision(ctx),
+            _ => new DomainError("VALIDATION_FAILED", "Unsupported client decision."),
+        };
+    }
+
+    private static DomainError? ValidateRejectedDecision(OrderActionContext ctx)
+    {
+        if (ctx.RejectOutcome is null)
+        {
+            return new DomainError("VALIDATION_FAILED", "Reject outcome is required when design is rejected.");
+        }
+
+        if (ctx.RejectOutcome == DesignRejectOutcome.Cancel && ctx.Role != Role.SecondManager)
+        {
+            return new DomainError("AUTH_FORBIDDEN", "Only the Second Manager can cancel a rejected order.");
+        }
+
+        if (string.IsNullOrWhiteSpace(ctx.Reason))
+        {
+            return new DomainError("ORDER_REASON_REQUIRED", "A reason is required when rejecting a design.");
+        }
+
+        return null;
+    }
 
     private static Dictionary<string, OrderTransitionMetadata> BuildTransitions() =>
         new(StringComparer.Ordinal)

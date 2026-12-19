@@ -42,8 +42,14 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       Auth__SeedDemoUsers: "${TAZA_SEED_DEMO_USERS:-false}"
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=taza;Username=taza;Password=taza
+      Storage__Endpoint: http://minio:9000
+      Storage__AccessKey: taza_storage
+      Storage__SecretKey: taza_storage_pw
+      Storage__Bucket: taza-files
     depends_on:
       postgres:
+        condition: service_healthy
+      minio:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5000/api/health/ready"]

@@ -1,4 +1,4 @@
-import { ArrowLeftOutlined, CopyOutlined, EditOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CopyOutlined, DownloadOutlined, EditOutlined, UserAddOutlined } from '@ant-design/icons';
 import { useInvalidate, useOne } from '@refinedev/core';
 import {
   Alert,
@@ -15,17 +15,23 @@ import {
   Typography,
 } from 'antd';
 import type { TableProps } from 'antd';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { OrderDetail, OrderLine, OrderStatus } from '../../api/contracts';
-import { duplicateOrder } from '../../api/orders';
+import type { ApprovalLog, OrderDetail, OrderLine, OrderStatus, OrderStatusHistory } from '../../api/contracts';
+import { downloadFile } from '../../api/files';
+import { duplicateOrder, selfAssignOrder } from '../../api/orders';
 import { useSession } from '../../api/session';
 import { AllowedActions } from '../../components/AllowedActions';
 import { DualDate } from '../../components/DualDate';
 import { Money } from '../../components/Money';
+import { ProofGallery } from '../../components/ProofGallery';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useMediaQuery } from '../../components/useMediaQuery';
+
+type TimelineEntry =
+  | { kind: 'history'; id: string; at: string; item: OrderStatusHistory }
+  | { kind: 'approval'; id: string; at: string; item: ApprovalLog };
 
 function getOrderStep(status: OrderStatus): { current: number; stepStatus: 'process' | 'finish' | 'error' | 'wait' } {
   switch (status) {
@@ -65,12 +71,24 @@ export function OrderShowPage() {
   const desktop = useMediaQuery('(min-width: 768px)');
   const canCreate = user?.permissions.includes('orders.create') ?? false;
   const [duplicating, setDuplicating] = useState(false);
+  const [selfAssigning, setSelfAssigning] = useState(false);
 
   const { query, result: order } = useOne<OrderDetail>({
     resource: 'orders',
     id: id ?? '',
     queryOptions: { enabled: !!id, retry: false, gcTime: 0 },
   });
+
+  const timelineEntries = useMemo<TimelineEntry[]>(() => {
+    if (!order) {
+      return [];
+    }
+    const entries: TimelineEntry[] = [
+      ...order.history.map((item) => ({ kind: 'history' as const, id: `h-${item.id}`, at: item.at, item })),
+      ...(order.approvalLogs ?? []).map((item) => ({ kind: 'approval' as const, id: `a-${item.id}`, at: item.at, item })),
+    ];
+    return entries.sort((a, b) => a.at.localeCompare(b.at));
+  }, [order]);
 
   if (query.isLoading) {
     return <Spin aria-label={t('common.loading')} />;
@@ -82,6 +100,13 @@ export function OrderShowPage() {
 
   const showPrices = order.totalAmount !== undefined;
   const { current, stepStatus } = getOrderStep(order.status);
+  const showSelfAssign = order.status === 'designInProgress'
+    && !order.assignedDesignerId
+    && user?.role === 'designer';
+  const showDesignSection = order.status !== 'pendingReview'
+    || (order.proofs?.length ?? 0) > 0
+    || order.assignedDesignerId !== null
+    || order.designRevisions > 0;
 
   async function handleDuplicate() {
     if (!order) {
@@ -97,6 +122,23 @@ export function OrderShowPage() {
       void message.error(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
     } finally {
       setDuplicating(false);
+    }
+  }
+
+  async function handleSelfAssign() {
+    if (!order) {
+      return;
+    }
+    setSelfAssigning(true);
+    try {
+      await selfAssignOrder(order.id, order.rowVersion);
+      void message.success(t('designQueue.selfAssigned'));
+      await invalidate({ resource: 'orders', invalidates: ['list', 'detail'], id: order.id });
+      await query.refetch();
+    } catch (failure) {
+      void message.error(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+    } finally {
+      setSelfAssigning(false);
     }
   }
 
@@ -211,6 +253,38 @@ export function OrderShowPage() {
         </Card>
       )}
 
+      {showDesignSection && (
+        <Card
+          title={t('orders.design.title')}
+          extra={showSelfAssign ? (
+            <Button
+              type="primary"
+              size="large"
+              icon={<UserAddOutlined />}
+              data-testid="self-assign"
+              loading={selfAssigning}
+              onClick={() => void handleSelfAssign()}
+            >
+              {t('designQueue.selfAssign')}
+            </Button>
+          ) : undefined}
+        >
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <Descriptions column={{ xs: 1, md: 2 }} size="small">
+              <Descriptions.Item label={t('orders.design.assignedDesigner')}>
+                {order.assignedDesignerName ?? t('orders.design.unassigned')}
+              </Descriptions.Item>
+              <Descriptions.Item label={t('orders.design.revisions')}>
+                <Typography.Text strong data-testid="design-revisions">
+                  {order.designRevisions}
+                </Typography.Text>
+              </Descriptions.Item>
+            </Descriptions>
+            <ProofGallery proofs={order.proofs ?? []} />
+          </Space>
+        </Card>
+      )}
+
       <Card title={t('orders.details')}>
         <Descriptions column={{ xs: 1, md: 2 }}>
           <Descriptions.Item label={t('orders.fields.client')}>
@@ -321,24 +395,73 @@ export function OrderShowPage() {
       <Card title={t('orders.timeline.title')}>
         <div data-testid="order-timeline">
           <Timeline
-            items={order.history.map((entry) => ({
-              key: entry.id,
-              children: (
-                <Space direction="vertical" size={2}>
-                  <Space wrap size={6}>
-                    <StatusBadge status={entry.toStatus} />
-                    <Typography.Text strong>
-                      {t('orders.actions.' + entry.action, { defaultValue: entry.action })}
-                    </Typography.Text>
-                    <Typography.Text type="secondary">
-                      {t('orders.timeline.by', { actor: entry.actorName })}
-                    </Typography.Text>
+            items={timelineEntries.map((entry) => {
+              if (entry.kind === 'history') {
+                const h = entry.item;
+                return {
+                  key: entry.id,
+                  children: (
+                    <Space direction="vertical" size={2}>
+                      <Space wrap size={6}>
+                        <StatusBadge status={h.toStatus} />
+                        <Typography.Text strong>
+                          {t('orders.actions.' + h.action, { defaultValue: h.action })}
+                        </Typography.Text>
+                        <Typography.Text type="secondary">
+                          {t('orders.timeline.by', { actor: h.actorName })}
+                        </Typography.Text>
+                      </Space>
+                      {h.note && <Typography.Text>{h.note}</Typography.Text>}
+                      <DualDate value={h.at.slice(0, 10)} showBoth={false} />
+                    </Space>
+                  ),
+                };
+              }
+
+              const log = entry.item;
+              return {
+                key: entry.id,
+                children: (
+                  <Space direction="vertical" size={2}>
+                    <Space wrap size={6}>
+                      {log.sharedChannel && (
+                        <Typography.Text strong>
+                          {t('orders.timeline.sharedVia', {
+                            channel: t('orders.shareChannels.' + log.sharedChannel),
+                          })}
+                        </Typography.Text>
+                      )}
+                      {log.decision && (
+                        <Typography.Text strong>
+                          {t('orders.timeline.decisionLogged', {
+                            decision: t('orders.decisions.' + log.decision),
+                          })}
+                        </Typography.Text>
+                      )}
+                      <Typography.Text type="secondary">
+                        {t('orders.timeline.by', { actor: log.actorName })}
+                      </Typography.Text>
+                    </Space>
+                    {log.clientContact && (
+                      <Typography.Text>
+                        {t('orders.timeline.contact', { contact: log.clientContact })}
+                      </Typography.Text>
+                    )}
+                    {log.notes && <Typography.Text>{log.notes}</Typography.Text>}
+                    {log.evidenceFile && (
+                      <Button
+                        size="small"
+                        icon={<DownloadOutlined />}
+                        onClick={() => void downloadFile(log.evidenceFile!.id, log.evidenceFile!.name)}
+                      >
+                        {`${t('orders.timeline.downloadEvidence')}: ${log.evidenceFile.name}`}
+                      </Button>
+                    )}
+                    <DualDate value={log.at.slice(0, 10)} showBoth={false} />
                   </Space>
-                  {entry.note && <Typography.Text>{entry.note}</Typography.Text>}
-                  <DualDate value={entry.at.slice(0, 10)} showBoth={false} />
-                </Space>
-              ),
-            }))}
+                ),
+              };
+            })}
           />
         </div>
       </Card>

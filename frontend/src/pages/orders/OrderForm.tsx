@@ -36,12 +36,14 @@ import type {
   OrderLineKind,
   OrderPriority,
   PaymentTerms,
+  StoredFile,
 } from '../../api/contracts';
 import { ApiError } from '../../api/errors';
 import { createOrder, updateOrder } from '../../api/orders';
 import { DualDatePicker } from '../../components/DualDatePicker';
 import { MobileActionBar } from '../../components/MobileActionBar';
 import { Money } from '../../components/Money';
+import { ProofUploadPanel } from '../../components/ProofUploadPanel';
 import { useMediaQuery } from '../../components/useMediaQuery';
 
 type CustomSizeRow = {
@@ -212,6 +214,7 @@ export function OrderForm({ order }: { order?: OrderDetail }) {
   const [loadingClients, setLoadingClients] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<StoredFile[]>([]);
 
   const watchedLines = Form.useWatch('lines', form);
   const watchedPaymentTerms = Form.useWatch('paymentTerms', form);
@@ -286,10 +289,16 @@ export function OrderForm({ order }: { order?: OrderDetail }) {
         sizeBreakdown: buildSizeBreakdown(line),
       }));
 
+      const existingIds = order?.specifications?.attachmentIds ?? [];
+      const attachmentIds = [...new Set([...existingIds, ...attachments.map((file) => file.id)])];
+
       const payload: CreateOrder = {
         clientId: values.clientId!,
         title: values.title.trim(),
-        specifications: { description: values.description?.trim() || null },
+        specifications: {
+          description: values.description?.trim() || null,
+          attachmentIds: attachmentIds.length > 0 ? attachmentIds : null,
+        },
         deadline: values.deadline,
         priority: values.priority,
         paymentTerms: values.paymentTerms,
@@ -748,7 +757,15 @@ export function OrderForm({ order }: { order?: OrderDetail }) {
           </Card>
 
           <Card size="small" title={t('orders.attachmentsTitle')}>
-            <Typography.Text type="secondary">{t('orders.attachmentsStub')}</Typography.Text>
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              <Typography.Text type="secondary">{t('orders.attachmentsStub')}</Typography.Text>
+              <ProofUploadPanel
+                value={attachments}
+                onChange={setAttachments}
+                inputTestId="order-attachments-upload"
+                listTestId="order-attachments-list"
+              />
+            </Space>
           </Card>
 
           {desktop && <div className="order-form-actions">{saveButton}</div>}

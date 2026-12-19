@@ -66,7 +66,7 @@ public static class ProblemDetailsMapper
         return code switch
         {
             "AUTH_INVALID_CREDENTIALS" or "AUTH_UNAUTHENTICATED" => StatusCodes.Status401Unauthorized,
-            "AUTH_FORBIDDEN" => StatusCodes.Status403Forbidden,
+            "AUTH_FORBIDDEN" or "ORDER_NOT_ASSIGNED" => StatusCodes.Status403Forbidden,
             "NOT_FOUND" or "USER_NOT_FOUND" => StatusCodes.Status404NotFound,
             "AUTH_RATE_LIMITED" => StatusCodes.Status429TooManyRequests,
             "SERVICE_UNAVAILABLE" => StatusCodes.Status503ServiceUnavailable,

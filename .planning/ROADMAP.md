@@ -14,7 +14,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 2: P01 - Auth, RBAC Core, Language & Calendar** - Identity + JWT + `UserAuthSnapshot`, 9-role belt-and-suspenders RBAC, `[PriceField]` JSON/OpenAPI redaction, user admin, Amharic/English i18n, and Ethiopian calendar (completed 2026-12-14)
 - [x] **Phase 3: P02 - Master Data** - Client directory with Ethiopian phone/duplicate warnings, item catalog with `STORE_2F`/`STORE_6F` reorder thresholds, and suppliers (completed 2026-12-18)
 - [x] **Phase 4: P03 - Order Intake & State Machine Core** - `TZ-YYYY-NNNNN` orders, garment size breakdowns, server-computed quotations, `OrderStateMachine` (hold/resume/cancel), list & board views (completed 2026-12-18)
-- [ ] **Phase 5: P04 - Design & Gate 1** - MinIO `IFileStore` with RBAC file access, designer queue, versioned proofs with thumbnails, share log, and Gate 1 client decision
+- [x] **Phase 5: P04 - Design & Gate 1** - MinIO `IFileStore` with RBAC file access, designer queue, versioned proofs with thumbnails, share log, and Gate 1 client decision (completed 2026-12-19)
 - [ ] **Phase 6: P05 - Inventory** - Append-only `StockLedger` with `SELECT ... FOR UPDATE`, stock-in, photo-backed damage approval, two-step inter-store transfers, stock counts, and alerts
 - [ ] **Phase 7: P06 - Materials & Allocation** - Order `MaterialRequirement` lines, deadlock-free atomic reservations, derived `MaterialStatus`, oldest-deadline-first auto-allocation, and client material receipts
 - [ ] **Phase 8: P07 - Samples & Gate 2** - Floor-routed sample tickets (`2F`/`6F`), mobile floor queue (`360x640`), sample photo evidence, sample-stage stock issue, and Gate 2 client approval/loopback/skip
@@ -113,7 +113,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. `SecondManager` can start design (`start-design`, enforcing `BeforeDesign` deposit gate via `IDepositPolicy`), and `Designer` users can view unassigned/assigned queues (`GET /api/design-queue`), self-assign, and upload immutable proof versions (`v1`, `v2`…) via desktop dropzone or mobile file picker.
   3. `FirstManager` and `SecondManager` can download proofs, log share channels (`mark-proof-shared`), and log Gate 1 client decisions (`approved` → `DesignApproved`, `changesRequested` → `DesignInProgress` incrementing `DesignRevisions`, `rejected` → `OnHold` or SM-only `Cancelled`), blocking non-decision actions while in `AwaitingDesignApproval`.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [05-01 Domain & Gate 1 State Machine](phases/05-p04-design-and-gate1/05-01-PLAN.md)
+- [x] [05-02 MinIO Storage, Thumbnails, Design Queue & API](phases/05-p04-design-and-gate1/05-02-PLAN.md)
+- [x] [05-03 Design Queue & Gate 1 UI + E2E](phases/05-p04-design-and-gate1/05-03-PLAN.md)
 
 ### Phase 6: P05 - Inventory
 
@@ -262,7 +265,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 2. P01 - Auth, RBAC Core, Language & Calendar | 3/3 | Complete    | 2026-12-14 |
 | 3. P02 - Master Data | 1/1 | Complete | 2026-12-18 |
 | 4. P03 - Order Intake & State Machine Core | 3/3 | Complete | 2026-12-18 |
-| 5. P04 - Design & Gate 1 | 0/0 | Not started | - |
+| 5. P04 - Design & Gate 1 | 3/3 | Complete | 2026-12-19 |
 | 6. P05 - Inventory | 0/0 | Not started | - |
 | 7. P06 - Materials & Allocation | 0/0 | Not started | - |
 | 8. P07 - Samples & Gate 2 | 0/0 | Not started | - |

@@ -1,16 +1,22 @@
 using Microsoft.EntityFrameworkCore;
+using SkiaSharp;
 using Taza.Application.Features.Orders;
+using Taza.Application.Files;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
+using Taza.Domain.Files;
 using Taza.Domain.Inventory;
 using Taza.Domain.Orders;
+using Taza.Domain.Users;
 
 namespace Taza.Infrastructure.Persistence;
 
 public sealed class MasterDataSeedService(
     TazaDbContext db,
     TimeProvider timeProvider,
-    IOrderNumberGenerator orderNumbers)
+    IOrderNumberGenerator orderNumbers,
+    IFileStore fileStore,
+    IThumbnailGenerator thumbnailGenerator)
 {
     public async Task EnsureStoresAsync(CancellationToken cancellationToken = default)
     {
@@ -46,6 +52,7 @@ public sealed class MasterDataSeedService(
             "client-basic" => await SeedClientBasicAsync(cancellationToken),
             "items-basic" => await SeedItemsBasicAsync(cancellationToken),
             "order-pending-printing" => await SeedOrderPendingPrintingAsync(cancellationToken),
+            "order-awaiting-design-approval" => await SeedOrderAwaitingDesignApprovalAsync(cancellationToken),
             _ => null,
         };
     }
@@ -88,17 +95,7 @@ public sealed class MasterDataSeedService(
             return new { clientId = client.Id, orderId = existing.Id, orderNo = existing.OrderNo };
         }
 
-        var actorId = await db.Users
-            .AsNoTracking()
-            .Where(x => x.UserName == "fm")
-            .Select(x => x.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (actorId == Guid.Empty)
-        {
-            actorId = Guid.CreateVersion7();
-        }
-
+        var actorId = await ResolveUserIdAsync("fm", cancellationToken);
         var orderNo = await orderNumbers.NextAsync(cancellationToken);
         var deadline = timeProvider.GetAddisAbabaToday().AddDays(7);
         var created = Order.Create(
@@ -126,6 +123,162 @@ public sealed class MasterDataSeedService(
             orderId = created.Value.Id,
             orderNo = created.Value.OrderNo,
         };
+    }
+
+    private async Task<object> SeedOrderAwaitingDesignApprovalAsync(CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        var existing = await db.Orders
+            .Include(x => x.Proofs)
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == "Brochure Design Proof", cancellationToken);
+
+        if (existing is not null)
+        {
+            var existingProof = existing.Proofs.OrderByDescending(p => p.Version).FirstOrDefault();
+            return new
+            {
+                clientId = client.Id,
+                orderId = existing.Id,
+                orderNo = existing.OrderNo,
+                proofId = existingProof?.Id,
+                fileId = existingProof?.FileIds.FirstOrDefault(),
+            };
+        }
+
+        var fmId = await ResolveUserIdAsync("fm", cancellationToken);
+        var smId = await ResolveUserIdAsync("sm", cancellationToken);
+        var designerId = await ResolveUserIdAsync("designer1", cancellationToken);
+        var now = timeProvider.GetUtcNow();
+
+        var orderNo = await orderNumbers.NextAsync(cancellationToken);
+        var deadline = timeProvider.GetAddisAbabaToday().AddDays(7);
+        var created = Order.Create(
+            orderNo: orderNo,
+            clientId: client.Id,
+            title: "Brochure Design Proof",
+            specifications: new OrderSpecifications("Tri-fold glossy brochure"),
+            deadline: deadline,
+            paymentTerms: PaymentTerms.OnDelivery,
+            lines: [new OrderLineInput(OrderLineKind.Print, "Tri-fold brochure", 500m, "sheet", 18.00m)],
+            actorId: fmId,
+            createdAt: now);
+
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to seed order-awaiting-design-approval: {created.Error?.Code}");
+        }
+
+        var order = created.Value;
+        var jpegBytes = CreateSampleProofJpeg();
+        var fileId = Guid.CreateVersion7();
+        var objectKey = $"files/{now:yyyy/MM}/{fileId:N}.jpg";
+        var thumbnailKey = $"thumbnails/{now:yyyy/MM}/{fileId:N}.png";
+
+        await fileStore.EnsureBucketAsync(cancellationToken);
+        using (var jpegStream = new MemoryStream(jpegBytes, writable: false))
+        {
+            var thumb = await thumbnailGenerator.GenerateThumbnailAsync(
+                jpegStream,
+                ".jpg",
+                "image/jpeg",
+                maxDimensionPx: 400,
+                cancellationToken);
+            jpegStream.Position = 0;
+
+            await fileStore.PutAsync(objectKey, jpegStream, "image/jpeg", cancellationToken);
+
+            if (thumb is not null)
+            {
+                using var thumbStream = new MemoryStream(thumb.Bytes, writable: false);
+                await fileStore.PutAsync(thumbnailKey, thumbStream, thumb.ContentType, cancellationToken);
+            }
+            else
+            {
+                thumbnailKey = null!;
+            }
+        }
+
+        var storedFileResult = StoredFile.Create(
+            "proof-v1.jpg",
+            "image/jpeg",
+            jpegBytes.Length,
+            objectKey,
+            thumbnailKey,
+            designerId,
+            now,
+            order.Id,
+            fileId);
+
+        if (!storedFileResult.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to create seed proof file: {storedFileResult.Error?.Code}");
+        }
+
+        var startResult = order.Apply(
+            "start-design",
+            new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(1), DesignerId: designerId));
+        var uploadResult = order.Apply(
+            "upload-proof",
+            new OrderActionContext(Role.Designer, designerId, now.AddMinutes(2), FileIds: [storedFileResult.Value.Id]));
+        var shareResult = order.Apply(
+            "mark-proof-shared",
+            new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(3), ShareChannel: ShareChannel.Telegram));
+
+        if (!startResult.IsSuccess || !uploadResult.IsSuccess || !shareResult.IsSuccess)
+        {
+            throw new InvalidOperationException("Failed to transition seeded order to AwaitingDesignApproval.");
+        }
+
+        db.Orders.Add(order);
+        db.StoredFiles.Add(storedFileResult.Value);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var proofId = order.Proofs.OrderByDescending(p => p.Version).First().Id;
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
+            proofId,
+            fileId = storedFileResult.Value.Id,
+        };
+    }
+
+    private async Task<Guid> ResolveUserIdAsync(string userName, CancellationToken cancellationToken)
+    {
+        var userId = await db.Users
+            .AsNoTracking()
+            .Where(x => x.UserName == userName)
+            .Select(x => x.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return userId == Guid.Empty ? Guid.CreateVersion7() : userId;
+    }
+
+    private static byte[] CreateSampleProofJpeg()
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(480, 320));
+        var canvas = surface.Canvas;
+        canvas.Clear(new SKColor(245, 247, 250));
+
+        using var bannerPaint = new SKPaint
+        {
+            Color = new SKColor(27, 77, 137),
+            IsAntialias = true,
+        };
+        canvas.DrawRect(new SKRect(0, 0, 480, 88), bannerPaint);
+
+        using var accentPaint = new SKPaint
+        {
+            Color = new SKColor(230, 126, 34),
+            IsAntialias = true,
+        };
+        canvas.DrawRect(new SKRect(24, 120, 456, 288), accentPaint);
+
+        canvas.Flush();
+        using var snapshot = surface.Snapshot();
+        using var encoded = snapshot.Encode(SKEncodedImageFormat.Jpeg, 85);
+        return encoded.ToArray();
     }
 
     private async Task<object> SeedItemsBasicAsync(CancellationToken cancellationToken)

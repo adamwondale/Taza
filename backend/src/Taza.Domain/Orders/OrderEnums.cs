@@ -54,3 +54,31 @@ public enum OrderPriority
     High,
     Urgent,
 }
+
+public enum ClientDecision
+{
+    Approved,
+    ChangesRequested,
+    Rejected,
+}
+
+public enum ShareChannel
+{
+    Telegram,
+    WhatsApp,
+    FlashDrive,
+    InPerson,
+    Email,
+}
+
+public enum ApprovalGate
+{
+    Design,
+    Sample,
+}
+
+public enum DesignRejectOutcome
+{
+    Hold,
+    Cancel,
+}

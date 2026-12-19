@@ -213,6 +213,66 @@ export type PaymentStatus = typeof paymentStatuses[number];
 export const orderPriorities = ['low', 'normal', 'high', 'urgent'] as const;
 export type OrderPriority = typeof orderPriorities[number];
 
+export const shareChannels = ['telegram', 'whatsApp', 'flashDrive', 'inPerson', 'email'] as const;
+export type ShareChannel = typeof shareChannels[number];
+
+export const clientDecisions = ['approved', 'changesRequested', 'rejected'] as const;
+export type ClientDecision = typeof clientDecisions[number];
+
+export const designRejectOutcomes = ['hold', 'cancel'] as const;
+export type DesignRejectOutcome = typeof designRejectOutcomes[number];
+
+export type ApprovalGate = 'design' | 'sample';
+export type DesignQueueFilter = 'me' | 'unassigned' | 'all';
+
+export type StoredFile = {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  hasThumbnail: boolean;
+};
+
+export type Proof = {
+  id: string;
+  version: number;
+  uploadedBy: string;
+  uploadedByName: string;
+  files: StoredFile[];
+  isApproved: boolean;
+  createdAt: string;
+};
+
+export type ApprovalLog = {
+  id: string;
+  gate: ApprovalGate;
+  proofId: string | null;
+  sharedChannel: ShareChannel | null;
+  sharedAt: string | null;
+  decision: ClientDecision | null;
+  clientContact: string | null;
+  notes: string | null;
+  evidenceFileId: string | null;
+  evidenceFile: StoredFile | null;
+  userId: string;
+  actorName: string;
+  at: string;
+};
+
+export type DesignQueueItem = {
+  id: string;
+  orderNo: string;
+  title: string;
+  clientName: string;
+  category: OrderCategory;
+  deadline: string;
+  priority: OrderPriority;
+  designRevisions: number;
+  latestRevisionNotes: string | null;
+  assignedDesignerId: string | null;
+  assignedDesignerName: string | null;
+};
+
 export const garmentSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'] as const;
 
 export type OrderLineInput = {
@@ -254,6 +314,7 @@ export type BlockedAction = {
 
 export type OrderSpecifications = {
   description?: string | null;
+  attachmentIds?: string[] | null;
 };
 
 export type Order = {
@@ -286,8 +347,11 @@ export type OrderDetail = Order & {
   designRevisions: number;
   sampleRevisions: number;
   assignedDesignerId: string | null;
+  assignedDesignerName: string | null;
   lines: OrderLine[];
   history: OrderStatusHistory[];
+  proofs: Proof[];
+  approvalLogs: ApprovalLog[];
   allowedActions: string[];
   blockedActions: BlockedAction[];
 };
@@ -312,6 +376,14 @@ export type UpdateOrder = CreateOrder & {
 
 export type OrderActionRequest = {
   reason?: string | null;
+  designerId?: string | null;
+  fileIds?: string[] | null;
+  channel?: ShareChannel | null;
+  decision?: ClientDecision | null;
+  clientContact?: string | null;
+  notes?: string | null;
+  evidenceFileId?: string | null;
+  outcome?: DesignRejectOutcome | null;
   rowVersion?: number;
 };
 

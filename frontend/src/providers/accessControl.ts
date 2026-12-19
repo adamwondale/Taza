@@ -6,6 +6,7 @@ const resources = {
   dashboard: null,
   clients: 'clients.view',
   orders: 'orders.view',
+  'design-queue': 'orders.upload-proof',
   items: 'items.view',
   suppliers: 'suppliers.manage',
   floor: 'tickets.view-own',

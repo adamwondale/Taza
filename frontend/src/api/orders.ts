@@ -1,6 +1,8 @@
 import { apiBaseUrl } from './client';
 import type {
   CreateOrder,
+  DesignQueueFilter,
+  DesignQueueItem,
   OrderActionRequest,
   OrderDetail,
   OrdersPage,
@@ -55,5 +57,19 @@ export async function runOrderAction(
 
 export async function duplicateOrder(id: string): Promise<OrderDetail> {
   const response = await request('/api/orders/' + encodeURIComponent(id) + '/duplicate', 'POST');
+  return response.json() as Promise<OrderDetail>;
+}
+
+export async function listDesignQueue(assignee: DesignQueueFilter = 'me'): Promise<DesignQueueItem[]> {
+  const response = await request('/api/design-queue?assignee=' + encodeURIComponent(assignee));
+  return response.json() as Promise<DesignQueueItem[]>;
+}
+
+export async function selfAssignOrder(id: string, rowVersion?: number): Promise<OrderDetail> {
+  const response = await request(
+    '/api/orders/' + encodeURIComponent(id) + '/self-assign',
+    'POST',
+    rowVersion !== undefined ? { rowVersion } : {},
+  );
   return response.json() as Promise<OrderDetail>;
 }

@@ -275,6 +275,64 @@ namespace Taza.Infrastructure.Persistence.Migrations
                     b.ToTable("clients", (string)null);
                 });
 
+            modelBuilder.Entity("Taza.Domain.Files.StoredFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("MimeType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("mime_type");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("object_key");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("original_name");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("ThumbnailObjectKey")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("thumbnail_object_key");
+
+                    b.Property<Guid>("UploadedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stored_files");
+
+                    b.HasIndex("ObjectKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_stored_files_object_key");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_stored_files_order_id");
+
+                    b.ToTable("stored_files", (string)null);
+                });
+
             modelBuilder.Entity("Taza.Domain.Inventory.Item", b =>
                 {
                     b.Property<Guid>("Id")
@@ -439,6 +497,71 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_suppliers_name");
 
                     b.ToTable("suppliers", (string)null);
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.ApprovalLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("ClientContact")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("client_contact");
+
+                    b.Property<string>("Decision")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("decision");
+
+                    b.Property<Guid?>("EvidenceFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evidence_file_id");
+
+                    b.Property<string>("Gate")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("gate");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid?>("ProofId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proof_id");
+
+                    b.Property<DateTimeOffset?>("SharedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("shared_at");
+
+                    b.Property<string>("SharedChannel")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("shared_channel");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_approval_logs");
+
+                    b.HasIndex("OrderId", "At")
+                        .HasDatabaseName("ix_approval_logs_order_id_at");
+
+                    b.ToTable("approval_logs", (string)null);
                 });
 
             modelBuilder.Entity("Taza.Domain.Orders.Order", b =>
@@ -689,6 +812,47 @@ namespace Taza.Infrastructure.Persistence.Migrations
                     b.ToTable("order_status_histories", (string)null);
                 });
 
+            modelBuilder.Entity("Taza.Domain.Orders.Proof", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("FileIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("file_ids");
+
+                    b.Property<bool>("IsApproved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_approved");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("UploadedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_proofs");
+
+                    b.HasIndex("OrderId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_proofs_order_id_version");
+
+                    b.ToTable("proofs", (string)null);
+                });
+
             modelBuilder.Entity("Taza.Infrastructure.Auth.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -926,6 +1090,15 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_asp_net_user_tokens_asp_net_users_user_id");
                 });
 
+            modelBuilder.Entity("Taza.Domain.Files.StoredFile", b =>
+                {
+                    b.HasOne("Taza.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_stored_files_orders_order_id");
+                });
+
             modelBuilder.Entity("Taza.Domain.Inventory.ItemLocation", b =>
                 {
                     b.HasOne("Taza.Domain.Inventory.Item", null)
@@ -943,6 +1116,16 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_item_locations_locations_location_id");
 
                     b.Navigation("Location");
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.ApprovalLog", b =>
+                {
+                    b.HasOne("Taza.Domain.Orders.Order", null)
+                        .WithMany("ApprovalLogs")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_approval_logs_orders_order_id");
                 });
 
             modelBuilder.Entity("Taza.Domain.Orders.Order", b =>
@@ -975,6 +1158,16 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_order_status_histories_orders_order_id");
                 });
 
+            modelBuilder.Entity("Taza.Domain.Orders.Proof", b =>
+                {
+                    b.HasOne("Taza.Domain.Orders.Order", null)
+                        .WithMany("Proofs")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_proofs_orders_order_id");
+                });
+
             modelBuilder.Entity("Taza.Infrastructure.Auth.RefreshToken", b =>
                 {
                     b.HasOne("Taza.Infrastructure.Auth.TazaUser", null)
@@ -992,9 +1185,13 @@ namespace Taza.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Taza.Domain.Orders.Order", b =>
                 {
+                    b.Navigation("ApprovalLogs");
+
                     b.Navigation("History");
 
                     b.Navigation("Lines");
+
+                    b.Navigation("Proofs");
                 });
 #pragma warning restore 612, 618
         }

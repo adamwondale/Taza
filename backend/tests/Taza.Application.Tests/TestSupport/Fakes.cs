@@ -4,8 +4,10 @@ using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Suppliers;
+using Taza.Application.Files;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
+using Taza.Domain.Files;
 using Taza.Domain.Inventory;
 using Taza.Domain.Orders;
 using Taza.Domain.Users;
@@ -555,6 +557,99 @@ internal sealed class FakeOrderRepository : IOrderRepository
             .Where(id => UserNames.ContainsKey(id))
             .ToDictionary(id => id, id => UserNames[id]);
         return Task.FromResult(result);
+    }
+
+    public Task<IReadOnlyList<Order>> FindDesignQueueAsync(
+        string assigneeFilter,
+        Guid currentUserId,
+        CancellationToken cancellationToken = default)
+    {
+        var query = Orders.Where(o => o.Status == OrderStatus.DesignInProgress);
+
+        query = assigneeFilter switch
+        {
+            "me" => query.Where(o => o.AssignedDesignerId == currentUserId),
+            "unassigned" => query.Where(o => o.AssignedDesignerId is null),
+            _ => query,
+        };
+
+        IReadOnlyList<Order> result = query
+            .OrderBy(o => o.Deadline)
+            .ThenBy(o => o.OrderNo, StringComparer.Ordinal)
+            .ToList();
+
+        return Task.FromResult(result);
+    }
+}
+
+internal sealed class FakeFileStore : IFileStore
+{
+    public Dictionary<string, (byte[] Bytes, string ContentType)> Objects { get; } = new(StringComparer.Ordinal);
+
+    public bool BucketEnsured { get; private set; }
+
+    public Task EnsureBucketAsync(CancellationToken cancellationToken = default)
+    {
+        BucketEnsured = true;
+        return Task.CompletedTask;
+    }
+
+    public async Task PutAsync(
+        string key,
+        Stream content,
+        string contentType,
+        CancellationToken cancellationToken = default)
+    {
+        using var ms = new MemoryStream();
+        await content.CopyToAsync(ms, cancellationToken);
+        Objects[key] = (ms.ToArray(), contentType);
+    }
+
+    public Task<Stream?> GetAsync(string key, CancellationToken cancellationToken = default) =>
+        Task.FromResult<Stream?>(Objects.TryGetValue(key, out var item)
+            ? new MemoryStream(item.Bytes, writable: false)
+            : null);
+
+    public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+    {
+        Objects.Remove(key);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeThumbnailGenerator : IThumbnailGenerator
+{
+    public GeneratedThumbnail? NextResult { get; set; } = new([0x89, 0x50, 0x4E, 0x47], "image/png");
+
+    public Task<GeneratedThumbnail?> GenerateThumbnailAsync(
+        Stream content,
+        string extension,
+        string mimeType,
+        int maxDimensionPx = 400,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(NextResult);
+}
+
+internal sealed class FakeFileRepository : IFileRepository
+{
+    public List<StoredFile> Files { get; } = [];
+
+    public Task AddAsync(StoredFile file, CancellationToken cancellationToken = default)
+    {
+        Files.Add(file);
+        return Task.CompletedTask;
+    }
+
+    public Task<StoredFile?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Files.FirstOrDefault(f => f.Id == id));
+
+    public Task<IReadOnlyList<StoredFile>> FindByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        var set = ids.ToHashSet();
+        IReadOnlyList<StoredFile> matched = Files.Where(f => set.Contains(f.Id)).ToList();
+        return Task.FromResult(matched);
     }
 }
 

@@ -8,6 +8,9 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend (`Taza.Application`) | `FluentValidation` | 12.2.0 | 2026-12-10 | Request/DTO validation returning `VALIDATION_FAILED` |
 | Backend (`Taza.Application`) | `FluentValidation.DependencyInjectionExtensions` | 12.2.0 | 2026-12-10 | Assembly validator DI registration |
 | Backend (`Taza.Infrastructure`) | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | 2026-12-10 | PostgreSQL provider for EF Core 10 |
+| Backend (`Taza.Infrastructure`) | `AWSSDK.S3` | 4.1.100.1 | 2026-12-18 | Private MinIO/S3 object storage (`ForcePathStyle = true`, `RequestChecksumCalculation.WHEN_REQUIRED`) |
+| Backend (`Taza.Infrastructure`) | `SkiaSharp` | 4.159.0 | 2026-12-18 | 400 px PNG thumbnails for JPG/PNG uploads; PDFs use a generated 400 px PNG PDF-icon fallback |
+| Backend (`Taza.Infrastructure`) | `SkiaSharp.NativeAssets.Linux.NoDependencies` | 4.159.0 | 2026-12-18 | Linux container native Skia runtime with zero extra system dependencies |
 | Backend (`Taza.Infrastructure`) | `EFCore.NamingConventions` | 10.0.1 | 2026-12-10 | `UseSnakeCaseNamingConvention()` |
 | Backend (`Taza.Infrastructure`, `Taza.Api`) | `Microsoft.EntityFrameworkCore.Design` | 10.0.16 | 2026-12-11 | Matches the EF Core version required by the Identity storage package |
 | Backend (`Taza.Infrastructure`) | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.16 | 2026-12-11 | ASP.NET Core Identity persistence |

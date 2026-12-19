@@ -1,17 +1,53 @@
+import { DownloadOutlined } from '@ant-design/icons';
 import { useInvalidate } from '@refinedev/core';
-import { Alert, App as AntApp, Button, Drawer, Form, Input, Modal, Space, Typography } from 'antd';
-import { useState } from 'react';
+import { Alert, App as AntApp, Button, Drawer, Form, Input, Modal, Select, Space, Typography } from 'antd';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { OrderDetail } from '../api/contracts';
+import { clientDecisions, designRejectOutcomes, shareChannels } from '../api/contracts';
+import type {
+  ClientDecision,
+  DesignRejectOutcome,
+  OrderActionRequest,
+  OrderDetail,
+  ShareChannel,
+  StoredFile,
+  User,
+} from '../api/contracts';
 import { ApiError } from '../api/errors';
+import { downloadFile } from '../api/files';
 import { runOrderAction } from '../api/orders';
+import { useSession } from '../api/session';
+import { listUsers } from '../api/users';
+import { ProofUploadPanel } from './ProofUploadPanel';
 import { useMediaQuery } from './useMediaQuery';
 
 type ReasonValues = {
   reason: string;
 };
 
-const reasonRequiredActions = new Set(['hold', 'cancel']);
+type StartDesignValues = {
+  designerId?: string;
+};
+
+type ShareProofValues = {
+  channel: ShareChannel;
+};
+
+type LogDecisionValues = {
+  decision: ClientDecision;
+  clientContact?: string;
+  notes?: string;
+  outcome?: DesignRejectOutcome;
+};
+
+const modalActions = new Set([
+  'hold',
+  'cancel',
+  'start-design',
+  'upload-proof',
+  'mark-proof-shared',
+  'log-design-decision',
+]);
 
 export function AllowedActions({
   order,
@@ -23,22 +59,77 @@ export function AllowedActions({
   const { t } = useTranslation();
   const { message } = AntApp.useApp();
   const invalidate = useInvalidate();
+  const { user } = useSession();
   const desktop = useMediaQuery('(min-width: 768px)');
-  const [form] = Form.useForm<ReasonValues>();
+  const [reasonForm] = Form.useForm<ReasonValues>();
+  const [startDesignForm] = Form.useForm<StartDesignValues>();
+  const [shareForm] = Form.useForm<ShareProofValues>();
+  const [decisionForm] = Form.useForm<LogDecisionValues>();
+
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function executeAction(action: string, reason?: string) {
+  const [designers, setDesigners] = useState<User[]>([]);
+  const [loadingDesigners, setLoadingDesigners] = useState(false);
+  const [proofFiles, setProofFiles] = useState<StoredFile[]>([]);
+  const [evidenceFiles, setEvidenceFiles] = useState<StoredFile[]>([]);
+
+  const watchedDecision = Form.useWatch('decision', decisionForm);
+  const watchedOutcome = Form.useWatch('outcome', decisionForm);
+  const canCancel = user?.permissions.includes('orders.cancel') ?? false;
+  const availableOutcomes = canCancel
+    ? designRejectOutcomes
+    : designRejectOutcomes.filter((outcome) => outcome !== 'cancel');
+
+  useEffect(() => {
+    if (pendingAction !== 'start-design') {
+      return;
+    }
+
+    let active = true;
+    setLoadingDesigners(true);
+    listUsers(new URLSearchParams({ role: 'Designer', isActive: 'true', pageSize: '100' }))
+      .then((page) => {
+        if (active) {
+          setDesigners(page.items);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setDesigners([]);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoadingDesigners(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pendingAction]);
+
+  function resetAllForms() {
+    reasonForm.resetFields();
+    startDesignForm.resetFields();
+    shareForm.resetFields();
+    decisionForm.resetFields();
+    setProofFiles([]);
+    setEvidenceFiles([]);
+  }
+
+  async function executeAction(action: string, payload?: OrderActionRequest) {
     setLoadingAction(action);
     setError(null);
     try {
       await runOrderAction(order.id, action, {
-        reason: reason ?? null,
+        ...payload,
         rowVersion: order.rowVersion,
       });
       setPendingAction(null);
-      form.resetFields();
+      resetAllForms();
       void message.success(t('orders.actionSuccess'));
       await invalidate({
         resource: 'orders',
@@ -48,7 +139,9 @@ export function AllowedActions({
       onCompleted();
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === 'ORDER_REASON_REQUIRED' && pendingAction) {
-        form.setFields([{ name: 'reason', errors: [failure.message] }]);
+        reasonForm.setFields([{ name: 'reason', errors: [failure.message] }]);
+      } else if (failure instanceof ApiError && failure.code === 'ORDER_NOTES_REQUIRED' && pendingAction === 'log-design-decision') {
+        decisionForm.setFields([{ name: 'notes', errors: [failure.message] }]);
       } else {
         setError(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
       }
@@ -59,8 +152,8 @@ export function AllowedActions({
 
   function handleActionClick(action: string) {
     setError(null);
-    if (reasonRequiredActions.has(action)) {
-      form.resetFields();
+    if (modalActions.has(action)) {
+      resetAllForms();
       setPendingAction(action);
       return;
     }
@@ -72,45 +165,287 @@ export function AllowedActions({
       return;
     }
     setPendingAction(null);
-    form.resetFields();
+    resetAllForms();
     setError(null);
   }
 
-  const dialogForm = (
-    <Form<ReasonValues>
-      form={form}
-      layout="vertical"
-      onFinish={(values) => {
-        if (pendingAction) {
-          void executeAction(pendingAction, values.reason.trim());
-        }
-      }}
-    >
-      {error && <Alert className="form-notice" showIcon type="error" message={error} />}
-      <Form.Item
-        name="reason"
-        label={t('orders.actions.reasonLabel')}
-        rules={[{ required: true, whitespace: true, message: t('errors.ORDER_REASON_REQUIRED') }]}
-      >
-        <Input.TextArea
-          data-testid="reason-input"
-          rows={3}
-          placeholder={t('orders.actions.reasonPlaceholder')}
-        />
-      </Form.Item>
-      <Button
-        type="primary"
-        htmlType="submit"
-        size="large"
-        block={!desktop}
-        danger={pendingAction === 'cancel'}
-        loading={loadingAction !== null && loadingAction === pendingAction}
-        data-testid="reason-confirm"
-      >
-        {t('orders.actions.confirm')}
-      </Button>
-    </Form>
-  );
+  const latestProof = order.proofs.length > 0
+    ? [...order.proofs].sort((a, b) => b.version - a.version)[0]
+    : null;
+
+  function renderDialogContent() {
+    if (pendingAction === 'hold' || pendingAction === 'cancel') {
+      return (
+        <Form<ReasonValues>
+          form={reasonForm}
+          layout="vertical"
+          onFinish={(values) => {
+            if (pendingAction) {
+              void executeAction(pendingAction, { reason: values.reason.trim() });
+            }
+          }}
+        >
+          {error && <Alert className="form-notice" showIcon type="error" message={error} />}
+          <Form.Item
+            name="reason"
+            label={t('orders.actions.reasonLabel')}
+            rules={[{ required: true, whitespace: true, message: t('errors.ORDER_REASON_REQUIRED') }]}
+          >
+            <Input.TextArea
+              data-testid="reason-input"
+              rows={3}
+              placeholder={t('orders.actions.reasonPlaceholder')}
+            />
+          </Form.Item>
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            block={!desktop}
+            danger={pendingAction === 'cancel'}
+            loading={loadingAction !== null && loadingAction === pendingAction}
+            data-testid="reason-confirm"
+          >
+            {t('orders.actions.confirm')}
+          </Button>
+        </Form>
+      );
+    }
+
+    if (pendingAction === 'start-design') {
+      return (
+        <Form<StartDesignValues>
+          form={startDesignForm}
+          layout="vertical"
+          onFinish={(values) => {
+            void executeAction('start-design', {
+              designerId: values.designerId ?? null,
+            });
+          }}
+        >
+          {error && <Alert className="form-notice" showIcon type="error" message={error} />}
+          <Form.Item name="designerId" label={t('orders.actions.assignDesigner')}>
+            <Select<string>
+              allowClear
+              virtual={false}
+              size="large"
+              loading={loadingDesigners}
+              data-testid="start-design-designer"
+              placeholder={t('orders.actions.unassignedOption')}
+              options={designers.map((designer) => ({
+                value: designer.id,
+                label: `${designer.name} (${designer.userName})`,
+              }))}
+            />
+          </Form.Item>
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            block={!desktop}
+            loading={loadingAction === 'start-design'}
+            data-testid="start-design-confirm"
+          >
+            {t('orders.actions.confirm')}
+          </Button>
+        </Form>
+      );
+    }
+
+    if (pendingAction === 'upload-proof') {
+      return (
+        <div className="page-stack">
+          {error && <Alert showIcon type="error" message={error} />}
+          <ProofUploadPanel
+            value={proofFiles}
+            onChange={(files) => {
+              setProofFiles(files);
+              if (files.length > 0) {
+                setError(null);
+              }
+            }}
+            inputTestId="proof-upload"
+            listTestId="proof-upload-list"
+          />
+          <Button
+            type="primary"
+            size="large"
+            block={!desktop}
+            loading={loadingAction === 'upload-proof'}
+            data-testid="upload-proof-confirm"
+            onClick={() => {
+              if (proofFiles.length === 0) {
+                setError(t('errors.ORDER_PROOF_FILE_REQUIRED'));
+                return;
+              }
+              void executeAction('upload-proof', {
+                fileIds: proofFiles.map((file) => file.id),
+              });
+            }}
+          >
+            {t('orders.actions.confirm')}
+          </Button>
+        </div>
+      );
+    }
+
+    if (pendingAction === 'mark-proof-shared') {
+      return (
+        <Form<ShareProofValues>
+          form={shareForm}
+          layout="vertical"
+          onFinish={(values) => {
+            void executeAction('mark-proof-shared', {
+              channel: values.channel,
+            });
+          }}
+        >
+          {error && <Alert className="form-notice" showIcon type="error" message={error} />}
+          {latestProof && latestProof.files.length > 0 && (
+            <div className="form-notice">
+              <Space wrap>
+                {latestProof.files.map((file) => (
+                  <Button
+                    key={file.id}
+                    size="large"
+                    icon={<DownloadOutlined />}
+                    onClick={() => void downloadFile(file.id, file.name)}
+                  >
+                    {`${t('orders.actions.downloadLatestProof')}: ${file.name}`}
+                  </Button>
+                ))}
+              </Space>
+            </div>
+          )}
+          <Form.Item
+            name="channel"
+            label={t('orders.actions.shareChannel')}
+            rules={[{ required: true, message: t('common.required') }]}
+          >
+            <Select<ShareChannel>
+              virtual={false}
+              size="large"
+              data-testid="share-channel"
+              options={shareChannels.map((channel) => ({
+                value: channel,
+                label: t('orders.shareChannels.' + channel),
+              }))}
+            />
+          </Form.Item>
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            block={!desktop}
+            loading={loadingAction === 'mark-proof-shared'}
+            data-testid="share-proof-confirm"
+          >
+            {t('orders.actions.confirm')}
+          </Button>
+        </Form>
+      );
+    }
+
+    if (pendingAction === 'log-design-decision') {
+      const notesRequired = watchedDecision === 'changesRequested' || watchedDecision === 'rejected';
+      return (
+        <Form<LogDecisionValues>
+          form={decisionForm}
+          layout="vertical"
+          onFinish={(values) => {
+            const notes = values.notes?.trim() || null;
+            void executeAction('log-design-decision', {
+              decision: values.decision,
+              clientContact: values.clientContact?.trim() || null,
+              notes,
+              reason: values.decision === 'rejected' ? notes : null,
+              outcome: values.decision === 'rejected' ? values.outcome ?? null : null,
+              evidenceFileId: evidenceFiles[0]?.id ?? null,
+            });
+          }}
+        >
+          {error && <Alert className="form-notice" showIcon type="error" message={error} />}
+          <Form.Item
+            name="decision"
+            label={t('orders.actions.decision')}
+            rules={[{ required: true, message: t('common.required') }]}
+          >
+            <Select<ClientDecision>
+              virtual={false}
+              size="large"
+              data-testid="decision-select"
+              options={clientDecisions.map((decision) => ({
+                value: decision,
+                label: t('orders.decisions.' + decision),
+              }))}
+            />
+          </Form.Item>
+          <Form.Item name="clientContact" label={t('orders.actions.clientContact')}>
+            <Input
+              data-testid="decision-contact"
+              size="large"
+              maxLength={256}
+              placeholder={t('orders.actions.clientContactPlaceholder')}
+            />
+          </Form.Item>
+          {watchedDecision === 'rejected' && (
+            <Form.Item
+              name="outcome"
+              label={t('orders.actions.outcome')}
+              rules={[{ required: true, message: t('common.required') }]}
+            >
+              <Select<DesignRejectOutcome>
+                virtual={false}
+                size="large"
+                data-testid="decision-outcome"
+                options={availableOutcomes.map((outcome) => ({
+                  value: outcome,
+                  label: t('orders.rejectOutcomes.' + outcome),
+                }))}
+              />
+            </Form.Item>
+          )}
+          <Form.Item
+            name="notes"
+            label={t('orders.actions.notes')}
+            rules={
+              notesRequired
+                ? [{ required: true, whitespace: true, message: t('errors.ORDER_NOTES_REQUIRED') }]
+                : undefined
+            }
+          >
+            <Input.TextArea
+              data-testid="decision-notes"
+              rows={3}
+              placeholder={t('orders.actions.notesPlaceholder')}
+            />
+          </Form.Item>
+          <Form.Item label={t('orders.actions.evidence')}>
+            <ProofUploadPanel
+              value={evidenceFiles}
+              onChange={setEvidenceFiles}
+              multiple={false}
+              inputTestId="decision-evidence"
+              listTestId="decision-evidence-list"
+            />
+          </Form.Item>
+          <Button
+            type="primary"
+            htmlType="submit"
+            size="large"
+            block={!desktop}
+            danger={watchedDecision === 'rejected' && watchedOutcome === 'cancel'}
+            loading={loadingAction === 'log-design-decision'}
+            data-testid="decision-confirm"
+          >
+            {t('orders.actions.confirm')}
+          </Button>
+        </Form>
+      );
+    }
+
+    return null;
+  }
 
   if (order.allowedActions.length === 0 && order.blockedActions.length === 0) {
     return null;
@@ -124,7 +459,15 @@ export function AllowedActions({
           <Button
             key={action}
             size="large"
-            type={action === 'resume' ? 'primary' : 'default'}
+            type={
+              action === 'resume'
+              || action === 'start-design'
+              || action === 'upload-proof'
+              || action === 'mark-proof-shared'
+              || action === 'log-design-decision'
+                ? 'primary'
+                : 'default'
+            }
             danger={action === 'cancel'}
             loading={loadingAction === action}
             data-testid={`action-${action}`}
@@ -157,7 +500,7 @@ export function AllowedActions({
           onCancel={closeDialog}
           destroyOnHidden
         >
-          {dialogForm}
+          {renderDialogContent()}
         </Modal>
       ) : (
         <Drawer
@@ -168,7 +511,7 @@ export function AllowedActions({
           onClose={closeDialog}
           destroyOnHidden
         >
-          {dialogForm}
+          {renderDialogContent()}
         </Drawer>
       )}
     </div>
