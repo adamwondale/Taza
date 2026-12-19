@@ -51,6 +51,7 @@ public sealed class MasterDataSeedService(
         {
             "client-basic" => await SeedClientBasicAsync(cancellationToken),
             "items-basic" => await SeedItemsBasicAsync(cancellationToken),
+            "stock-paper-1200" => await SeedStockPaper1200Async(cancellationToken),
             "order-pending-printing" => await SeedOrderPendingPrintingAsync(cancellationToken),
             "order-awaiting-design-approval" => await SeedOrderAwaitingDesignApprovalAsync(cancellationToken),
             _ => null,
@@ -315,6 +316,53 @@ public sealed class MasterDataSeedService(
             paperId = paper.Id,
             fabricId = fabric.Id,
             items = new[] { paper.Id, fabric.Id },
+        };
+    }
+
+    private async Task<object> SeedStockPaper1200Async(CancellationToken cancellationToken)
+    {
+        await SeedItemsBasicAsync(cancellationToken);
+
+        var paper = await db.Items
+            .SingleAsync(x => x.Code == "PAPER-A4-80", cancellationToken);
+        var store2F = await db.Locations
+            .SingleAsync(x => x.Code == Location.Store2F, cancellationToken);
+
+        var hasMovements = await db.StockMovements
+            .AnyAsync(x => x.ItemId == paper.Id && x.LocationId == store2F.Id, cancellationToken);
+
+        if (!hasMovements)
+        {
+            var itemLocation = await db.ItemLocations
+                .SingleAsync(x => x.ItemId == paper.Id && x.LocationId == store2F.Id, cancellationToken);
+            var now = timeProvider.GetUtcNow();
+            var smId = await ResolveUserIdAsync("sm", cancellationToken);
+            var posted = StockLedger.Post(
+                itemLocation,
+                new StockPostRequest(
+                    ItemCode: paper.Code,
+                    LocationCode: store2F.Code,
+                    Type: StockMovementType.StockIn,
+                    Quantity: 1200m,
+                    At: now,
+                    UnitCost: 2.50m,
+                    Reference: "SEED-001",
+                    ApprovedBy: smId,
+                    MovementDate: DateOnly.FromDateTime(now.UtcDateTime)));
+
+            if (!posted.IsSuccess)
+            {
+                throw new InvalidOperationException($"Failed to seed stock-paper-1200: {posted.Error?.Code}");
+            }
+
+            db.StockMovements.Add(posted.Value.Movement);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        return new
+        {
+            paperId = paper.Id,
+            locationCode = store2F.Code,
         };
     }
 

@@ -20,6 +20,7 @@ import { OrderEditPage } from './pages/orders/edit';
 import { OrderShowPage } from './pages/orders/show';
 import { ProfilePage } from './pages/profile';
 import { ShellTestPage } from './pages/shell-test';
+import { StockPage } from './pages/stock';
 import { SuppliersPage } from './pages/suppliers';
 import { UsersPage } from './pages/users';
 import { accessControlProvider, canAccess } from './providers/accessControl';
@@ -35,6 +36,7 @@ const resources = [
   { name: 'orders', list: '/orders', create: '/orders/create', show: '/orders/:id', edit: '/orders/:id/edit' },
   { name: 'design-queue', list: '/design-queue' },
   { name: 'items', list: '/items', show: '/items/:id' },
+  { name: 'stock', list: '/stock' },
   { name: 'suppliers', list: '/suppliers' },
   { name: 'floor', list: '/floor' },
   { name: 'users', list: '/users' },
@@ -105,6 +107,9 @@ export function App() {
                   <Route element={<RequireResource resource="items" />}>
                     <Route path="/items" element={<ItemsPage />} />
                     <Route path="/items/:id" element={<ItemShowPage />} />
+                  </Route>
+                  <Route element={<RequireResource resource="stock" />}>
+                    <Route path="/stock" element={<StockPage />} />
                   </Route>
                   <Route element={<RequireResource resource="suppliers" />}>
                     <Route path="/suppliers" element={<SuppliersPage />} />

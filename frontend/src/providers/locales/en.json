@@ -24,6 +24,7 @@
     "orders": "Orders",
     "designQueue": "Design queue",
     "items": "Items",
+    "stock": "Stock",
     "suppliers": "Suppliers",
     "floor": "Floor queue",
     "users": "Users",
@@ -358,6 +359,112 @@
     "noSuppliers": "No suppliers found",
     "saved": "Supplier saved"
   },
+  "stock": {
+    "title": "Inventory",
+    "tabs": {
+      "balances": "Balances",
+      "damageApprovals": "Damage approvals",
+      "transfers": "Transfers",
+      "stockCount": "Stock count",
+      "movements": "Movements"
+    },
+    "actions": {
+      "stockIn": "Stock in",
+      "requestDamage": "Request damage",
+      "transfer": "Transfer",
+      "receive": "Receive",
+      "approve": "Approve",
+      "reject": "Reject",
+      "submitCount": "Submit count",
+      "save": "Save"
+    },
+    "filters": {
+      "location": "Location",
+      "allLocations": "All locations",
+      "item": "Item",
+      "allItems": "All items",
+      "searchItem": "Search item code or name",
+      "state": "State",
+      "allStates": "All states",
+      "fromDate": "From date",
+      "toDate": "To date"
+    },
+    "fields": {
+      "item": "Item",
+      "location": "Store",
+      "fromLocation": "From store",
+      "toLocation": "To store",
+      "onHand": "On hand",
+      "reserved": "Reserved",
+      "available": "Available",
+      "reorderLevel": "Reorder level",
+      "state": "State",
+      "quantity": "Quantity",
+      "unitCost": "Unit cost",
+      "supplier": "Supplier (optional)",
+      "reference": "Reference (optional)",
+      "date": "Date",
+      "reason": "Reason",
+      "photo": "Damage photo",
+      "status": "Status",
+      "type": "Movement",
+      "requestedBy": "Requested by",
+      "systemQty": "System qty",
+      "countedQty": "Counted qty",
+      "variance": "Variance",
+      "varianceReport": "Variance report"
+    },
+    "states": {
+      "Ok": "Ok",
+      "Low": "Low",
+      "Out": "Out"
+    },
+    "movementTypes": {
+      "StockIn": "Stock in",
+      "Reserve": "Reserve",
+      "Release": "Release",
+      "Issue": "Issue",
+      "Damage": "Damage",
+      "Adjustment": "Adjustment",
+      "TransferOut": "Transfer out",
+      "TransferIn": "Transfer in"
+    },
+    "damageStatuses": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected"
+    },
+    "transferStatuses": {
+      "InTransit": "In transit",
+      "Received": "Received"
+    },
+    "messages": {
+      "stockInSaved": "Stock in recorded",
+      "damageRequested": "Damage request submitted",
+      "damageApproved": "Damage request approved",
+      "damageRejected": "Damage request rejected",
+      "transferCreated": "Transfer created",
+      "transferReceived": "Transfer received",
+      "countSubmitted": "Stock count submitted",
+      "photoUploaded": "Photo uploaded",
+      "photoRequired": "Take or choose a photo of the damaged item.",
+      "cameraPrompt": "Take photo",
+      "uploading": "Uploading...",
+      "noBalances": "No stock balances found",
+      "noDamageRequests": "No pending damage requests",
+      "noTransfers": "No transfers found",
+      "noMovements": "No stock movements found",
+      "sameLocationError": "Source and destination stores must be different.",
+      "invalidNumber": "Enter a valid number."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Open notifications",
+    "empty": "No notifications",
+    "markRead": "Mark read",
+    "unread": "Unread"
+  },
   "profile": {
     "title": "Profile",
     "language": "Language",
@@ -436,6 +543,10 @@
     "ORDER_NOT_ASSIGNED": "This order is not assigned to you.",
     "ORDER_PROOF_FILE_REQUIRED": "Upload at least one proof file before submitting.",
     "ORDER_NOTES_REQUIRED": "Please enter notes describing the requested changes.",
+    "STOCK_INSUFFICIENT": "Insufficient available stock for this operation.",
+    "STOCK_NEGATIVE_NOT_ALLOWED": "Stock balance cannot go below zero.",
+    "STOCK_DAMAGE_NOT_PENDING": "This damage request has already been decided.",
+    "STOCK_TRANSFER_NOT_PENDING": "This transfer has already been received.",
     "CONCURRENCY_CONFLICT": "This order was updated by someone else. Reload and try again."
   }
 }

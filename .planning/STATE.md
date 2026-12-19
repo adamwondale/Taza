@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 6
-current_phase_name: P05 - Inventory
+current_phase: 7
+current_phase_name: P06 - Materials & Allocation
 status: planning
-stopped_at: Phase 5 (P04) complete, ready to plan Phase 6 (P05)
-last_updated: "2026-12-19T13:39:00.000Z"
+stopped_at: Phase 6 (P05) complete, ready to plan Phase 7 (P06)
+last_updated: "2026-12-19T16:08:00.000Z"
 last_activity: 2026-12-19
-last_activity_desc: Phase 5 (P04) verified and complete, transitioned to Phase 6 (P05)
-state_head: ac87aed
+last_activity_desc: Phase 6 (P05) verified and complete, transitioned to Phase 7 (P06)
+state_head: 5dcba26
 progress:
   total_phases: 14
-  completed_phases: 5
-  total_plans: 12
-  completed_plans: 12
-  percent: 36
+  completed_phases: 6
+  total_plans: 15
+  completed_plans: 15
+  percent: 43
 ---
 
 # Project State
@@ -23,16 +23,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Every order moves through enforced state-machine gates with strict role-based access control, append-only stock and payment ledgers, and zero price leakage to designers or floor staff.
-**Current focus:** Phase 06 — P05 - Inventory
+**Current focus:** Phase 07 — P06 - Materials & Allocation
 
 ## Current Position
 
-Phase: 6 — P05 - Inventory
+Phase: 7 — P06 - Materials & Allocation
 Plan: Not yet planned (0 plans)
 Status: Ready to plan
-Last activity: 2026-12-19 — Phase 5 (P04) complete (`3/3` plans, `05-VERIFICATION.md` passed, `123/123` backend + `4/4` Vitest + `182/182` E2E)
+Last activity: 2026-12-19 — Phase 6 (P05) complete (`3/3` plans, `06-VERIFICATION.md` passed, `144/144` backend + `4/4` Vitest + `220/220` E2E)
 
-Progress: [████░░░░░░] 36% of project milestones (5/14 phases complete)
+Progress: [████░░░░░░] 43% of project milestones (6/14 phases complete)
 
 ## Performance Metrics
 
@@ -84,5 +84,5 @@ Decisions are logged in `.planning/PROJECT.md` Key Decisions table and `.plannin
 ## Session Continuity
 
 Last session: 2026-12-10T17:42:39.852Z
-Stopped at: Phase 5 (P04) complete, ready to plan Phase 6 (P05)
+Stopped at: Phase 6 (P05) complete, ready to plan Phase 7 (P06)
 Resume file: None

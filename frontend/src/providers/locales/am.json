@@ -24,6 +24,7 @@
     "orders": "ትዕዛዞች",
     "designQueue": "የዲዛይን ወረፋ",
     "items": "ዕቃዎች",
+    "stock": "ክምችት",
     "suppliers": "አቅራቢዎች",
     "floor": "የወለል ሥራዎች",
     "users": "ተጠቃሚዎች",
@@ -358,6 +359,112 @@
     "noSuppliers": "አቅራቢ አልተገኘም",
     "saved": "አቅራቢው ተቀምጧል"
   },
+  "stock": {
+    "title": "የክምችት አስተዳደር",
+    "tabs": {
+      "balances": "ቀሪዎች",
+      "damageApprovals": "የጉዳት ማረጋገጫዎች",
+      "transfers": "ዝውውሮች",
+      "stockCount": "ቆጠራ",
+      "movements": "እንቅስቃሴዎች"
+    },
+    "actions": {
+      "stockIn": "ገቢ አድርግ",
+      "requestDamage": "ጉዳት አሳውቅ",
+      "transfer": "አዛውር",
+      "receive": "ተቀበል",
+      "approve": "አጽድቅ",
+      "reject": "ውድቅ አድርግ",
+      "submitCount": "ቆጠራ አስገባ",
+      "save": "አስቀምጥ"
+    },
+    "filters": {
+      "location": "መጋዘን",
+      "allLocations": "ሁሉም መጋዘኖች",
+      "item": "ዕቃ",
+      "allItems": "ሁሉም ዕቃዎች",
+      "searchItem": "በኮድ ወይም በስም ፈልግ",
+      "state": "ሁኔታ",
+      "allStates": "ሁሉም ሁኔታዎች",
+      "fromDate": "ከቀን",
+      "toDate": "እስከ ቀን"
+    },
+    "fields": {
+      "item": "ዕቃ",
+      "location": "መጋዘን",
+      "fromLocation": "ከመጋዘን",
+      "toLocation": "ወደ መጋዘን",
+      "onHand": "በእጅ ያለ",
+      "reserved": "የተያዘ",
+      "available": "የሚገኝ",
+      "reorderLevel": "ዝቅተኛ መጠን",
+      "state": "ሁኔታ",
+      "quantity": "ብዛት",
+      "unitCost": "የአንዱ ዋጋ",
+      "supplier": "አቅራቢ (አማራጭ)",
+      "reference": "ማጣቀሻ (አማራጭ)",
+      "date": "ቀን",
+      "reason": "ምክንያት",
+      "photo": "የጉዳት ፎቶ",
+      "status": "ሁኔታ",
+      "type": "እንቅስቃሴ",
+      "requestedBy": "የጠየቀው",
+      "systemQty": "የሥርዓት ብዛት",
+      "countedQty": "የተቆጠረ ብዛት",
+      "variance": "ልዩነት",
+      "varianceReport": "የልዩነት ሪፖርት"
+    },
+    "states": {
+      "Ok": "በቂ",
+      "Low": "ዝቅተኛ",
+      "Out": "ያለቀ"
+    },
+    "movementTypes": {
+      "StockIn": "ገቢ",
+      "Reserve": "የተያዘ",
+      "Release": "የተለቀቀ",
+      "Issue": "ወጪ",
+      "Damage": "ጉዳት",
+      "Adjustment": "ማስተካከያ",
+      "TransferOut": "ወጪ ዝውውር",
+      "TransferIn": "ገቢ ዝውውር"
+    },
+    "damageStatuses": {
+      "Pending": "በመጠባበቅ ላይ",
+      "Approved": "ጸድቋል",
+      "Rejected": "ውድቅ ተደርጓል"
+    },
+    "transferStatuses": {
+      "InTransit": "በጉዞ ላይ",
+      "Received": "ተረክቧል"
+    },
+    "messages": {
+      "stockInSaved": "ገቢ ተመዝግቧል",
+      "damageRequested": "የጉዳት ጥያቄ ተልኳል",
+      "damageApproved": "የጉዳት ጥያቄ ጸድቋል",
+      "damageRejected": "የጉዳት ጥያቄ ውድቅ ተደርጓል",
+      "transferCreated": "ዝውውር ተፈጥሯል",
+      "transferReceived": "ዝውውር ተረክቧል",
+      "countSubmitted": "የክምችት ቆጠራ ተመዝግቧል",
+      "photoUploaded": "ፎቶ ተጭኗል",
+      "photoRequired": "የተጎዳውን ዕቃ ፎቶ ያንሱ ወይም ይምረጡ።",
+      "cameraPrompt": "ፎቶ አንሳ",
+      "uploading": "በመጫን ላይ...",
+      "noBalances": "ምንም የክምችት ቀሪ አልተገኘም",
+      "noDamageRequests": "በመጠባበቅ ላይ ያለ የጉዳት ጥያቄ የለም",
+      "noTransfers": "ምንም ዝውውር አልተገኘም",
+      "noMovements": "ምንም የክምችት እንቅስቃሴ አልተገኘም",
+      "sameLocationError": "መነሻና መድረሻ መጋዘኖች መለየት አለባቸው።",
+      "invalidNumber": "ትክክለኛ ቁጥር ያስገቡ።"
+    }
+  },
+  "notifications": {
+    "title": "ማሳወቂያዎች",
+    "open": "ማሳወቂያዎችን ክፈት",
+    "empty": "ምንም ማሳወቂያ የለም",
+    "markRead": "እንደተነበበ ምልክት አድርግ",
+    "unread": "ያልተነበበ"
+  },
   "profile": {
     "title": "መገለጫ",
     "language": "ቋንቋ",
@@ -436,6 +543,10 @@
     "ORDER_NOT_ASSIGNED": "ይህ ትዕዛዝ ለእርስዎ አልተመደበም።",
     "ORDER_PROOF_FILE_REQUIRED": "ከማስገባትዎ በፊት ቢያንስ አንድ የፕሩፍ ፋይል ይጫኑ።",
     "ORDER_NOTES_REQUIRED": "እባክዎ የተጠየቁትን ማስተካከያዎች የሚገልጽ ማስታወሻ ያስገቡ።",
+    "STOCK_INSUFFICIENT": "ለዚህ ድርጊት በቂ ክምችት የለም።",
+    "STOCK_NEGATIVE_NOT_ALLOWED": "የክምችት ቀሪ ከዜሮ በታች መውረድ አይችልም።",
+    "STOCK_DAMAGE_NOT_PENDING": "ይህ የጉዳት ጥያቄ ቀድሞ ውሳኔ ተሰጥቶበታል።",
+    "STOCK_TRANSFER_NOT_PENDING": "ይህ ዝውውር ቀድሞ ተረክቧል።",
     "CONCURRENCY_CONFLICT": "ይህ ትዕዛዝ በሌላ ተጠቃሚ ተዘምኗል። እባክዎ ገጹን አድሰው እንደገና ይሞክሩ።"
   }
 }

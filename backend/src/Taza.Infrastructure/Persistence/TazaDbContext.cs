@@ -8,6 +8,7 @@ using Taza.Domain.Clients;
 using Taza.Domain.Common;
 using Taza.Domain.Files;
 using Taza.Domain.Inventory;
+using Taza.Domain.Notifications;
 using Taza.Domain.Orders;
 using Taza.Infrastructure.Auth;
 
@@ -30,6 +31,12 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<StoredFile> StoredFiles => Set<StoredFile>();
     public DbSet<Proof> Proofs => Set<Proof>();
     public DbSet<ApprovalLog> ApprovalLogs => Set<ApprovalLog>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<DamageRequest> DamageRequests => Set<DamageRequest>();
+    public DbSet<StockTransfer> StockTransfers => Set<StockTransfer>();
+    public DbSet<StockCount> StockCounts => Set<StockCount>();
+    public DbSet<StockCountLine> StockCountLines => Set<StockCountLine>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -320,6 +327,118 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             log.Property(x => x.ClientContact).HasMaxLength(256);
             log.Property(x => x.Notes).HasMaxLength(2000);
             log.HasIndex(x => new { x.OrderId, x.At });
+        });
+
+        builder.Entity<StockMovement>(movement =>
+        {
+            movement.ToTable("stock_movements");
+            movement.HasKey(x => x.Id);
+            movement.Property(x => x.Id).ValueGeneratedNever();
+            movement.Property(x => x.Type).HasConversion<string>().HasMaxLength(32).IsRequired();
+            movement.Property(x => x.Quantity).HasPrecision(14, 3);
+            movement.Property(x => x.UnitCost).HasPrecision(14, 2);
+            movement.Property(x => x.Reference).HasMaxLength(128);
+            movement.Property(x => x.Reason).HasMaxLength(1000);
+            movement.HasIndex(x => new { x.ItemId, x.LocationId, x.At });
+            movement.HasIndex(x => x.At);
+            movement.HasOne<Item>()
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            movement.HasOne<Location>()
+                .WithMany()
+                .HasForeignKey(x => x.LocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            movement.HasOne<Supplier>()
+                .WithMany()
+                .HasForeignKey(x => x.SupplierId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<DamageRequest>(damage =>
+        {
+            damage.ToTable("damage_requests");
+            damage.HasKey(x => x.Id);
+            damage.Property(x => x.Id).ValueGeneratedNever();
+            damage.Property(x => x.Quantity).HasPrecision(14, 3);
+            damage.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+            damage.Property(x => x.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+            damage.Property(x => x.DecisionNote).HasMaxLength(1000);
+            damage.HasIndex(x => new { x.Status, x.RequestedAt });
+            damage.HasOne<Item>()
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            damage.HasOne<Location>()
+                .WithMany()
+                .HasForeignKey(x => x.LocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StockTransfer>(transfer =>
+        {
+            transfer.ToTable("stock_transfers");
+            transfer.HasKey(x => x.Id);
+            transfer.Property(x => x.Id).ValueGeneratedNever();
+            transfer.Property(x => x.Quantity).HasPrecision(14, 3);
+            transfer.Property(x => x.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+            transfer.HasIndex(x => new { x.Status, x.CreatedAt });
+            transfer.HasOne<Item>()
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            transfer.HasOne<Location>()
+                .WithMany()
+                .HasForeignKey(x => x.FromLocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            transfer.HasOne<Location>()
+                .WithMany()
+                .HasForeignKey(x => x.ToLocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StockCount>(count =>
+        {
+            count.ToTable("stock_counts");
+            count.HasKey(x => x.Id);
+            count.Property(x => x.Id).ValueGeneratedNever();
+            count.HasIndex(x => new { x.LocationId, x.At });
+            count.HasOne<Location>()
+                .WithMany()
+                .HasForeignKey(x => x.LocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            count.HasMany(x => x.Lines)
+                .WithOne()
+                .HasForeignKey(x => x.StockCountId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StockCountLine>(line =>
+        {
+            line.ToTable("stock_count_lines");
+            line.HasKey(x => x.Id);
+            line.Property(x => x.Id).ValueGeneratedNever();
+            line.Property(x => x.SystemQty).HasPrecision(14, 3);
+            line.Property(x => x.CountedQty).HasPrecision(14, 3);
+            line.Property(x => x.Variance).HasPrecision(14, 3);
+            line.Property(x => x.Reason).HasMaxLength(1000);
+            line.HasIndex(x => new { x.StockCountId, x.ItemId });
+            line.HasOne<Item>()
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Notification>(notification =>
+        {
+            notification.ToTable("notifications");
+            notification.HasKey(x => x.Id);
+            notification.Property(x => x.Id).ValueGeneratedNever();
+            notification.Property(x => x.Type).HasMaxLength(64).IsRequired();
+            notification.Property(x => x.Title).HasMaxLength(256).IsRequired();
+            notification.Property(x => x.Body).HasMaxLength(2000).IsRequired();
+            notification.Property(x => x.EntityType).HasMaxLength(64);
+            notification.HasIndex(x => new { x.UserId, x.IsRead, x.CreatedAt });
         });
     }
 

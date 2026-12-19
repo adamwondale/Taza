@@ -65,8 +65,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-05, E2E-05 pass on 4 viewports + full regression
-- [ ] No API path allows editing or deleting a StockMovement (checked: no PUT/PATCH/DELETE routes under `/api/stock/movements`)
+- [x] All UT-05, E2E-05 pass on 4 viewports + full regression
+- [x] No API path allows editing or deleting a StockMovement (checked: no PUT/PATCH/DELETE routes under `/api/stock/movements`)
 
 ## Open questions
 

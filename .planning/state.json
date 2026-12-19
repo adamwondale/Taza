@@ -31,7 +31,7 @@
     {
       "number": "6",
       "name": "P05 - Inventory",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "7",
@@ -75,9 +75,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-plan-phase 6",
-    "label": "Plan Phase 6 (P05 - Inventory)",
-    "reason": "Phase 5 (P04) is verified complete; Phase 6 (P05) is ready for planning"
+    "command": "/gsd-plan-phase 7",
+    "label": "Plan Phase 7 (P06 - Materials & Allocation)",
+    "reason": "Phase 6 (P05) is verified complete; Phase 7 (P06) is ready for planning"
   },
-  "updated_at": "2026-12-19T13:39:00.000Z"
+  "updated_at": "2026-12-19T16:08:00.000Z"
 }

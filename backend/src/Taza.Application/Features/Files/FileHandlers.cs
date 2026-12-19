@@ -22,7 +22,8 @@ internal static class FileAuthorization
         currentUser.IsAuthenticated
         && (currentUser.HasPermission(Permissions.OrdersCreate)
             || currentUser.HasPermission(Permissions.OrdersUploadProof)
-            || currentUser.HasPermission(Permissions.OrdersLogDecision));
+            || currentUser.HasPermission(Permissions.OrdersLogDecision)
+            || currentUser.HasPermission(Permissions.StockRequestDamage));
 
     public static bool CanAccess(StoredFile file, ICurrentUser currentUser)
     {
@@ -33,7 +34,10 @@ internal static class FileAuthorization
 
         if (file.OrderId is null)
         {
-            return file.UploadedBy == userId || currentUser.Role == Role.SecondManager;
+            return file.UploadedBy == userId
+                || currentUser.Role == Role.SecondManager
+                || currentUser.HasPermission(Permissions.StockApproveDamage)
+                || currentUser.HasPermission(Permissions.StockView);
         }
 
         return currentUser.HasPermission(Permissions.OrdersView);

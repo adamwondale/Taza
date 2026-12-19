@@ -8,6 +8,7 @@ const resources = {
   orders: 'orders.view',
   'design-queue': 'orders.upload-proof',
   items: 'items.view',
+  stock: 'stock.view',
   suppliers: 'suppliers.manage',
   floor: 'tickets.view-own',
   users: 'users.manage',

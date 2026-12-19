@@ -33,4 +33,10 @@ public sealed class ItemLocation
     };
 
     internal void SetReorderLevel(decimal reorderLevel) => ReorderLevel = reorderLevel;
+
+    internal void ApplyBalances(decimal onHand, decimal reserved)
+    {
+        OnHand = onHand;
+        Reserved = reserved;
+    }
 }

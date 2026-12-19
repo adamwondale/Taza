@@ -52,7 +52,8 @@ public sealed class IdentitySeedService(
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Database.ExecuteSqlRawAsync("""
-            TRUNCATE TABLE approval_logs, proofs, stored_files, order_status_histories, order_lines, orders,
+            TRUNCATE TABLE notifications, stock_count_lines, stock_counts, stock_transfers, damage_requests, stock_movements,
+                approval_logs, proofs, stored_files, order_status_histories, order_lines, orders,
                 clients, item_locations, items, locations, suppliers,
                 refresh_tokens, asp_net_users, asp_net_roles, asp_net_user_claims,
                 asp_net_user_logins, asp_net_user_tokens, asp_net_user_roles, asp_net_role_claims

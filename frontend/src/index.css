@@ -519,3 +519,66 @@ body {
   max-height: 75vh;
   object-fit: contain;
 }
+
+.stock-filters {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.stock-date-range {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.stock-actions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stock-submit-btn.ant-btn {
+  min-height: 44px;
+}
+
+.notifications-drawer-content {
+  min-width: 0;
+}
+
+.notification-item-body {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.notification-item-unread {
+  background: rgba(87, 112, 122, 0.06);
+  padding-inline: 8px;
+  border-radius: 6px;
+}
+
+@media (max-width: 767px) {
+  .stock-tabs .ant-tabs-nav-wrap {
+    overflow: visible;
+  }
+  .stock-tabs .ant-tabs-nav-list {
+    flex-wrap: wrap;
+    transform: none !important;
+    column-gap: 16px;
+  }
+  .stock-tabs .ant-tabs-tab + .ant-tabs-tab {
+    margin-left: 0;
+  }
+  .stock-tabs .ant-tabs-nav-operations {
+    display: none !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .stock-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

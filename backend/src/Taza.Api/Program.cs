@@ -168,6 +168,8 @@ app.MapItemsEndpoints();
 app.MapSuppliersEndpoints();
 app.MapOrdersEndpoints();
 app.MapFilesEndpoints();
+app.MapStockEndpoints();
+app.MapNotificationsEndpoints();
 app.MapDesignQueueEndpoints();
 app.MapProfileEndpoints();
 app.MapTestSupportEndpoints(app.Environment);

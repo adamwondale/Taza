@@ -2,13 +2,16 @@ using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
+using Taza.Application.Features.Notifications;
 using Taza.Application.Features.Orders;
+using Taza.Application.Features.Stock;
 using Taza.Application.Features.Suppliers;
 using Taza.Application.Files;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
 using Taza.Domain.Files;
 using Taza.Domain.Inventory;
+using Taza.Domain.Notifications;
 using Taza.Domain.Orders;
 using Taza.Domain.Users;
 
@@ -740,4 +743,312 @@ internal sealed class OrderBuilder
 
         return result.Value;
     }
+}
+
+internal sealed class FakeStockRepository : IStockRepository
+{
+    public List<Item> Items { get; } = [];
+
+    public List<Location> Locations { get; } =
+    [
+        Location.Create(Location.Store2F, "2nd Floor Store", "የ2ኛ ፎቅ መጋዘን", FloorRules.PrintingFloor),
+        Location.Create(Location.Store6F, "6th Floor Store", "የ6ኛ ፎቅ መጋዘን", FloorRules.GarmentFloor),
+    ];
+
+    public List<StockMovement> Movements { get; } = [];
+
+    public List<DamageRequest> DamageRequests { get; } = [];
+
+    public List<StockTransfer> Transfers { get; } = [];
+
+    public List<StockCount> Counts { get; } = [];
+
+    public Dictionary<Guid, string> UserNames { get; } = [];
+
+    public Task<Item?> FindItemByIdAsync(Guid itemId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.FirstOrDefault(i => i.Id == itemId));
+
+    public Task<IReadOnlyDictionary<Guid, Item>> GetItemsByIdsAsync(
+        IReadOnlyCollection<Guid> itemIds,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyDictionary<Guid, Item> dict = Items
+            .Where(i => itemIds.Contains(i.Id))
+            .ToDictionary(i => i.Id);
+        return Task.FromResult(dict);
+    }
+
+    public Task<Location?> FindLocationByCodeAsync(string locationCode, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Locations.FirstOrDefault(l =>
+            string.Equals(l.Code, locationCode, StringComparison.OrdinalIgnoreCase)));
+
+    public Task<Location?> FindLocationByIdAsync(Guid locationId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Locations.FirstOrDefault(l => l.Id == locationId));
+
+    public Task<IReadOnlyDictionary<Guid, Location>> GetLocationsByIdsAsync(
+        IReadOnlyCollection<Guid> locationIds,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyDictionary<Guid, Location> dict = Locations
+            .Where(l => locationIds.Contains(l.Id))
+            .ToDictionary(l => l.Id);
+        return Task.FromResult(dict);
+    }
+
+    public Task<ItemLocation> LockOrCreateItemLocationAsync(
+        Guid itemId,
+        Guid locationId,
+        CancellationToken cancellationToken = default)
+    {
+        var item = Items.First(i => i.Id == itemId);
+        var existing = item.Locations.FirstOrDefault(l => l.LocationId == locationId);
+        if (existing is not null)
+        {
+            return Task.FromResult(existing);
+        }
+
+        item.SetReorderLevel(locationId, 0m);
+        return Task.FromResult(item.Locations.First(l => l.LocationId == locationId));
+    }
+
+    public Task AddMovementAsync(StockMovement movement, CancellationToken cancellationToken = default)
+    {
+        Movements.Add(movement);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<StockBalanceDto>> ListBalancesAsync(
+        string? locationCode,
+        string? itemQuery,
+        StockState? state,
+        CancellationToken cancellationToken = default)
+    {
+        var results = new List<StockBalanceDto>();
+        foreach (var item in Items)
+        {
+            if (!string.IsNullOrWhiteSpace(itemQuery)
+                && !item.Code.Contains(itemQuery, StringComparison.OrdinalIgnoreCase)
+                && !item.NameEn.Contains(itemQuery, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            foreach (var loc in item.Locations)
+            {
+                var location = Locations.FirstOrDefault(l => l.Id == loc.LocationId);
+                if (location is null)
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(locationCode)
+                    && !string.Equals(location.Code, locationCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var computed = StockStateCalculator.Compute(loc.Available, loc.ReorderLevel);
+                if (state is not null && computed != state.Value)
+                {
+                    continue;
+                }
+
+                results.Add(new StockBalanceDto(
+                    item.Id,
+                    item.Code,
+                    item.NameEn,
+                    item.NameAm,
+                    item.Unit,
+                    location.Id,
+                    location.Code,
+                    location.NameEn,
+                    location.NameAm,
+                    loc.OnHand,
+                    loc.Reserved,
+                    loc.Available,
+                    loc.ReorderLevel,
+                    computed.ToString()));
+            }
+        }
+
+        return Task.FromResult<IReadOnlyList<StockBalanceDto>>(results);
+    }
+
+    public Task<IReadOnlyList<StockMovementDto>> ListMovementsAsync(
+        Guid? itemId,
+        string? locationCode,
+        DateOnly? from,
+        DateOnly? to,
+        CancellationToken cancellationToken = default)
+    {
+        var results = Movements
+            .OrderByDescending(m => m.At)
+            .Select(m =>
+            {
+                var item = Items.First(i => i.Id == m.ItemId);
+                var loc = Locations.First(l => l.Id == m.LocationId);
+                return new StockMovementDto(
+                    m.Id,
+                    m.ItemId,
+                    item.Code,
+                    item.NameEn,
+                    item.NameAm,
+                    m.LocationId,
+                    loc.Code,
+                    m.Type.ToString(),
+                    m.Quantity,
+                    m.UnitCost,
+                    m.OrderId,
+                    m.Reference,
+                    m.Reason,
+                    m.SupplierId,
+                    m.ApprovedBy,
+                    m.MovementDate,
+                    m.At);
+            })
+            .ToList();
+        return Task.FromResult<IReadOnlyList<StockMovementDto>>(results);
+    }
+
+    public Task AddDamageRequestAsync(DamageRequest request, CancellationToken cancellationToken = default)
+    {
+        DamageRequests.Add(request);
+        return Task.CompletedTask;
+    }
+
+    public Task<DamageRequest?> FindDamageRequestByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(DamageRequests.FirstOrDefault(r => r.Id == id));
+
+    public Task<IReadOnlyList<DamageRequestDto>> ListDamageRequestsAsync(
+        DamageRequestStatus? status,
+        string? locationCode,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<DamageRequestDto> list = DamageRequests
+            .Where(r => status is null || r.Status == status.Value)
+            .Select(r =>
+            {
+                var item = Items.First(i => i.Id == r.ItemId);
+                var loc = Locations.First(l => l.Id == r.LocationId);
+                return new DamageRequestDto(
+                    r.Id,
+                    r.ItemId,
+                    item.Code,
+                    item.NameEn,
+                    item.NameAm,
+                    r.LocationId,
+                    loc.Code,
+                    r.Quantity,
+                    r.Reason,
+                    r.PhotoFileId,
+                    r.Status.ToString(),
+                    r.RequestedBy,
+                    UserNames.GetValueOrDefault(r.RequestedBy),
+                    r.RequestedAt,
+                    r.DecidedBy,
+                    r.DecidedBy is { } d ? UserNames.GetValueOrDefault(d) : null,
+                    r.DecidedAt,
+                    r.DecisionNote,
+                    r.MovementId);
+            })
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task AddTransferAsync(StockTransfer transfer, CancellationToken cancellationToken = default)
+    {
+        Transfers.Add(transfer);
+        return Task.CompletedTask;
+    }
+
+    public Task<StockTransfer?> FindTransferByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Transfers.FirstOrDefault(t => t.Id == id));
+
+    public Task<IReadOnlyList<StockTransferDto>> ListTransfersAsync(
+        StockTransferStatus? status,
+        string? locationCode,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<StockTransferDto> list = Transfers
+            .Where(t => status is null || t.Status == status.Value)
+            .Select(t =>
+            {
+                var item = Items.First(i => i.Id == t.ItemId);
+                var fromLoc = Locations.First(l => l.Id == t.FromLocationId);
+                var toLoc = Locations.First(l => l.Id == t.ToLocationId);
+                return new StockTransferDto(
+                    t.Id,
+                    t.ItemId,
+                    item.Code,
+                    item.NameEn,
+                    item.NameAm,
+                    t.FromLocationId,
+                    fromLoc.Code,
+                    t.ToLocationId,
+                    toLoc.Code,
+                    t.Quantity,
+                    t.Status.ToString(),
+                    t.OutMovementId,
+                    t.InMovementId,
+                    t.CreatedBy,
+                    t.CreatedAt,
+                    t.ReceivedBy,
+                    t.ReceivedAt);
+            })
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task AddCountAsync(StockCount count, CancellationToken cancellationToken = default)
+    {
+        Counts.Add(count);
+        return Task.CompletedTask;
+    }
+
+    public Task<StockCount?> FindCountByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Counts.FirstOrDefault(c => c.Id == id));
+
+    public Task<IReadOnlyDictionary<Guid, string>> GetUserNamesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyDictionary<Guid, string> dict = userIds
+            .Distinct()
+            .Where(id => UserNames.ContainsKey(id))
+            .ToDictionary(id => id, id => UserNames[id]);
+        return Task.FromResult(dict);
+    }
+}
+
+internal sealed class FakeNotificationRepository : INotificationRepository
+{
+    public List<Notification> Notifications { get; } = [];
+
+    public List<Guid> RecipientIds { get; } = [];
+
+    public Task AddRangeAsync(IEnumerable<Notification> notifications, CancellationToken cancellationToken = default)
+    {
+        Notifications.AddRange(notifications);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<Notification>> ListForUserAsync(
+        Guid userId,
+        bool unreadOnly,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Notification> list = Notifications
+            .Where(n => n.UserId == userId && (!unreadOnly || !n.IsRead))
+            .OrderByDescending(n => n.CreatedAt)
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task<Notification?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Notifications.FirstOrDefault(n => n.Id == id));
+
+    public Task<IReadOnlyList<Guid>> GetAlertRecipientIdsAsync(
+        int locationFloor,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(RecipientIds);
 }
