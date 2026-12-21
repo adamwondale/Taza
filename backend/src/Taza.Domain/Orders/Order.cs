@@ -366,6 +366,22 @@ public sealed class Order
     public static bool IsOverdue(DateOnly deadline, OrderStatus status, DateOnly today) =>
         deadline < today && status is not (OrderStatus.DeliveredAndClosed or OrderStatus.Cancelled);
 
+    public bool CanEditMaterials() =>
+        Status is not (
+            OrderStatus.MassProductionActive
+            or OrderStatus.ProductionCompleted
+            or OrderStatus.ReadyForDelivery
+            or OrderStatus.DeliveredAndClosed
+            or OrderStatus.Cancelled);
+
+    public void SetMaterialStatus(MaterialStatus status)
+    {
+        if (MaterialStatus != status)
+        {
+            MaterialStatus = status;
+        }
+    }
+
     private static Result<(List<OrderLine> Lines, OrderCategory Category, decimal Subtotal, int DepositPercent)> ValidateHeaderAndLines(
         Guid orderId,
         Guid clientId,

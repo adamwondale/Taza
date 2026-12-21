@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 using Taza.Application.Common.Auth;
+using Taza.Application.Features.Materials;
 using Taza.Application.Features.Stock;
 using Taza.Application.Tests.TestSupport;
 using Taza.Domain.Inventory;
@@ -30,10 +31,12 @@ public sealed class StockPermissionTests
             Permissions = PermissionMatrix.For(Role.PrintLead),
         };
 
+        var allocator = new MaterialAllocator(new FakeMaterialRepository(new FakeOrderRepository()), stockRepo, notificationRepo);
         var handler = new StockInHandler(
             printLead,
             stockRepo,
             notificationRepo,
+            allocator,
             new FakeUnitOfWork(),
             new FakeTimeProvider(Now));
 
@@ -67,10 +70,12 @@ public sealed class StockPermissionTests
             Permissions = PermissionMatrix.For(Role.GarmentLead),
         };
 
+        var allocator = new MaterialAllocator(new FakeMaterialRepository(new FakeOrderRepository()), stockRepo, notificationRepo);
         var handler = new StockInHandler(
             garmentLead,
             stockRepo,
             notificationRepo,
+            allocator,
             new FakeUnitOfWork(),
             new FakeTimeProvider(Now));
 

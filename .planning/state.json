@@ -36,7 +36,7 @@
     {
       "number": "7",
       "name": "P06 - Materials & Allocation",
-      "status": "pending"
+      "status": "complete"
     },
     {
       "number": "8",
@@ -75,9 +75,9 @@
     }
   ],
   "next": {
-    "command": "/gsd-plan-phase 7",
-    "label": "Plan Phase 7 (P06 - Materials & Allocation)",
-    "reason": "Phase 6 (P05) is verified complete; Phase 7 (P06) is ready for planning"
+    "command": "/gsd-plan-phase 8",
+    "label": "Plan Phase 8 (P07 - Samples & Gate 2)",
+    "reason": "Phase 7 (P06 - Materials & Allocation) is complete and verified"
   },
-  "updated_at": "2026-12-19T16:08:00.000Z"
+  "updated_at": "2026-12-21T14:20:00.000Z"
 }

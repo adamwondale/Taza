@@ -37,6 +37,8 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<StockCount> StockCounts => Set<StockCount>();
     public DbSet<StockCountLine> StockCountLines => Set<StockCountLine>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<MaterialRequirement> MaterialRequirements => Set<MaterialRequirement>();
+    public DbSet<ClientMaterialReceipt> ClientMaterialReceipts => Set<ClientMaterialReceipt>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -439,6 +441,51 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             notification.Property(x => x.Body).HasMaxLength(2000).IsRequired();
             notification.Property(x => x.EntityType).HasMaxLength(64);
             notification.HasIndex(x => new { x.UserId, x.IsRead, x.CreatedAt });
+        });
+
+        builder.Entity<MaterialRequirement>(req =>
+        {
+            req.ToTable("material_requirements");
+            req.HasKey(x => x.Id);
+            req.Property(x => x.Id).ValueGeneratedNever();
+            req.Property(x => x.Description).HasMaxLength(MaterialRequirement.DescriptionMaxLength).IsRequired();
+            req.Property(x => x.Unit).HasMaxLength(MaterialRequirement.UnitMaxLength).IsRequired();
+            req.Property(x => x.Quantity).HasPrecision(14, 3);
+            req.Property(x => x.ReservedQty).HasPrecision(14, 3);
+            req.Property(x => x.IssuedQty).HasPrecision(14, 3);
+            req.Property(x => x.ReturnedQty).HasPrecision(14, 3);
+            req.Property(x => x.Source).HasConversion<string>().HasMaxLength(32);
+            req.Property(x => x.Stage).HasConversion<string>().HasMaxLength(32);
+            req.Ignore(x => x.ReceivedQty);
+            req.Ignore(x => x.IsFullyReceived);
+            req.HasIndex(x => x.OrderId);
+            req.HasIndex(x => new { x.ItemId, x.LocationId, x.Source });
+            req.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            req.HasOne<Item>()
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            req.HasOne<Location>()
+                .WithMany()
+                .HasForeignKey(x => x.LocationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            req.HasMany(x => x.Receipts)
+                .WithOne()
+                .HasForeignKey(x => x.MaterialRequirementId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ClientMaterialReceipt>(receipt =>
+        {
+            receipt.ToTable("client_material_receipts");
+            receipt.HasKey(x => x.Id);
+            receipt.Property(x => x.Id).ValueGeneratedNever();
+            receipt.Property(x => x.QtyReceived).HasPrecision(14, 3);
+            receipt.Property(x => x.ConditionNote).HasMaxLength(ClientMaterialReceipt.ConditionNoteMaxLength);
+            receipt.HasIndex(x => x.MaterialRequirementId);
         });
     }
 

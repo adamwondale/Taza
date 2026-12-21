@@ -1,5 +1,6 @@
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
+using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
 using Taza.Domain.Common;
 using Taza.Domain.Inventory;
@@ -107,6 +108,7 @@ public sealed class StockInHandler(
     ICurrentUser currentUser,
     IStockRepository stock,
     INotificationRepository notifications,
+    MaterialAllocator materialAllocator,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -172,6 +174,7 @@ public sealed class StockInHandler(
 
             await stock.AddMovementAsync(posted.Value.Movement, ct);
             await StockAlertNotifier.PersistAlertAsync(posted.Value.Alert, location.Floor, now, notifications, ct);
+            await materialAllocator.AutoCompleteShortageOrdersAsync(item, location, itemLocation, currentUser.UserId ?? Guid.Empty, now, ct);
             await unitOfWork.SaveChangesAsync(ct);
 
             var state = StockStateCalculator.Compute(itemLocation.Available, itemLocation.ReorderLevel);

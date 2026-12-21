@@ -464,6 +464,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{id}/materials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetOrderMaterials"];
+        put: operations["ReplaceOrderMaterials"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/orders/{id}/materials/{lineId}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecordClientMaterialReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/files": {
         parameters: {
             query?: never;
@@ -799,6 +831,20 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        ClientMaterialReceiptDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            materialRequirementId: string;
+            /** Format: double */
+            qtyReceived: number | string;
+            /** Format: uuid */
+            receivedBy: string;
+            receivedByName: null | string;
+            /** Format: date-time */
+            receivedAt: string;
+            conditionNote: null | string;
+        };
         ClientOrderSummaryDto: {
             /** Format: uuid */
             id: string;
@@ -1045,6 +1091,56 @@ export interface components {
             /** Format: int32 */
             rowVersion?: null | number | string;
         };
+        MaterialLineRequest: {
+            /** Format: uuid */
+            id: null | string;
+            /** Format: uuid */
+            orderLineId: null | string;
+            /** Format: uuid */
+            itemId: null | string;
+            description: null | string;
+            /** Format: double */
+            quantity: number | string;
+            unit: null | string;
+            source: components["schemas"]["MaterialSource"];
+            stage: components["schemas"]["MaterialStage"];
+        };
+        MaterialRequirementDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            orderId: string;
+            /** Format: uuid */
+            orderLineId: null | string;
+            /** Format: uuid */
+            itemId: null | string;
+            itemCode: null | string;
+            itemNameEn: null | string;
+            itemNameAm: null | string;
+            /** Format: uuid */
+            locationId: null | string;
+            locationCode: null | string;
+            description: string;
+            /** Format: double */
+            quantity: number | string;
+            unit: string;
+            source: string;
+            stage: string;
+            /** Format: double */
+            reservedQty: number | string;
+            /** Format: double */
+            issuedQty: number | string;
+            /** Format: double */
+            returnedQty: number | string;
+            /** Format: double */
+            receivedQty: number | string;
+            isFullyReceived: boolean;
+            receipts: components["schemas"]["ClientMaterialReceiptDto"][];
+        };
+        /** @enum {unknown} */
+        MaterialSource: "taza" | "client";
+        /** @enum {unknown} */
+        MaterialStage: "sample" | "production";
         /** @enum {unknown} */
         MaterialStatus: "notDefined" | "external" | "awaitingClientMaterial" | "shortage" | "ready";
         MeDto: {
@@ -1193,6 +1289,14 @@ export interface components {
         };
         /** @enum {unknown} */
         OrderLineKind: "print" | "garment" | "service";
+        OrderMaterialsDto: {
+            /** Format: uuid */
+            orderId: string;
+            orderNo: string;
+            materialStatus: string;
+            isLocked: boolean;
+            lines: components["schemas"]["MaterialRequirementDto"][];
+        };
         /** @enum {unknown} */
         OrderPriority: "low" | "normal" | "high" | "urgent";
         OrderSpecificationsDto: {
@@ -1263,6 +1367,14 @@ export interface components {
             isApproved: boolean;
             /** Format: date-time */
             createdAt: string;
+        };
+        RecordClientReceiptRequest: {
+            /** Format: double */
+            qtyReceived: number | string;
+            conditionNote: null | string;
+        };
+        ReplaceOrderMaterialsRequest: {
+            lines: null | components["schemas"]["MaterialLineRequest"][];
         };
         ResetPasswordRequest: {
             newPassword: string;
@@ -2944,6 +3056,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetOrderMaterials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderMaterialsDto"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReplaceOrderMaterials: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceOrderMaterialsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderMaterialsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RecordClientMaterialReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordClientReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderMaterialsDto"];
                 };
             };
             /** @description Bad Request */

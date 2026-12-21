@@ -16,4 +16,7 @@ public interface INotificationRepository
     Task<IReadOnlyList<Guid>> GetAlertRecipientIdsAsync(
         int locationFloor,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Guid>> GetManagerRecipientIdsAsync(
+        CancellationToken cancellationToken = default);
 }

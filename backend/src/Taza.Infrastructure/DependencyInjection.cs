@@ -8,6 +8,7 @@ using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
+using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Stock;
@@ -69,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<ISupplierRepository, SupplierRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IMaterialRepository, MaterialRepository>();
         services.AddScoped<IOrderYearSequence, PostgresOrderYearSequence>();
         services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));

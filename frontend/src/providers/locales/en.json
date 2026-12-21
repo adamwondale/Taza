@@ -234,6 +234,61 @@
       "downloadEvidence": "Download evidence"
     },
     "quotation": "Quotation",
+    "tabs": {
+      "overview": "Overview",
+      "materials": "Materials"
+    },
+    "materials": {
+      "title": "Material requirements",
+      "statusLabel": "Material status",
+      "lockedNotice": "Materials are locked because mass production has been authorized.",
+      "empty": "No material requirements defined yet.",
+      "addLine": "Add material line",
+      "save": "Save materials",
+      "saved": "Materials saved",
+      "removeLine": "Remove",
+      "recordReceipt": "Record receipt",
+      "progressReserved": "Reserved",
+      "progressReceived": "Received",
+      "fields": {
+        "source": "Source",
+        "stage": "Stage",
+        "item": "Catalog item",
+        "itemPlaceholder": "Search item code or name",
+        "description": "Description",
+        "descriptionPlaceholder": "e.g. Client fabric",
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "unitPlaceholder": "e.g. m, sheet, kg",
+        "progress": "Allocated / Needed",
+        "actions": "Actions"
+      },
+      "sources": {
+        "taza": "Taza",
+        "client": "Client"
+      },
+      "stages": {
+        "sample": "Sample",
+        "production": "Production"
+      },
+      "receipt": {
+        "title": "Record client material receipt",
+        "qtyReceived": "Quantity received",
+        "conditionNote": "Condition note (optional)",
+        "conditionNotePlaceholder": "Good condition, minor crease, etc.",
+        "submit": "Save receipt",
+        "saved": "Client material receipt recorded",
+        "history": "Receipts",
+        "remaining": "Remaining: {{remaining}} {{unit}}"
+      },
+      "validation": {
+        "itemRequired": "Select a catalog item for Taza material lines.",
+        "descriptionRequired": "Enter a description for client material lines.",
+        "unitRequired": "Enter a unit.",
+        "quantityPositive": "Quantity must be greater than zero.",
+        "qtyReceivedPositive": "Received quantity must be greater than zero."
+      }
+    },
     "attachmentsTitle": "Attachments",
     "attachmentsUpload": "Add reference files",
     "attachmentsEmpty": "No attachments",

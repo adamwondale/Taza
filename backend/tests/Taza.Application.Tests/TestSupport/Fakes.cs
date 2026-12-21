@@ -2,6 +2,7 @@ using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
+using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Stock;
@@ -795,11 +796,17 @@ internal sealed class FakeStockRepository : IStockRepository
         return Task.FromResult(dict);
     }
 
+    public int LockCalls { get; private set; }
+
+    public ItemLocation GetBalance(Guid itemId, Guid locationId) =>
+        Items.First(i => i.Id == itemId).Locations.First(l => l.LocationId == locationId);
+
     public Task<ItemLocation> LockOrCreateItemLocationAsync(
         Guid itemId,
         Guid locationId,
         CancellationToken cancellationToken = default)
     {
+        LockCalls++;
         var item = Items.First(i => i.Id == itemId);
         var existing = item.Locations.FirstOrDefault(l => l.LocationId == locationId);
         if (existing is not null)
@@ -1026,6 +1033,8 @@ internal sealed class FakeNotificationRepository : INotificationRepository
 
     public List<Guid> RecipientIds { get; } = [];
 
+    public List<Guid> ManagerRecipientIds { get; } = [];
+
     public Task AddRangeAsync(IEnumerable<Notification> notifications, CancellationToken cancellationToken = default)
     {
         Notifications.AddRange(notifications);
@@ -1051,4 +1060,69 @@ internal sealed class FakeNotificationRepository : INotificationRepository
         int locationFloor,
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(RecipientIds);
+
+    public Task<IReadOnlyList<Guid>> GetManagerRecipientIdsAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(ManagerRecipientIds);
+}
+
+internal sealed class FakeMaterialRepository(FakeOrderRepository orderRepo) : IMaterialRepository
+{
+    public List<MaterialRequirement> Requirements { get; } = [];
+
+    public List<ClientMaterialReceipt> Receipts { get; } = [];
+
+    public Task<IReadOnlyList<MaterialRequirement>> GetByOrderIdAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<MaterialRequirement> list = Requirements
+            .Where(r => r.OrderId == orderId)
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task AddRangeAsync(
+        IEnumerable<MaterialRequirement> requirements,
+        CancellationToken cancellationToken = default)
+    {
+        Requirements.AddRange(requirements);
+        return Task.CompletedTask;
+    }
+
+    public void RemoveRange(IEnumerable<MaterialRequirement> requirements)
+    {
+        var ids = requirements.Select(r => r.Id).ToHashSet();
+        Requirements.RemoveAll(r => ids.Contains(r.Id));
+    }
+
+    public Task AddReceiptAsync(
+        ClientMaterialReceipt receipt,
+        CancellationToken cancellationToken = default)
+    {
+        Receipts.Add(receipt);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<ShortageOrderEntry>> GetShortageOrdersNeedingItemAsync(
+        Guid itemId,
+        Guid locationId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<ShortageOrderEntry> list = orderRepo.Orders
+            .Where(o => o.MaterialStatus == MaterialStatus.Shortage
+                && Requirements.Any(r => r.OrderId == o.Id
+                    && r.Source == MaterialSource.Taza
+                    && r.ItemId == itemId
+                    && r.LocationId == locationId
+                    && r.ReservedQty < r.Quantity))
+            .OrderBy(o => o.Deadline)
+            .ThenBy(o => o.CreatedAt)
+            .ThenBy(o => o.Id)
+            .Select(o => new ShortageOrderEntry(
+                o,
+                Requirements.Where(r => r.OrderId == o.Id).ToList()))
+            .ToList();
+        return Task.FromResult(list);
+    }
 }

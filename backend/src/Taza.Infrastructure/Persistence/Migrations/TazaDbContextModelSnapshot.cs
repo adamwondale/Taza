@@ -919,6 +919,124 @@ namespace Taza.Infrastructure.Persistence.Migrations
                     b.ToTable("approval_logs", (string)null);
                 });
 
+            modelBuilder.Entity("Taza.Domain.Orders.ClientMaterialReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConditionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("condition_note");
+
+                    b.Property<Guid>("MaterialRequirementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("material_requirement_id");
+
+                    b.Property<decimal>("QtyReceived")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("qty_received");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<Guid>("ReceivedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("received_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_client_material_receipts");
+
+                    b.HasIndex("MaterialRequirementId")
+                        .HasDatabaseName("ix_client_material_receipts_material_requirement_id");
+
+                    b.ToTable("client_material_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.MaterialRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("IssuedQty")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("issued_qty");
+
+                    b.Property<Guid?>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid?>("OrderLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_line_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("ReservedQty")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("reserved_qty");
+
+                    b.Property<decimal>("ReturnedQty")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("returned_qty");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Stage")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("stage");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("unit");
+
+                    b.HasKey("Id")
+                        .HasName("pk_material_requirements");
+
+                    b.HasIndex("LocationId")
+                        .HasDatabaseName("ix_material_requirements_location_id");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_material_requirements_order_id");
+
+                    b.HasIndex("ItemId", "LocationId", "Source")
+                        .HasDatabaseName("ix_material_requirements_item_id_location_id_source");
+
+                    b.ToTable("material_requirements", (string)null);
+                });
+
             modelBuilder.Entity("Taza.Domain.Orders.Order", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1574,6 +1692,38 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_approval_logs_orders_order_id");
                 });
 
+            modelBuilder.Entity("Taza.Domain.Orders.ClientMaterialReceipt", b =>
+                {
+                    b.HasOne("Taza.Domain.Orders.MaterialRequirement", null)
+                        .WithMany("Receipts")
+                        .HasForeignKey("MaterialRequirementId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_client_material_receipts_material_requirements_material_req");
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.MaterialRequirement", b =>
+                {
+                    b.HasOne("Taza.Domain.Inventory.Item", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_material_requirements_items_item_id");
+
+                    b.HasOne("Taza.Domain.Inventory.Location", null)
+                        .WithMany()
+                        .HasForeignKey("LocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_material_requirements_locations_location_id");
+
+                    b.HasOne("Taza.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_material_requirements_orders_order_id");
+                });
+
             modelBuilder.Entity("Taza.Domain.Orders.Order", b =>
                 {
                     b.HasOne("Taza.Domain.Clients.Client", null)
@@ -1632,6 +1782,11 @@ namespace Taza.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Taza.Domain.Inventory.StockCount", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.MaterialRequirement", b =>
+                {
+                    b.Navigation("Receipts");
                 });
 
             modelBuilder.Entity("Taza.Domain.Orders.Order", b =>

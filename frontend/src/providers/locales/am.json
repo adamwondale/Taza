@@ -234,6 +234,61 @@
       "downloadEvidence": "ማስረጃ አውርድ"
     },
     "quotation": "የዋጋ ግምት",
+    "tabs": {
+      "overview": "አጠቃላይ እይታ",
+      "materials": "ቁሳቁሶች"
+    },
+    "materials": {
+      "title": "የቁሳቁስ ፍላጎቶች",
+      "statusLabel": "የቁሳቁስ ሁኔታ",
+      "lockedNotice": "ጅምላ ምርት ስለጸደቀ ቁሳቁሶችን መቀየር አይቻልም።",
+      "empty": "ገና ምንም የቁሳቁስ ፍላጎት አልተገለጸም።",
+      "addLine": "የቁሳቁስ መስመር ጨምር",
+      "save": "ቁሳቁሶችን አስቀምጥ",
+      "saved": "ቁሳቁሶች ተቀምጠዋል",
+      "removeLine": "አስወግድ",
+      "recordReceipt": "ርክክብ መዝግብ",
+      "progressReserved": "የተያዘ",
+      "progressReceived": "የደረሰ",
+      "fields": {
+        "source": "ምንጭ",
+        "stage": "ደረጃ",
+        "item": "የካታሎግ ዕቃ",
+        "itemPlaceholder": "በኮድ ወይም በስም ፈልግ",
+        "description": "መግለጫ",
+        "descriptionPlaceholder": "ለምሳሌ የደንበኛ ጨርቅ",
+        "quantity": "ብዛት",
+        "unit": "መለኪያ",
+        "unitPlaceholder": "ለምሳሌ m, sheet, kg",
+        "progress": "የተያዘ / የሚያስፈልግ",
+        "actions": "ድርጊቶች"
+      },
+      "sources": {
+        "taza": "ታዛ",
+        "client": "ደንበኛ"
+      },
+      "stages": {
+        "sample": "ናሙና",
+        "production": "ምርት"
+      },
+      "receipt": {
+        "title": "የደንበኛ ቁሳቁስ ርክክብ መዝግብ",
+        "qtyReceived": "የተረከቡት ብዛት",
+        "conditionNote": "የሁኔታ ማስታወሻ (አማራጭ)",
+        "conditionNotePlaceholder": "ጥሩ ሁኔታ፣ ትንሽ የተጨማደደ፣ ወዘተ።",
+        "submit": "ርክክብ አስቀምጥ",
+        "saved": "የደንበኛ ቁሳቁስ ርክክብ ተመዝግቧል",
+        "history": "ርክክቦች",
+        "remaining": "ቀሪ፦ {{remaining}} {{unit}}"
+      },
+      "validation": {
+        "itemRequired": "ለታዛ ቁሳቁስ መስመር የካታሎግ ዕቃ ይምረጡ።",
+        "descriptionRequired": "ለደንበኛ ቁሳቁስ መስመር መግለጫ ያስገቡ።",
+        "unitRequired": "መለኪያ ያስገቡ።",
+        "quantityPositive": "ብዛቱ ከዜሮ መብለጥ አለበት።",
+        "qtyReceivedPositive": "የተረከቡት ብዛት ከዜሮ መብለጥ አለበት።"
+      }
+    },
     "attachmentsTitle": "አባሪዎች",
     "attachmentsUpload": "የማጣቀሻ ፋይሎችን ያክሉ",
     "attachmentsEmpty": "ምንም አባሪዎች የሉም",

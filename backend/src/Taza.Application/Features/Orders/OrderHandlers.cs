@@ -2,6 +2,7 @@ using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Common.Models;
 using Taza.Application.Features.Files;
+using Taza.Application.Features.Materials;
 using Taza.Application.Files;
 using Taza.Domain.Common;
 using Taza.Domain.Orders;
@@ -499,25 +500,59 @@ public sealed class CancelOrderHandler(
     IOrderRepository orders,
     IFileRepository files,
     IDepositPolicy depositPolicy,
+    MaterialAllocator materialAllocator,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
-    public Task<Result<OrderDetailDto>> HandleAsync(
+    public async Task<Result<OrderDetailDto>> HandleAsync(
         CancelOrderCommand command,
-        CancellationToken cancellationToken = default) =>
-        OrderHandlerSupport.ExecuteActionAsync(
-            command.Id,
-            "cancel",
-            Permissions.OrdersCancel,
-            command.Reason,
-            command.RowVersion,
-            currentUser,
-            orders,
-            files,
-            depositPolicy,
-            unitOfWork,
-            timeProvider,
-            cancellationToken);
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersCancel)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        var now = timeProvider.GetUtcNow();
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var applied = order.Apply(
+                "cancel",
+                new OrderActionContext(role, actorId, now, command.Reason));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            await materialAllocator.ReleaseAllForOrderAsync(order, actorId, now, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
 }
 
 public sealed class DuplicateOrderHandler(

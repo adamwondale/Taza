@@ -53,6 +53,7 @@ public sealed class MasterDataSeedService(
             "items-basic" => await SeedItemsBasicAsync(cancellationToken),
             "stock-paper-1200" => await SeedStockPaper1200Async(cancellationToken),
             "order-pending-printing" => await SeedOrderPendingPrintingAsync(cancellationToken),
+            "order-pending-garment" => await SeedOrderPendingGarmentAsync(cancellationToken),
             "order-awaiting-design-approval" => await SeedOrderAwaitingDesignApprovalAsync(cancellationToken),
             _ => null,
         };
@@ -113,6 +114,47 @@ public sealed class MasterDataSeedService(
         if (!created.IsSuccess)
         {
             throw new InvalidOperationException($"Failed to seed order-pending-printing: {created.Error?.Code}");
+        }
+
+        db.Orders.Add(created.Value);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = created.Value.Id,
+            orderNo = created.Value.OrderNo,
+        };
+    }
+
+    private async Task<object> SeedOrderPendingGarmentAsync(CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        var existing = await db.Orders
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == "Polo Shirts", cancellationToken);
+
+        if (existing is not null)
+        {
+            return new { clientId = client.Id, orderId = existing.Id, orderNo = existing.OrderNo };
+        }
+
+        var actorId = await ResolveUserIdAsync("fm", cancellationToken);
+        var orderNo = await orderNumbers.NextAsync(cancellationToken);
+        var deadline = timeProvider.GetAddisAbabaToday().AddDays(7);
+        var created = Order.Create(
+            orderNo: orderNo,
+            clientId: client.Id,
+            title: "Polo Shirts",
+            specifications: new OrderSpecifications("Embroidered cotton polo shirts"),
+            deadline: deadline,
+            paymentTerms: PaymentTerms.OnDelivery,
+            lines: [new OrderLineInput(OrderLineKind.Garment, "Polo Shirts", 50m, "pcs", 250m, new Dictionary<string, decimal> { ["M"] = 50m })],
+            actorId: actorId,
+            createdAt: timeProvider.GetUtcNow());
+
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to seed order-pending-garment: {created.Error?.Code}");
         }
 
         db.Orders.Add(created.Value);

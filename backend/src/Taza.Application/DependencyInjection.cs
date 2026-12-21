@@ -4,6 +4,7 @@ using Taza.Application.Features.Auth;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Items;
+using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Profile;
@@ -74,6 +75,10 @@ public static class DependencyInjection
         services.AddScoped<GetStockCountHandler>();
         services.AddScoped<ListNotificationsHandler>();
         services.AddScoped<MarkNotificationReadHandler>();
+        services.AddScoped<MaterialAllocator>();
+        services.AddScoped<GetOrderMaterialsHandler>();
+        services.AddScoped<ReplaceOrderMaterialsHandler>();
+        services.AddScoped<RecordClientMaterialReceiptHandler>();
         services.AddSingleton<IDepositPolicy, DefaultDepositPolicy>();
         return services;
     }

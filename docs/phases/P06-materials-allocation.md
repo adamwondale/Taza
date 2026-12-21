@@ -56,8 +56,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-06, E2E-06 pass on 4 viewports + full regression
-- [ ] Reservation uses row locks (E2E-06-08 green 10 runs in a row: `--repeat-each=10`)
+- [x] All UT-06, E2E-06 pass on 4 viewports + full regression
+- [x] Reservation uses row locks (E2E-06-08 green 10 runs in a row: `--repeat-each=10`)
 
 ## Open questions
 

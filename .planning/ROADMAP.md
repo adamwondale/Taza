@@ -16,7 +16,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 4: P03 - Order Intake & State Machine Core** - `TZ-YYYY-NNNNN` orders, garment size breakdowns, server-computed quotations, `OrderStateMachine` (hold/resume/cancel), list & board views (completed 2026-12-18)
 - [x] **Phase 5: P04 - Design & Gate 1** - MinIO `IFileStore` with RBAC file access, designer queue, versioned proofs with thumbnails, share log, and Gate 1 client decision (completed 2026-12-19)
 - [x] **Phase 6: P05 - Inventory** - Append-only `StockLedger` with `SELECT ... FOR UPDATE`, stock-in, photo-backed damage approval, two-step inter-store transfers, stock counts, and alerts (completed 2026-12-19)
-- [ ] **Phase 7: P06 - Materials & Allocation** - Order `MaterialRequirement` lines, deadlock-free atomic reservations, derived `MaterialStatus`, oldest-deadline-first auto-allocation, and client material receipts
+- [x] **Phase 7: P06 - Materials & Allocation** - Order `MaterialRequirement` lines, deadlock-free atomic reservations, derived `MaterialStatus`, oldest-deadline-first auto-allocation, and client material receipts (completed 2026-12-21)
 - [ ] **Phase 8: P07 - Samples & Gate 2** - Floor-routed sample tickets (`2F`/`6F`), mobile floor queue (`360x640`), sample photo evidence, sample-stage stock issue, and Gate 2 client approval/loopback/skip
 - [ ] **Phase 9: P08 - Mass Production** - Second Manager authorization gate, atomic bulk stock issue, daily good/waste output logging (per-size for garments), completion & SM override
 - [ ] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds
@@ -149,7 +149,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. `MaterialAllocator` reserves/releases available Taza stock atomically using deterministic `(ItemId, LocationId)` `SELECT ... FOR UPDATE` lock ordering so parallel reservations never oversell or deadlock (`E2E-06-08 --repeat-each=10` passes).
   3. `MaterialStatus` (`NotDefined`, `Shortage`, `AwaitingClientMaterial`, `External`, `Ready`) derives accurately, shortage raises notifications for SM/FM, `StockIn` auto-allocates waiting orders oldest-deadline-first, and `ClientMaterialReceipt` updates client-supplied progress without touching Taza stock.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [07-01 Domain: MaterialRequirement, Receipts, Status & Lock](phases/07-p06-materials-allocation/07-01-PLAN.md)
+- [x] [07-02 MaterialAllocator, Auto-Allocate, Cancel Release & API](phases/07-p06-materials-allocation/07-02-PLAN.md)
+- [x] [07-03 Order Materials Tab, 4-Viewport E2E & Concurrency Gate](phases/07-p06-materials-allocation/07-03-PLAN.md)
 
 ### Phase 8: P07 - Samples & Gate 2
 
@@ -270,7 +273,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 4. P03 - Order Intake & State Machine Core | 3/3 | Complete | 2026-12-18 |
 | 5. P04 - Design & Gate 1 | 3/3 | Complete | 2026-12-19 |
 | 6. P05 - Inventory | 3/3 | Complete | 2026-12-19 |
-| 7. P06 - Materials & Allocation | 0/0 | Not started | - |
+| 7. P06 - Materials & Allocation | 3/3 | Complete | 2026-12-21 |
 | 8. P07 - Samples & Gate 2 | 0/0 | Not started | - |
 | 9. P08 - Mass Production | 0/0 | Not started | - |
 | 10. P09 - Billing & Payments | 0/0 | Not started | - |

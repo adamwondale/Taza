@@ -10,6 +10,7 @@ import {
   Spin,
   Steps,
   Table,
+  Tabs,
   Tag,
   Timeline,
   Typography,
@@ -25,6 +26,7 @@ import { useSession } from '../../api/session';
 import { AllowedActions } from '../../components/AllowedActions';
 import { DualDate } from '../../components/DualDate';
 import { Money } from '../../components/Money';
+import { OrderMaterialsTab } from '../../components/OrderMaterialsTab';
 import { ProofGallery } from '../../components/ProofGallery';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useMediaQuery } from '../../components/useMediaQuery';
@@ -230,6 +232,14 @@ export function OrderShowPage() {
         </Space>
       </div>
 
+      <Tabs
+        defaultActiveKey="overview"
+        items={[
+          {
+            key: 'overview',
+            label: t('orders.tabs.overview'),
+            children: (
+              <div className="page-stack">
       <Card>
         <Steps
           size="small"
@@ -465,6 +475,23 @@ export function OrderShowPage() {
           />
         </div>
       </Card>
+              </div>
+            ),
+          },
+          {
+            key: 'materials',
+            label: <span data-testid="tab-materials">{t('orders.tabs.materials')}</span>,
+            children: (
+              <OrderMaterialsTab
+                orderId={order.id}
+                onOrderUpdated={() => {
+                  void query.refetch();
+                }}
+              />
+            ),
+          },
+        ]}
+      />
     </section>
   );
 }

@@ -82,3 +82,15 @@ public enum DesignRejectOutcome
     Hold,
     Cancel,
 }
+
+public enum MaterialSource
+{
+    Taza,
+    Client,
+}
+
+public enum MaterialStage
+{
+    Sample,
+    Production,
+}
