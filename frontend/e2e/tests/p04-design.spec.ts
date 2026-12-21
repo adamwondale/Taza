@@ -160,7 +160,8 @@ test('E2E-04-03 manager shares proof and logs approval @P04', async ({ page, req
   await page.getByTestId('decision-contact').fill('Ato Abebe');
   await page.getByTestId('decision-confirm').click();
 
-  await expect(page.getByTestId('order-status-badge')).toContainText('Design approved');
+  // P07 auto-start-sample immediately moves SampleRequired=true orders from DesignApproved to SampleInProduction.
+  await expect(page.getByTestId('order-status-badge')).toContainText('Sample in production');
   await expect(page.getByTestId('proof-version-1').getByTestId('proof-approved-tag')).toBeVisible();
 
   const timeline = page.getByTestId('order-timeline');
@@ -229,7 +230,8 @@ test('E2E-04-05 second proof becomes version 2 @P04', async ({ page, request }) 
   await page.getByTestId('decision-contact').fill('Ato Abebe');
   await page.getByTestId('decision-confirm').click();
 
-  await expect(page.getByTestId('order-status-badge')).toContainText('Design approved');
+  // P07 auto-start-sample immediately moves SampleRequired=true orders from DesignApproved to SampleInProduction.
+  await expect(page.getByTestId('order-status-badge')).toContainText('Sample in production');
   await expect(page.getByTestId('proof-version-2').getByTestId('proof-approved-tag')).toBeVisible();
   await expect(page.getByTestId('proof-version-1').getByTestId('proof-approved-tag')).toHaveCount(0);
   await expectNoHorizontalScroll(page);

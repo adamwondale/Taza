@@ -17,7 +17,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 5: P04 - Design & Gate 1** - MinIO `IFileStore` with RBAC file access, designer queue, versioned proofs with thumbnails, share log, and Gate 1 client decision (completed 2026-12-19)
 - [x] **Phase 6: P05 - Inventory** - Append-only `StockLedger` with `SELECT ... FOR UPDATE`, stock-in, photo-backed damage approval, two-step inter-store transfers, stock counts, and alerts (completed 2026-12-19)
 - [x] **Phase 7: P06 - Materials & Allocation** - Order `MaterialRequirement` lines, deadlock-free atomic reservations, derived `MaterialStatus`, oldest-deadline-first auto-allocation, and client material receipts (completed 2026-12-21)
-- [ ] **Phase 8: P07 - Samples & Gate 2** - Floor-routed sample tickets (`2F`/`6F`), mobile floor queue (`360x640`), sample photo evidence, sample-stage stock issue, and Gate 2 client approval/loopback/skip
+- [x] **Phase 8: P07 - Samples & Gate 2** - Floor-routed sample tickets (`2F`/`6F`), mobile floor queue (`360x640`), sample photo evidence, sample-stage stock issue, and Gate 2 client approval/loopback/skip (completed 2026-12-21)
 - [ ] **Phase 9: P08 - Mass Production** - Second Manager authorization gate, atomic bulk stock issue, daily good/waste output logging (per-size for garments), completion & SM override
 - [ ] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds
 - [ ] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup
@@ -167,7 +167,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. Floor leads/operators see only their own floor's tickets on `/floor` with zero price fields, can assign workers (lead), start/pause with reason, and mark sample ready (`mark-sample-ready`) with camera photo evidence (`capture="environment"`), atomically issuing Sample-stage Taza materials.
   3. `FirstManager` and `SecondManager` can present samples and log Gate 2 decisions (`approved` → `SampleApproved`, `changesRequested` with `scope=sample` or `scope=design` resetting Gate 1, `rejected` → `OnHold`/SM `Cancelled`), and mass production remains blocked (`409 ORDER_INVALID_TRANSITION`) until `SampleApproved`.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [08-01 Domain: ProductionTicket, Sample Flow & Gate 2](phases/08-p07-samples-and-gate2/08-01-PLAN.md)
+- [x] [08-02 Tickets API, Sample Material Issue, Gate 2 & Seeds](phases/08-p07-samples-and-gate2/08-02-PLAN.md)
+- [x] [08-03 Floor Queue UI, Sample Panel & 4-Viewport E2E](phases/08-p07-samples-and-gate2/08-03-PLAN.md)
 
 ### Phase 9: P08 - Mass Production
 
@@ -274,7 +277,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 5. P04 - Design & Gate 1 | 3/3 | Complete | 2026-12-19 |
 | 6. P05 - Inventory | 3/3 | Complete | 2026-12-19 |
 | 7. P06 - Materials & Allocation | 3/3 | Complete | 2026-12-21 |
-| 8. P07 - Samples & Gate 2 | 0/0 | Not started | - |
+| 8. P07 - Samples & Gate 2 | 3/3 | Complete | 2026-12-21 |
 | 9. P08 - Mass Production | 0/0 | Not started | - |
 | 10. P09 - Billing & Payments | 0/0 | Not started | - |
 | 11. P10 - Delivery & Closure | 0/0 | Not started | - |

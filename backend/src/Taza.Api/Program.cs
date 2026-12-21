@@ -168,6 +168,7 @@ app.MapItemsEndpoints();
 app.MapSuppliersEndpoints();
 app.MapOrdersEndpoints();
 app.MapMaterialsEndpoints();
+app.MapTicketsEndpoints();
 app.MapFilesEndpoints();
 app.MapStockEndpoints();
 app.MapNotificationsEndpoints();

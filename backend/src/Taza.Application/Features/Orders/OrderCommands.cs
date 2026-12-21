@@ -101,3 +101,26 @@ public sealed record LogDesignDecisionCommand(
 public sealed record SelfAssignOrderCommand(Guid Id, int? RowVersion = null);
 
 public sealed record ListDesignQueueQuery(string? Assignee = "me");
+
+public sealed record SkipSampleCommand(Guid Id, string? Reason = null, int? RowVersion = null);
+
+public sealed record MarkSamplePresentedCommand(Guid Id, int? RowVersion = null);
+
+public sealed record LogSampleDecisionCommand(
+    Guid Id,
+    ClientDecision? Decision = null,
+    SampleChangeScope? Scope = null,
+    IReadOnlyList<Guid>? LineIds = null,
+    string? ClientContact = null,
+    string? Notes = null,
+    string? Reason = null,
+    Guid? EvidenceFileId = null,
+    DesignRejectOutcome? Outcome = null,
+    int? RowVersion = null);
+
+public sealed record UpdateSampleRequiredCommand(
+    Guid Id,
+    bool SampleRequired = true,
+    int? RowVersion = null);
+
+public sealed record AuthorizeMassProductionCommand(Guid Id, int? RowVersion = null);

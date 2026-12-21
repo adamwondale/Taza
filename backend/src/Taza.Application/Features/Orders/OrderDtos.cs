@@ -1,5 +1,6 @@
 using Taza.Application.Common.Auth;
 using Taza.Application.Features.Files;
+using Taza.Application.Features.Tickets;
 using Taza.Domain.Orders;
 using Taza.Domain.Users;
 
@@ -122,7 +123,8 @@ public sealed record OrderDetailDto(
     IReadOnlyList<ProofDto> Proofs,
     IReadOnlyList<ApprovalLogDto> ApprovalLogs,
     IReadOnlyList<string> AllowedActions,
-    IReadOnlyList<BlockedActionDto> BlockedActions);
+    IReadOnlyList<BlockedActionDto> BlockedActions,
+    IReadOnlyList<TicketSummaryDto>? SampleTickets = null);
 
 public static class OrderDtoMapper
 {
@@ -167,7 +169,8 @@ public static class OrderDtoMapper
         DateOnly today,
         Guid? currentUserId = null,
         IDepositPolicy? depositPolicy = null,
-        IReadOnlyDictionary<Guid, StoredFileSummaryDto>? filesById = null)
+        IReadOnlyDictionary<Guid, StoredFileSummaryDto>? filesById = null,
+        IReadOnlyList<TicketSummaryDto>? sampleTickets = null)
     {
         var actions = role is { } currentRole
             ? OrderStateMachine.Actions(order, currentRole, currentUserId, depositPolicy)
@@ -273,7 +276,8 @@ public static class OrderDtoMapper
             proofs,
             approvalLogs,
             actions.AllowedActions,
-            actions.BlockedActions.Select(b => new BlockedActionDto(b.Action, b.Code)).ToList());
+            actions.BlockedActions.Select(b => new BlockedActionDto(b.Action, b.Code)).ToList(),
+            sampleTickets);
     }
 
     public static DesignQueueItemDto ToDesignQueueItemDto(

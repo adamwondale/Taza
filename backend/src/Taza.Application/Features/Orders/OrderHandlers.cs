@@ -3,6 +3,7 @@ using Taza.Application.Common.Behaviors;
 using Taza.Application.Common.Models;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Materials;
+using Taza.Application.Features.Tickets;
 using Taza.Application.Files;
 using Taza.Domain.Common;
 using Taza.Domain.Orders;
@@ -84,13 +85,19 @@ internal static class OrderHandlerSupport
         ICurrentUser currentUser,
         IDepositPolicy depositPolicy,
         TimeProvider timeProvider,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ITicketRepository? tickets = null)
     {
         var clientName = await orders.GetClientNameAsync(order.ClientId, cancellationToken) ?? string.Empty;
+
+        var orderTickets = tickets is not null
+            ? await tickets.GetByOrderIdAsync(order.Id, cancellationToken)
+            : [];
 
         var userIds = order.History.Select(h => h.UserId)
             .Concat(order.Proofs.Select(p => p.UploadedBy))
             .Concat(order.ApprovalLogs.Select(a => a.UserId))
+            .Concat(orderTickets.SelectMany(t => t.AssignedUserIds))
             .Concat(order.AssignedDesignerId is { } designerId ? [designerId] : Array.Empty<Guid>())
             .Distinct()
             .ToArray();
@@ -100,6 +107,7 @@ internal static class OrderHandlerSupport
         var fileIds = order.Proofs.SelectMany(p => p.FileIds)
             .Concat(order.ApprovalLogs.Where(a => a.EvidenceFileId is not null).Select(a => a.EvidenceFileId!.Value))
             .Concat(order.Specifications.AttachmentIds ?? Array.Empty<Guid>())
+            .Concat(orderTickets.SelectMany(t => t.PhotoFileIds))
             .Distinct()
             .ToArray();
 
@@ -117,6 +125,15 @@ internal static class OrderHandlerSupport
                     f.ThumbnailObjectKey is not null));
         }
 
+        IReadOnlyList<TicketSummaryDto>? sampleTickets = orderTickets.Count > 0
+            ? orderTickets
+                .Where(t => t.Type == ProductionTicketType.Sample)
+                .OrderBy(t => t.Revision)
+                .ThenBy(t => t.CreatedAt)
+                .Select(t => TicketDtoMapper.ToSummaryDto(t, actorNames, filesById))
+                .ToList()
+            : null;
+
         return OrderDtoMapper.ToDetailDto(
             order,
             clientName,
@@ -125,7 +142,8 @@ internal static class OrderHandlerSupport
             timeProvider.GetAddisAbabaToday(),
             currentUser.UserId,
             depositPolicy,
-            filesById);
+            filesById,
+            sampleTickets);
     }
 
     public static async Task<Result<OrderDetailDto>> ExecuteActionAsync(
@@ -413,6 +431,7 @@ public sealed class GetOrderHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
     IFileRepository files,
+    ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     TimeProvider timeProvider)
 {
@@ -438,7 +457,8 @@ public sealed class GetOrderHandler(
             currentUser,
             depositPolicy,
             timeProvider,
-            cancellationToken);
+            cancellationToken,
+            tickets);
         return Result.Success(dto);
     }
 }
@@ -878,6 +898,7 @@ public sealed class LogDesignDecisionHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
     IFileRepository files,
+    ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -912,6 +933,7 @@ public sealed class LogDesignDecisionHandler(
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
+            var now = timeProvider.GetUtcNow();
             var effectiveReason = command.Decision == ClientDecision.Rejected
                 ? (command.Reason ?? command.Notes)
                 : command.Reason;
@@ -923,7 +945,7 @@ public sealed class LogDesignDecisionHandler(
                 new OrderActionContext(
                     role,
                     actorId,
-                    timeProvider.GetUtcNow(),
+                    now,
                     Reason: effectiveReason,
                     Decision: command.Decision,
                     ClientContact: command.ClientContact,
@@ -950,6 +972,40 @@ public sealed class LogDesignDecisionHandler(
                 }
             }
 
+            if (command.Decision == ClientDecision.Approved && order.SampleRequired)
+            {
+                var autoStarted = order.Apply(
+                    "auto-start-sample",
+                    new OrderActionContext(role, actorId, now));
+                if (!autoStarted.IsSuccess)
+                {
+                    return Result.Failure<OrderDetailDto>(autoStarted.Error!);
+                }
+
+                var newTickets = new List<ProductionTicket>();
+                foreach (var evt in autoStarted.Value.OfType<SampleTicketCreatedEvent>())
+                {
+                    var created = ProductionTicket.CreateSample(
+                        evt.OrderId,
+                        evt.OrderLineId,
+                        evt.Floor,
+                        now,
+                        evt.Notes,
+                        order.SampleRevisions);
+                    if (!created.IsSuccess)
+                    {
+                        return Result.Failure<OrderDetailDto>(created.Error!);
+                    }
+
+                    newTickets.Add(created.Value);
+                }
+
+                if (newTickets.Count > 0)
+                {
+                    await tickets.AddRangeAsync(newTickets, ct);
+                }
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -966,7 +1022,8 @@ public sealed class LogDesignDecisionHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                tickets);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1081,5 +1138,376 @@ public sealed class ListDesignQueueHandler(
             .ToList();
 
         return Result.Success(dtos);
+    }
+}
+
+public sealed class SkipSampleHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    ITicketRepository tickets,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        SkipSampleCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersSkipSample)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var applied = order.Apply(
+                "skip-sample",
+                new OrderActionContext(role, actorId, timeProvider.GetUtcNow(), Reason: command.Reason));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct,
+                tickets);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class MarkSamplePresentedHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    ITicketRepository tickets,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        MarkSamplePresentedCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersLogDecision)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var applied = order.Apply(
+                "mark-sample-presented",
+                new OrderActionContext(role, actorId, timeProvider.GetUtcNow()));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct,
+                tickets);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class LogSampleDecisionHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    ITicketRepository tickets,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        LogSampleDecisionCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersLogDecision)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        var validation = new LogSampleDecisionValidator().Validate(command);
+        if (!validation.IsValid)
+        {
+            return Result.Failure<OrderDetailDto>(ValidationErrors.From(validation));
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var now = timeProvider.GetUtcNow();
+            var effectiveReason = command.Decision == ClientDecision.Rejected
+                ? (command.Reason ?? command.Notes)
+                : command.Reason;
+            var effectiveNotes = command.Notes
+                ?? (command.Decision == ClientDecision.Rejected ? command.Reason : null);
+
+            var applied = order.Apply(
+                "log-sample-decision",
+                new OrderActionContext(
+                    role,
+                    actorId,
+                    now,
+                    Reason: effectiveReason,
+                    Decision: command.Decision,
+                    ClientContact: command.ClientContact,
+                    Notes: effectiveNotes,
+                    EvidenceFileId: command.EvidenceFileId,
+                    RejectOutcome: command.Outcome,
+                    SampleScope: command.Scope,
+                    TargetLineIds: command.LineIds));
+
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            if (command.EvidenceFileId is { } evidenceFileId)
+            {
+                var attachResult = await OrderHandlerSupport.AttachOrderFilesAsync(
+                    order.Id,
+                    [evidenceFileId],
+                    files,
+                    "evidenceFileId",
+                    ct);
+                if (!attachResult.IsSuccess)
+                {
+                    return Result.Failure<OrderDetailDto>(attachResult.Error!);
+                }
+            }
+
+            var reopenedTickets = new List<ProductionTicket>();
+            foreach (var evt in applied.Value.OfType<SampleTicketCreatedEvent>())
+            {
+                var created = ProductionTicket.CreateSample(
+                    evt.OrderId,
+                    evt.OrderLineId,
+                    evt.Floor,
+                    now,
+                    evt.Notes ?? command.Notes,
+                    order.SampleRevisions);
+                if (!created.IsSuccess)
+                {
+                    return Result.Failure<OrderDetailDto>(created.Error!);
+                }
+
+                reopenedTickets.Add(created.Value);
+            }
+
+            if (reopenedTickets.Count > 0)
+            {
+                await tickets.AddRangeAsync(reopenedTickets, ct);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct,
+                tickets);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class UpdateSampleRequiredHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    ITicketRepository tickets,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        UpdateSampleRequiredCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersCreate))
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var updated = order.UpdateSampleRequired(command.SampleRequired, timeProvider.GetUtcNow());
+            if (!updated.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(updated.Error!);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct,
+                tickets);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class AuthorizeMassProductionStubHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IFileRepository files,
+    ITicketRepository tickets,
+    IDepositPolicy depositPolicy,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<OrderDetailDto>> HandleAsync(
+        AuthorizeMassProductionCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersAuthorizeProduction)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<OrderDetailDto>(OrderErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var order = await orders.FindByIdAsync(command.Id, ct);
+            if (order is null)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
+            }
+
+            if (command.RowVersion is { } expectedVersion && order.RowVersion != expectedVersion)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            var applied = order.Apply(
+                "authorize-mass-production",
+                new OrderActionContext(role, actorId, timeProvider.GetUtcNow()));
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(applied.Error!);
+            }
+
+            var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
+                order,
+                orders,
+                files,
+                currentUser,
+                depositPolicy,
+                timeProvider,
+                ct,
+                tickets);
+            return Result.Success(dto);
+        }, cancellationToken);
     }
 }

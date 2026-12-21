@@ -36,7 +36,63 @@
     "welcome": "Welcome, {{name}}."
   },
   "floor": {
-    "title": "Floor queue"
+    "title": "Floor queue",
+    "floorBadge": "Floor {{floor}}",
+    "empty": "No tickets on your floor",
+    "allStatuses": "All",
+    "status": {
+      "queued": "Queued",
+      "inProgress": "In progress",
+      "paused": "Paused",
+      "ready": "Ready",
+      "completed": "Completed"
+    },
+    "types": {
+      "sample": "Sample",
+      "mass": "Mass"
+    },
+    "fields": {
+      "client": "Client",
+      "quantity": "Quantity",
+      "targetQty": "Sample target",
+      "deadline": "Deadline",
+      "specs": "Specifications",
+      "assigned": "Assigned operators",
+      "unassigned": "Unassigned",
+      "revision": "Revision {{revision}}",
+      "notes": "Revision notes",
+      "pauseReason": "Pause reason",
+      "approvedProof": "Approved proof",
+      "materials": "Materials",
+      "samplePhotos": "Sample photos",
+      "noPhotos": "No sample photos uploaded yet"
+    },
+    "actions": {
+      "assign": "Assign operators",
+      "assignTitle": "Assign floor operators",
+      "selectOperators": "Operators",
+      "selectOperatorsPlaceholder": "Select operators for this floor",
+      "start": "Start",
+      "pause": "Pause",
+      "pauseTitle": "Pause ticket",
+      "pauseReasonLabel": "Reason for pausing",
+      "pauseReasonPlaceholder": "Enter pause reason",
+      "pausePresets": {
+        "machineBreakdown": "Machine breakdown",
+        "materialShortage": "Material shortage",
+        "other": "Other"
+      },
+      "uploadPhoto": "Take / upload sample photo",
+      "markReady": "Mark sample ready",
+      "refresh": "Refresh"
+    },
+    "messages": {
+      "assigned": "Operators assigned",
+      "started": "Ticket started",
+      "paused": "Ticket paused",
+      "photoUploaded": "Sample photo uploaded",
+      "markedReady": "Sample marked ready"
+    }
   },
   "orders": {
     "title": "Orders",
@@ -179,6 +235,16 @@
       "upload-proof": "Upload proof",
       "mark-proof-shared": "Share proof",
       "log-design-decision": "Log design decision",
+      "skip-sample": "Skip sample",
+      "mark-sample-presented": "Present sample to client",
+      "log-sample-decision": "Log sample decision",
+      "auto-start-sample": "Sample started",
+      "mark-sample-ready": "Sample marked ready",
+      "scope": "Change scope",
+      "scopeSample": "Sample only (reopen sample ticket)",
+      "scopeDesign": "Design (return to design stage)",
+      "lines": "Affected lines",
+      "linesAllHint": "Leave empty or select lines (defaults to all production lines)",
       "assignDesigner": "Assigned designer (optional)",
       "unassignedOption": "Leave unassigned (designers can self-assign)",
       "shareChannel": "Share channel",
@@ -199,6 +265,26 @@
       "assignedDesigner": "Assigned designer",
       "unassigned": "Unassigned",
       "revisions": "Design revisions"
+    },
+    "sample": {
+      "title": "Sample & Gate 2 approval",
+      "revisions": "Sample revisions",
+      "sampleRequired": "Sample required",
+      "sampleRequiredLocked": "Locked once design is approved",
+      "tickets": "Sample tickets",
+      "noTickets": "No sample tickets created yet",
+      "photos": "Sample photos",
+      "noPhotos": "No sample photos uploaded yet",
+      "floor": "Floor {{floor}}",
+      "unassigned": "Unassigned",
+      "revision": "Rev {{revision}}",
+      "notes": "Notes",
+      "pauseReason": "Pause reason",
+      "updated": "Sample requirement updated",
+      "scopes": {
+        "sample": "Sample",
+        "design": "Design"
+      }
     },
     "shareChannels": {
       "telegram": "Telegram",
@@ -598,6 +684,7 @@
     "ORDER_NOT_ASSIGNED": "This order is not assigned to you.",
     "ORDER_PROOF_FILE_REQUIRED": "Upload at least one proof file before submitting.",
     "ORDER_NOTES_REQUIRED": "Please enter notes describing the requested changes.",
+    "ORDER_SAMPLE_PHOTO_REQUIRED": "Upload at least one sample photo before marking ready.",
     "STOCK_INSUFFICIENT": "Insufficient available stock for this operation.",
     "STOCK_NEGATIVE_NOT_ALLOWED": "Stock balance cannot go below zero.",
     "STOCK_DAMAGE_NOT_PENDING": "This damage request has already been decided.",

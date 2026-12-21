@@ -103,3 +103,17 @@ public sealed class LogDesignDecisionValidator : AbstractValidator<LogDesignDeci
         RuleFor(x => x.Reason).MaximumLength(2000);
     }
 }
+
+public sealed class LogSampleDecisionValidator : AbstractValidator<LogSampleDecisionCommand>
+{
+    public LogSampleDecisionValidator()
+    {
+        RuleFor(x => x.Id).NotEmpty();
+        RuleFor(x => x.Decision).IsInEnum().When(x => x.Decision is not null);
+        RuleFor(x => x.Scope).IsInEnum().When(x => x.Scope is not null);
+        RuleFor(x => x.Outcome).IsInEnum().When(x => x.Outcome is not null);
+        RuleFor(x => x.ClientContact).MaximumLength(256);
+        RuleFor(x => x.Notes).MaximumLength(2000);
+        RuleFor(x => x.Reason).MaximumLength(2000);
+    }
+}

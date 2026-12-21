@@ -94,3 +94,23 @@ public enum MaterialStage
     Sample,
     Production,
 }
+
+public enum ProductionTicketType
+{
+    Sample,
+    Mass,
+}
+
+public enum ProductionTicketStatus
+{
+    Queued,
+    InProgress,
+    Paused,
+    Ready,
+}
+
+public enum SampleChangeScope
+{
+    Sample,
+    Design,
+}

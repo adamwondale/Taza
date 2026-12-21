@@ -16,7 +16,13 @@ public sealed record OrderActionContext(
     string? Notes = null,
     Guid? EvidenceFileId = null,
     DesignRejectOutcome? RejectOutcome = null,
-    bool DepositSatisfied = true);
+    bool DepositSatisfied = true,
+    SampleChangeScope? SampleScope = null,
+    IReadOnlyList<Guid>? TargetLineIds = null,
+    int? TicketFloor = null,
+    bool TicketHasPhoto = false,
+    bool IsTicketAssignedToActor = false,
+    bool AllSampleTicketsReady = true);
 
 public sealed record BlockedAction(string Action, string Code);
 
@@ -31,6 +37,23 @@ public sealed record OrderStatusChangedEvent(
     OrderStatus FromStatus,
     OrderStatus ToStatus,
     string Action,
+    Guid UserId,
+    DateTimeOffset At) : OrderDomainEvent;
+
+public sealed record SampleTicketCreatedEvent(
+    Guid OrderId,
+    Guid OrderLineId,
+    int Floor,
+    string? Notes = null) : OrderDomainEvent;
+
+public sealed record SampleWaivedEvent(
+    Guid OrderId,
+    string Reason,
+    Guid UserId,
+    DateTimeOffset At) : OrderDomainEvent;
+
+public sealed record SampleReadyEvent(
+    Guid OrderId,
     Guid UserId,
     DateTimeOffset At) : OrderDomainEvent;
 
@@ -53,7 +76,9 @@ public static class OrderStateMachine
         Func<Order, OrderGuardContext, DomainError?>? EvaluateStateGuard,
         Func<OrderActionContext, DomainError?>? EvaluateInputGuard,
         Func<Order, OrderActionContext, Result>? ExecuteSideEffects,
-        Func<Order, OrderActionContext, (OrderStatus ToStatus, OrderStatus? PreviousStatus, string? Note)> ComputeTarget);
+        Func<Order, OrderActionContext, (OrderStatus ToStatus, OrderStatus? PreviousStatus, string? Note)> ComputeTarget,
+        bool IsSystemAction = false,
+        Func<Order, OrderActionContext, IReadOnlyList<OrderDomainEvent>>? EmitEvents = null);
 
     /// <param name="FromStatus">
     /// Source status. <c>null</c> means "new order" for <c>create</c> and "any active status"
@@ -91,7 +116,7 @@ public static class OrderStateMachine
                 $"Action '{action}' is not valid from status '{order.Status}'."));
         }
 
-        if (!rule.AllowedRoles.Contains(context.Role))
+        if (!rule.IsSystemAction && !rule.AllowedRoles.Contains(context.Role))
         {
             return Result.Failure<IReadOnlyList<OrderDomainEvent>>(new DomainError(
                 "AUTH_FORBIDDEN",
@@ -130,8 +155,8 @@ public static class OrderStateMachine
             note,
             context.At);
 
-        IReadOnlyList<OrderDomainEvent> events =
-        [
+        var eventList = new List<OrderDomainEvent>
+        {
             new OrderStatusChangedEvent(
                 order.Id,
                 fromStatus,
@@ -139,9 +164,14 @@ public static class OrderStateMachine
                 rule.Action,
                 context.UserId,
                 context.At),
-        ];
+        };
 
-        return Result.Success(events);
+        if (rule.EmitEvents is not null)
+        {
+            eventList.AddRange(rule.EmitEvents(order, context));
+        }
+
+        return Result.Success<IReadOnlyList<OrderDomainEvent>>(eventList);
     }
 
     public static OrderActionsResult Actions(Order order, Role role) =>
@@ -308,6 +338,178 @@ public static class OrderStateMachine
                 }),
 
             new ActiveRule(
+                Action: "auto-start-sample",
+                CanApplyFrom: static order => order.Status == OrderStatus.DesignApproved && order.SampleRequired,
+                AllowedRoles: Transitions["auto-start-sample"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: null,
+                ExecuteSideEffects: null,
+                ComputeTarget: static (_, _) => (OrderStatus.SampleInProduction, null, null),
+                IsSystemAction: true,
+                EmitEvents: static (order, _) => BuildSampleTicketEvents(order, targetLineIds: null, notes: null)),
+
+            new ActiveRule(
+                Action: "skip-sample",
+                CanApplyFrom: static order => order.Status == OrderStatus.DesignApproved && !order.SampleRequired,
+                AllowedRoles: Transitions["skip-sample"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: static ctx => string.IsNullOrWhiteSpace(ctx.Reason)
+                    ? new DomainError("ORDER_REASON_REQUIRED", "A reason is required to waive the sample.")
+                    : null,
+                ExecuteSideEffects: null,
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.SampleApproved,
+                    null,
+                    $"Sample waived: {ctx.Reason!.Trim()}"),
+                EmitEvents: static (order, ctx) =>
+                [
+                    new SampleWaivedEvent(order.Id, ctx.Reason!.Trim(), ctx.UserId, ctx.At),
+                ]),
+
+            new ActiveRule(
+                Action: "mark-sample-ready",
+                CanApplyFrom: static order => order.Status == OrderStatus.SampleInProduction,
+                AllowedRoles: Transitions["mark-sample-ready"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: static ctx =>
+                {
+                    if ((ctx.Role is Role.PrintLead or Role.PrintOperator) && ctx.TicketFloor == 6)
+                    {
+                        return new DomainError(
+                            "AUTH_FORBIDDEN",
+                            "Print floor staff cannot work on garment tickets.");
+                    }
+
+                    if ((ctx.Role is Role.GarmentLead or Role.GarmentOperator) && ctx.TicketFloor == 2)
+                    {
+                        return new DomainError(
+                            "AUTH_FORBIDDEN",
+                            "Garment floor staff cannot work on print tickets.");
+                    }
+
+                    if ((ctx.Role is Role.PrintOperator or Role.GarmentOperator) && !ctx.IsTicketAssignedToActor)
+                    {
+                        return new DomainError(
+                            "AUTH_FORBIDDEN",
+                            "Operator must be assigned to the ticket to mark it ready.");
+                    }
+
+                    if (!ctx.TicketHasPhoto)
+                    {
+                        return new DomainError(
+                            "ORDER_SAMPLE_PHOTO_REQUIRED",
+                            "At least one sample photo is required before marking the sample ready.");
+                    }
+
+                    return null;
+                },
+                ExecuteSideEffects: null,
+                ComputeTarget: static (_, ctx) => (
+                    ctx.AllSampleTicketsReady ? OrderStatus.SampleReady : OrderStatus.SampleInProduction,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Notes) ? null : ctx.Notes.Trim()),
+                EmitEvents: static (order, ctx) => ctx.AllSampleTicketsReady
+                    ? [new SampleReadyEvent(order.Id, ctx.UserId, ctx.At)]
+                    : []),
+
+            new ActiveRule(
+                Action: "mark-sample-presented",
+                CanApplyFrom: static order => order.Status == OrderStatus.SampleReady,
+                AllowedRoles: Transitions["mark-sample-presented"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: null,
+                ExecuteSideEffects: static (order, ctx) =>
+                {
+                    order.RecordSamplePresentedLog(ctx.UserId, ctx.At);
+                    return Result.Success();
+                },
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.AwaitingSampleApproval,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Notes) ? null : ctx.Notes.Trim())),
+
+            new ActiveRule(
+                Action: "log-sample-decision",
+                CanApplyFrom: static order => order.Status == OrderStatus.AwaitingSampleApproval,
+                AllowedRoles: Transitions["log-sample-decision"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: ValidateSampleDecisionInput,
+                ExecuteSideEffects: static (order, ctx) =>
+                {
+                    if (ctx.Decision == ClientDecision.ChangesRequested
+                        && (ctx.SampleScope ?? SampleChangeScope.Sample) == SampleChangeScope.Sample
+                        && ctx.TargetLineIds is { Count: > 0 })
+                    {
+                        var validProductionLineIds = order.Lines
+                            .Where(l => l.Kind is OrderLineKind.Print or OrderLineKind.Garment)
+                            .Select(l => l.Id)
+                            .ToHashSet();
+
+                        if (ctx.TargetLineIds.Any(id => !validProductionLineIds.Contains(id)))
+                        {
+                            return Result.Failure(new DomainError(
+                                "VALIDATION_FAILED",
+                                "One or more target lines are not valid production lines on this order."));
+                        }
+                    }
+
+                    order.RecordSampleDecisionLog(
+                        ctx.Decision!.Value,
+                        ctx.ClientContact,
+                        ctx.Notes,
+                        ctx.EvidenceFileId,
+                        ctx.UserId,
+                        ctx.At);
+
+                    if (ctx.Decision == ClientDecision.ChangesRequested)
+                    {
+                        var scope = ctx.SampleScope ?? SampleChangeScope.Sample;
+                        if (scope == SampleChangeScope.Sample)
+                        {
+                            order.IncrementSampleRevisions();
+                        }
+                        else
+                        {
+                            order.IncrementDesignRevisions();
+                            order.ClearApprovedProofs();
+                        }
+                    }
+
+                    return Result.Success();
+                },
+                ComputeTarget: static (order, ctx) => ctx.Decision!.Value switch
+                {
+                    ClientDecision.Approved => (
+                        OrderStatus.SampleApproved,
+                        null,
+                        string.IsNullOrWhiteSpace(ctx.Notes)
+                            ? (string.IsNullOrWhiteSpace(ctx.ClientContact) ? null : ctx.ClientContact.Trim())
+                            : ctx.Notes.Trim()),
+                    ClientDecision.ChangesRequested when (ctx.SampleScope ?? SampleChangeScope.Sample) == SampleChangeScope.Sample => (
+                        OrderStatus.SampleInProduction,
+                        null,
+                        ctx.Notes!.Trim()),
+                    ClientDecision.ChangesRequested => (
+                        OrderStatus.DesignInProgress,
+                        null,
+                        ctx.Notes!.Trim()),
+                    ClientDecision.Rejected when ctx.RejectOutcome == DesignRejectOutcome.Hold => (
+                        OrderStatus.OnHold,
+                        order.Status,
+                        ctx.Reason!.Trim()),
+                    ClientDecision.Rejected when ctx.RejectOutcome == DesignRejectOutcome.Cancel => (
+                        OrderStatus.Cancelled,
+                        null,
+                        ctx.Reason!.Trim()),
+                    _ => throw new InvalidOperationException($"Unsupported decision '{ctx.Decision}'."),
+                },
+                EmitEvents: static (order, ctx) =>
+                    ctx.Decision == ClientDecision.ChangesRequested
+                    && (ctx.SampleScope ?? SampleChangeScope.Sample) == SampleChangeScope.Sample
+                        ? BuildSampleTicketEvents(order, ctx.TargetLineIds, ctx.Notes)
+                        : []),
+
+            new ActiveRule(
                 Action: "hold",
                 CanApplyFrom: static order => order.Status is not (
                     OrderStatus.OnHold or OrderStatus.DeliveredAndClosed or OrderStatus.Cancelled),
@@ -343,6 +545,54 @@ public static class OrderStateMachine
                 ExecuteSideEffects: null,
                 ComputeTarget: static (_, ctx) => (OrderStatus.Cancelled, null, ctx.Reason!.Trim())),
         ];
+
+    private static List<OrderDomainEvent> BuildSampleTicketEvents(
+        Order order,
+        IReadOnlyList<Guid>? targetLineIds,
+        string? notes)
+    {
+        var filterSet = targetLineIds is { Count: > 0 }
+            ? targetLineIds.Where(id => id != Guid.Empty).ToHashSet()
+            : null;
+        var normalizedNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+
+        var events = new List<OrderDomainEvent>();
+        foreach (var line in order.Lines)
+        {
+            if (line.Kind is not (OrderLineKind.Print or OrderLineKind.Garment))
+            {
+                continue;
+            }
+
+            if (filterSet is not null && !filterSet.Contains(line.Id))
+            {
+                continue;
+            }
+
+            var floor = line.Kind == OrderLineKind.Print ? 2 : 6;
+            events.Add(new SampleTicketCreatedEvent(order.Id, line.Id, floor, normalizedNotes));
+        }
+
+        return events;
+    }
+
+    private static DomainError? ValidateSampleDecisionInput(OrderActionContext ctx)
+    {
+        if (ctx.Decision is null)
+        {
+            return new DomainError("VALIDATION_FAILED", "Client decision is required.");
+        }
+
+        return ctx.Decision.Value switch
+        {
+            ClientDecision.Approved => null,
+            ClientDecision.ChangesRequested => string.IsNullOrWhiteSpace(ctx.Notes)
+                ? new DomainError("ORDER_NOTES_REQUIRED", "Notes are required when requesting sample changes.")
+                : null,
+            ClientDecision.Rejected => ValidateRejectedDecision(ctx),
+            _ => new DomainError("VALIDATION_FAILED", "Unsupported client decision."),
+        };
+    }
 
     private static DomainError? ValidateDesignDecisionInput(OrderActionContext ctx)
     {

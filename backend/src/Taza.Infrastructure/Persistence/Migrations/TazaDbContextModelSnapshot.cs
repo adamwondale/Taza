@@ -1285,6 +1285,97 @@ namespace Taza.Infrastructure.Persistence.Migrations
                     b.ToTable("order_status_histories", (string)null);
                 });
 
+            modelBuilder.Entity("Taza.Domain.Orders.ProductionTicket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AssignedUserIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("assigned_user_ids");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Floor")
+                        .HasColumnType("integer")
+                        .HasColumnName("floor");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<Guid>("OrderLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_line_id");
+
+                    b.Property<string>("PauseReason")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("pause_reason");
+
+                    b.Property<string>("PhotoFileIds")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("photo_file_ids");
+
+                    b.Property<DateTimeOffset?>("ReadyAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ready_at");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<int>("RowVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("TargetQty")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)")
+                        .HasColumnName("target_qty");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_production_tickets");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_production_tickets_order_id");
+
+                    b.HasIndex("OrderLineId")
+                        .HasDatabaseName("ix_production_tickets_order_line_id");
+
+                    b.HasIndex("Floor", "Status")
+                        .HasDatabaseName("ix_production_tickets_floor_status");
+
+                    b.ToTable("production_tickets", (string)null);
+                });
+
             modelBuilder.Entity("Taza.Domain.Orders.Proof", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1752,6 +1843,23 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_status_histories_orders_order_id");
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.ProductionTicket", b =>
+                {
+                    b.HasOne("Taza.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_production_tickets_orders_order_id");
+
+                    b.HasOne("Taza.Domain.Orders.OrderLine", null)
+                        .WithMany()
+                        .HasForeignKey("OrderLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_production_tickets_order_lines_order_line_id");
                 });
 
             modelBuilder.Entity("Taza.Domain.Orders.Proof", b =>

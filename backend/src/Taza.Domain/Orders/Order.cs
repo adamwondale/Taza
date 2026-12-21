@@ -297,9 +297,66 @@ public sealed class Order
         return Result.Success();
     }
 
+    public Result UpdateSampleRequired(bool sampleRequired, DateTimeOffset at)
+    {
+        if (Status is not (
+            OrderStatus.PendingReview
+            or OrderStatus.DesignInProgress
+            or OrderStatus.ProofUploaded
+            or OrderStatus.AwaitingDesignApproval))
+        {
+            return Result.Failure(new DomainError(
+                "ORDER_LOCKED",
+                "Sample required setting cannot be changed after design is approved."));
+        }
+
+        SampleRequired = sampleRequired;
+        RowVersion++;
+        return Result.Success();
+    }
+
     internal void AssignDesigner(Guid? designerId) => AssignedDesignerId = designerId;
 
     internal void IncrementDesignRevisions() => DesignRevisions++;
+
+    internal void IncrementSampleRevisions() => SampleRevisions++;
+
+    internal void ClearApprovedProofs()
+    {
+        foreach (var proof in Proofs)
+        {
+            proof.ClearApproval();
+        }
+    }
+
+    internal ApprovalLog RecordSamplePresentedLog(Guid actorId, DateTimeOffset at)
+    {
+        var log = ApprovalLog.CreateShare(Id, ApprovalGate.Sample, null, ShareChannel.InPerson, actorId, at);
+        ApprovalLogs.Add(log);
+        return log;
+    }
+
+    internal ApprovalLog RecordSampleDecisionLog(
+        ClientDecision decision,
+        string? clientContact,
+        string? notes,
+        Guid? evidenceFileId,
+        Guid userId,
+        DateTimeOffset at)
+    {
+        var log = ApprovalLog.CreateDecision(
+            Id,
+            ApprovalGate.Sample,
+            null,
+            decision,
+            clientContact,
+            notes,
+            evidenceFileId,
+            userId,
+            at);
+        ApprovalLogs.Add(log);
+        return log;
+    }
 
     internal Guid? GetLatestSharedProofId()
     {

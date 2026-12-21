@@ -397,6 +397,90 @@ public sealed class MaterialAllocator(
         order.SetMaterialStatus(MaterialStatusCalculator.Compute(lines));
     }
 
+    public async Task<Result<IReadOnlyList<StockMovement>>> IssueSampleMaterialsAsync(
+        Order order,
+        Guid? orderLineId,
+        Guid actorId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        var allLines = await materials.GetByOrderIdAsync(order.Id, cancellationToken);
+        var pendingLines = allLines
+            .Where(l => l.Source == MaterialSource.Taza
+                && l.Stage == MaterialStage.Sample
+                && l.ItemId is not null
+                && l.LocationId is not null
+                && l.OrderLineId == orderLineId
+                && l.Quantity - l.IssuedQty > 0m)
+            .ToList();
+
+        if (pendingLines.Count == 0)
+        {
+            return Result.Success<IReadOnlyList<StockMovement>>([]);
+        }
+
+        // Lock distinct (ItemId, LocationId) pairs in strictly ascending order to prevent deadlocks
+        var lockKeys = pendingLines
+            .Select(l => (ItemId: l.ItemId!.Value, LocationId: l.LocationId!.Value))
+            .Distinct()
+            .OrderBy(k => k.ItemId)
+            .ThenBy(k => k.LocationId)
+            .ToList();
+
+        var lockedLocations = new Dictionary<(Guid ItemId, Guid LocationId), ItemLocation>();
+        foreach (var key in lockKeys)
+        {
+            lockedLocations[key] = await stock.LockOrCreateItemLocationAsync(key.ItemId, key.LocationId, cancellationToken);
+        }
+
+        var itemsById = await stock.GetItemsByIdsAsync(lockKeys.Select(k => k.ItemId).Distinct().ToList(), cancellationToken);
+        var locationsById = await stock.GetLocationsByIdsAsync(lockKeys.Select(k => k.LocationId).Distinct().ToList(), cancellationToken);
+
+        var movements = new List<StockMovement>();
+        foreach (var line in pendingLines)
+        {
+            var toIssue = line.Quantity - line.IssuedQty;
+            if (toIssue <= 0m)
+            {
+                continue;
+            }
+
+            var key = (ItemId: line.ItemId!.Value, LocationId: line.LocationId!.Value);
+            var itemLoc = lockedLocations[key];
+            var item = itemsById[key.ItemId];
+            var location = locationsById[key.LocationId];
+            var posted = StockLedger.Post(
+                itemLoc,
+                new StockPostRequest(
+                    ItemCode: item.Code,
+                    LocationCode: location.Code,
+                    Type: StockMovementType.Issue,
+                    Quantity: toIssue,
+                    At: now,
+                    OrderId: order.Id,
+                    Reference: order.OrderNo,
+                    Reason: "Sample material issued",
+                    ApprovedBy: actorId));
+
+            if (!posted.IsSuccess)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(posted.Error!);
+            }
+
+            var applied = line.ApplyIssuedQty(line.IssuedQty + toIssue, Math.Max(0m, line.ReservedQty - toIssue));
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(applied.Error!);
+            }
+
+            movements.Add(posted.Value.Movement);
+            await stock.AddMovementAsync(posted.Value.Movement, cancellationToken);
+            await StockAlertNotifier.PersistAlertAsync(posted.Value.Alert, location.Floor, now, notifications, cancellationToken);
+        }
+
+        return Result.Success<IReadOnlyList<StockMovement>>(movements);
+    }
+
     private async Task PersistShortageAlertsAsync(
         Order order,
         IReadOnlyList<(string ItemCode, decimal Missing, string Unit)> shortages,

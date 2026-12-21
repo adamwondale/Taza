@@ -132,6 +132,24 @@ public sealed class MaterialRequirement
         return Result.Success();
     }
 
+    public Result ApplyIssuedQty(decimal issuedQty, decimal? newReservedQty = null)
+    {
+        if (issuedQty < 0m)
+        {
+            return Result.Failure(new DomainError(
+                "STOCK_NEGATIVE_NOT_ALLOWED",
+                "Issued quantity cannot be negative."));
+        }
+
+        IssuedQty = issuedQty;
+        if (newReservedQty.HasValue)
+        {
+            ReservedQty = Math.Max(0m, newReservedQty.Value);
+        }
+
+        return Result.Success();
+    }
+
     public Result<ClientMaterialReceipt> AddReceipt(
         decimal qtyReceived,
         Guid receivedBy,

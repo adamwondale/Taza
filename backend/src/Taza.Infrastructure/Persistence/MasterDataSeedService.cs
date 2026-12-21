@@ -55,6 +55,9 @@ public sealed class MasterDataSeedService(
             "order-pending-printing" => await SeedOrderPendingPrintingAsync(cancellationToken),
             "order-pending-garment" => await SeedOrderPendingGarmentAsync(cancellationToken),
             "order-awaiting-design-approval" => await SeedOrderAwaitingDesignApprovalAsync(cancellationToken),
+            "order-design-approved-printing" => await SeedOrderDesignApprovedPrintingAsync(cancellationToken),
+            "order-design-approved-garment" => await SeedOrderDesignApprovedGarmentAsync(cancellationToken),
+            "order-design-approved-mixed" => await SeedOrderDesignApprovedMixedAsync(cancellationToken),
             _ => null,
         };
     }
@@ -285,6 +288,224 @@ public sealed class MasterDataSeedService(
             proofId,
             fileId = storedFileResult.Value.Id,
         };
+    }
+
+    private async Task<object> SeedOrderDesignApprovedPrintingAsync(CancellationToken cancellationToken)
+    {
+        var (client, order, tickets) = await EnsureDesignApprovedOrderAsync(
+            title: "Banner Sample Printing",
+            specifications: "Large outdoor vinyl banner",
+            lines: [new OrderLineInput(OrderLineKind.Print, "Banner", 2m, "pcs", 850.00m)],
+            cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
+            ticketId = tickets.FirstOrDefault()?.Id,
+        };
+    }
+
+    private async Task<object> SeedOrderDesignApprovedGarmentAsync(CancellationToken cancellationToken)
+    {
+        var (client, order, tickets) = await EnsureDesignApprovedOrderAsync(
+            title: "Polo Shirts Sample",
+            specifications: "Embroidered chest logo",
+            lines:
+            [
+                new OrderLineInput(
+                    OrderLineKind.Garment,
+                    "Polo Shirts",
+                    50m,
+                    "pcs",
+                    450.00m,
+                    new Dictionary<string, decimal> { ["M"] = 25m, ["L"] = 25m }),
+            ],
+            cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
+            ticketId = tickets.FirstOrDefault()?.Id,
+        };
+    }
+
+    private async Task<object> SeedOrderDesignApprovedMixedAsync(CancellationToken cancellationToken)
+    {
+        var (client, order, tickets) = await EnsureDesignApprovedOrderAsync(
+            title: "Mixed Campaign Sample",
+            specifications: "Print banner and garment t-shirt",
+            lines:
+            [
+                new OrderLineInput(OrderLineKind.Print, "Banner", 2m, "pcs", 850.00m),
+                new OrderLineInput(
+                    OrderLineKind.Garment,
+                    "T-shirt",
+                    100m,
+                    "pcs",
+                    250.00m,
+                    new Dictionary<string, decimal> { ["M"] = 50m, ["L"] = 50m }),
+            ],
+            cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
+            printTicketId = tickets.FirstOrDefault(t => t.Floor == 2)?.Id,
+            garmentTicketId = tickets.FirstOrDefault(t => t.Floor == 6)?.Id,
+            tickets = tickets.Select(t => new { id = t.Id, floor = t.Floor, orderLineId = t.OrderLineId }).ToList(),
+        };
+    }
+
+    private async Task<(Client Client, Order Order, List<ProductionTicket> Tickets)> EnsureDesignApprovedOrderAsync(
+        string title,
+        string specifications,
+        IReadOnlyList<OrderLineInput> lines,
+        CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        var existing = await db.Orders
+            .Include(x => x.Proofs)
+            .Include(x => x.Lines)
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == title, cancellationToken);
+
+        if (existing is not null)
+        {
+            var existingTickets = await db.ProductionTickets
+                .Where(t => t.OrderId == existing.Id)
+                .OrderBy(t => t.Floor)
+                .ToListAsync(cancellationToken);
+            return (client, existing, existingTickets);
+        }
+
+        var fmId = await ResolveUserIdAsync("fm", cancellationToken);
+        var smId = await ResolveUserIdAsync("sm", cancellationToken);
+        var designerId = await ResolveUserIdAsync("designer1", cancellationToken);
+        var now = timeProvider.GetUtcNow();
+
+        var orderNo = await orderNumbers.NextAsync(cancellationToken);
+        var deadline = timeProvider.GetAddisAbabaToday().AddDays(7);
+        var created = Order.Create(
+            orderNo: orderNo,
+            clientId: client.Id,
+            title: title,
+            specifications: new OrderSpecifications(specifications),
+            deadline: deadline,
+            paymentTerms: PaymentTerms.OnDelivery,
+            lines: lines,
+            actorId: fmId,
+            createdAt: now);
+
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to seed '{title}': {created.Error?.Code}");
+        }
+
+        var order = created.Value;
+        var jpegBytes = CreateSampleProofJpeg();
+        var fileId = Guid.CreateVersion7();
+        var objectKey = $"files/{now:yyyy/MM}/{fileId:N}.jpg";
+        var thumbnailKey = $"thumbnails/{now:yyyy/MM}/{fileId:N}.png";
+
+        await fileStore.EnsureBucketAsync(cancellationToken);
+        using (var jpegStream = new MemoryStream(jpegBytes, writable: false))
+        {
+            var thumb = await thumbnailGenerator.GenerateThumbnailAsync(
+                jpegStream,
+                ".jpg",
+                "image/jpeg",
+                maxDimensionPx: 400,
+                cancellationToken);
+            jpegStream.Position = 0;
+
+            await fileStore.PutAsync(objectKey, jpegStream, "image/jpeg", cancellationToken);
+
+            if (thumb is not null)
+            {
+                using var thumbStream = new MemoryStream(thumb.Bytes, writable: false);
+                await fileStore.PutAsync(thumbnailKey, thumbStream, thumb.ContentType, cancellationToken);
+            }
+            else
+            {
+                thumbnailKey = null!;
+            }
+        }
+
+        var storedFileResult = StoredFile.Create(
+            "proof-v1.jpg",
+            "image/jpeg",
+            jpegBytes.Length,
+            objectKey,
+            thumbnailKey,
+            designerId,
+            now,
+            order.Id,
+            fileId);
+
+        if (!storedFileResult.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to create seed proof file for '{title}': {storedFileResult.Error?.Code}");
+        }
+
+        var startResult = order.Apply(
+            "start-design",
+            new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(1), DesignerId: designerId));
+        var uploadResult = order.Apply(
+            "upload-proof",
+            new OrderActionContext(Role.Designer, designerId, now.AddMinutes(2), FileIds: [storedFileResult.Value.Id]));
+        var shareResult = order.Apply(
+            "mark-proof-shared",
+            new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(3), ShareChannel: ShareChannel.Telegram));
+        var approveResult = order.Apply(
+            "log-design-decision",
+            new OrderActionContext(
+                Role.FirstManager,
+                fmId,
+                now.AddMinutes(4),
+                Decision: ClientDecision.Approved,
+                ClientContact: "Client Phone"));
+        var autoStartResult = order.Apply(
+            "auto-start-sample",
+            new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(4)));
+
+        if (!startResult.IsSuccess
+            || !uploadResult.IsSuccess
+            || !shareResult.IsSuccess
+            || !approveResult.IsSuccess
+            || !autoStartResult.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to transition seeded order '{title}' to SampleInProduction.");
+        }
+
+        var createdTickets = new List<ProductionTicket>();
+        foreach (var evt in autoStartResult.Value.OfType<SampleTicketCreatedEvent>())
+        {
+            var ticketResult = ProductionTicket.CreateSample(
+                evt.OrderId,
+                evt.OrderLineId,
+                evt.Floor,
+                now.AddMinutes(4),
+                evt.Notes,
+                order.SampleRevisions);
+            if (!ticketResult.IsSuccess)
+            {
+                throw new InvalidOperationException($"Failed to create sample ticket for '{title}': {ticketResult.Error?.Code}");
+            }
+
+            createdTickets.Add(ticketResult.Value);
+        }
+
+        db.Orders.Add(order);
+        db.StoredFiles.Add(storedFileResult.Value);
+        db.ProductionTickets.AddRange(createdTickets);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return (client, order, createdTickets.OrderBy(t => t.Floor).ToList());
     }
 
     private async Task<Guid> ResolveUserIdAsync(string userName, CancellationToken cancellationToken)

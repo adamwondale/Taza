@@ -7,6 +7,7 @@ using Taza.Application.Features.Notifications;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Stock;
 using Taza.Application.Features.Suppliers;
+using Taza.Application.Features.Tickets;
 using Taza.Application.Files;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
@@ -1124,5 +1125,59 @@ internal sealed class FakeMaterialRepository(FakeOrderRepository orderRepo) : IM
                 Requirements.Where(r => r.OrderId == o.Id).ToList()))
             .ToList();
         return Task.FromResult(list);
+    }
+}
+
+internal sealed class FakeTicketRepository : ITicketRepository
+{
+    public List<ProductionTicket> Tickets { get; } = [];
+
+    public Task<ProductionTicket?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Tickets.FirstOrDefault(t => t.Id == id));
+
+    public Task<IReadOnlyList<ProductionTicket>> GetByOrderIdAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<ProductionTicket> list = Tickets
+            .Where(t => t.OrderId == orderId)
+            .OrderBy(t => t.Revision)
+            .ThenBy(t => t.CreatedAt)
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task<IReadOnlyList<ProductionTicket>> ListAsync(
+        int? floor,
+        ProductionTicketStatus? status,
+        CancellationToken cancellationToken = default)
+    {
+        IEnumerable<ProductionTicket> query = Tickets;
+        if (floor is { } f)
+        {
+            query = query.Where(t => t.Floor == f);
+        }
+
+        if (status is { } s)
+        {
+            query = query.Where(t => t.Status == s);
+        }
+
+        IReadOnlyList<ProductionTicket> list = query
+            .OrderBy(t => t.CreatedAt)
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task AddAsync(ProductionTicket ticket, CancellationToken cancellationToken = default)
+    {
+        Tickets.Add(ticket);
+        return Task.CompletedTask;
+    }
+
+    public Task AddRangeAsync(IEnumerable<ProductionTicket> tickets, CancellationToken cancellationToken = default)
+    {
+        Tickets.AddRange(tickets);
+        return Task.CompletedTask;
     }
 }

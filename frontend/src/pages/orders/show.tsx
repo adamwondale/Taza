@@ -27,6 +27,7 @@ import { AllowedActions } from '../../components/AllowedActions';
 import { DualDate } from '../../components/DualDate';
 import { Money } from '../../components/Money';
 import { OrderMaterialsTab } from '../../components/OrderMaterialsTab';
+import { OrderSamplesPanel } from '../../components/OrderSamplesPanel';
 import { ProofGallery } from '../../components/ProofGallery';
 import { StatusBadge } from '../../components/StatusBadge';
 import { useMediaQuery } from '../../components/useMediaQuery';
@@ -109,6 +110,7 @@ export function OrderShowPage() {
     || (order.proofs?.length ?? 0) > 0
     || order.assignedDesignerId !== null
     || order.designRevisions > 0;
+  const showSampleSection = true;
 
   async function handleDuplicate() {
     if (!order) {
@@ -293,6 +295,10 @@ export function OrderShowPage() {
             <ProofGallery proofs={order.proofs ?? []} />
           </Space>
         </Card>
+      )}
+
+      {showSampleSection && (
+        <OrderSamplesPanel order={order} onOrderUpdated={() => { void query.refetch(); }} />
       )}
 
       <Card title={t('orders.details')}>

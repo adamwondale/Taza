@@ -65,7 +65,7 @@
 
 ## Exit checklist
 
-- [ ] All UT-07, E2E-07 pass on 4 viewports (`@floor` tests mandatory on mobile and small) + full regression
+- [x] All UT-07, E2E-07 pass on 4 viewports (`@floor` tests mandatory on mobile and small) + full regression
 
 ## Open questions
 

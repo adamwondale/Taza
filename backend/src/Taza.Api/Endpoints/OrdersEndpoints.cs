@@ -107,6 +107,49 @@ public static class OrdersEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        group.MapPost("/{id:guid}/actions/skip-sample", SkipSampleAsync)
+            .RequireAuthorization(Permissions.OrdersSkipSample)
+            .WithName("SkipSample")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/actions/mark-sample-presented", MarkSamplePresentedAsync)
+            .RequireAuthorization(Permissions.OrdersLogDecision)
+            .WithName("MarkSamplePresented")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/actions/log-sample-decision", LogSampleDecisionAsync)
+            .RequireAuthorization(Permissions.OrdersLogDecision)
+            .WithName("LogSampleDecision")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/actions/authorize-mass-production", AuthorizeMassProductionAsync)
+            .RequireAuthorization(Permissions.OrdersAuthorizeProduction)
+            .WithName("AuthorizeMassProduction")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch("/{id:guid}/sample-required", UpdateSampleRequiredAsync)
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .WithName("UpdateSampleRequired")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         return endpoints;
     }
 
@@ -275,6 +318,76 @@ public static class OrdersEndpoints
         return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
     }
 
+    private static async Task<IResult> SkipSampleAsync(
+        Guid id,
+        SkipSampleHandler handler,
+        CancellationToken cancellationToken,
+        OrderActionRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new SkipSampleCommand(id, request?.Reason, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> MarkSamplePresentedAsync(
+        Guid id,
+        MarkSamplePresentedHandler handler,
+        CancellationToken cancellationToken,
+        OrderActionRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new MarkSamplePresentedCommand(id, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> LogSampleDecisionAsync(
+        Guid id,
+        LogSampleDecisionHandler handler,
+        CancellationToken cancellationToken,
+        LogSampleDecisionRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new LogSampleDecisionCommand(
+                id,
+                request?.Decision,
+                request?.Scope,
+                request?.LineIds,
+                request?.ClientContact,
+                request?.Notes,
+                request?.Reason,
+                request?.EvidenceFileId,
+                request?.Outcome,
+                request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> AuthorizeMassProductionAsync(
+        Guid id,
+        AuthorizeMassProductionStubHandler handler,
+        CancellationToken cancellationToken,
+        OrderActionRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new AuthorizeMassProductionCommand(id, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> UpdateSampleRequiredAsync(
+        Guid id,
+        UpdateSampleRequiredHandler handler,
+        CancellationToken cancellationToken,
+        UpdateSampleRequiredRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new UpdateSampleRequiredCommand(id, request?.SampleRequired ?? true, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
     public sealed record UpdateOrderRequest(
         Guid ClientId,
         string Title,
@@ -304,5 +417,20 @@ public static class OrdersEndpoints
         string? Reason = null,
         Guid? EvidenceFileId = null,
         DesignRejectOutcome? Outcome = null,
+        int? RowVersion = null);
+
+    public sealed record LogSampleDecisionRequest(
+        ClientDecision? Decision = null,
+        SampleChangeScope? Scope = null,
+        IReadOnlyList<Guid>? LineIds = null,
+        string? ClientContact = null,
+        string? Notes = null,
+        string? Reason = null,
+        Guid? EvidenceFileId = null,
+        DesignRejectOutcome? Outcome = null,
+        int? RowVersion = null);
+
+    public sealed record UpdateSampleRequiredRequest(
+        bool SampleRequired = true,
         int? RowVersion = null);
 }

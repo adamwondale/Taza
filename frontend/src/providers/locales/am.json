@@ -36,7 +36,63 @@
     "welcome": "እንኳን ደህና መጡ፣ {{name}}።"
   },
   "floor": {
-    "title": "የወለል ሥራዎች"
+    "title": "የወለል ሥራዎች",
+    "floorBadge": "ወለል {{floor}}",
+    "empty": "በወለልዎ ላይ ምንም ትኬት የለም",
+    "allStatuses": "ሁሉም",
+    "status": {
+      "queued": "በተራ ላይ",
+      "inProgress": "በሂደት ላይ",
+      "paused": "ቆሟል",
+      "ready": "ዝግጁ",
+      "completed": "ተጠናቋል"
+    },
+    "types": {
+      "sample": "ናሙና",
+      "mass": "ጅምላ ምርት"
+    },
+    "fields": {
+      "client": "ደንበኛ",
+      "quantity": "ብዛት",
+      "targetQty": "የናሙና ኢላማ",
+      "deadline": "መጨረሻ ቀን",
+      "specs": "ዝርዝር መግለጫ",
+      "assigned": "የተመደቡ ሰራተኞች",
+      "unassigned": "ያልተመደበ",
+      "revision": "ክለሳ {{revision}}",
+      "notes": "የክለሳ ማስታወሻ",
+      "pauseReason": "የማቆም ምክንያት",
+      "approvedProof": "የጸደቀ ፕሩፍ",
+      "materials": "ግብዓቶች",
+      "samplePhotos": "የናሙና ፎቶዎች",
+      "noPhotos": "እስካሁን ምንም የናሙና ፎቶ አልተጫነም"
+    },
+    "actions": {
+      "assign": "ሰራተኞችን መድብ",
+      "assignTitle": "የወለል ሰራተኞችን መድብ",
+      "selectOperators": "ሰራተኞች",
+      "selectOperatorsPlaceholder": "ለዚህ ወለል ሰራተኞችን ይምረጡ",
+      "start": "ጀምር",
+      "pause": "አቁም",
+      "pauseTitle": "ትኬት አቁም",
+      "pauseReasonLabel": "የማቆም ምክንያት",
+      "pauseReasonPlaceholder": "የማቆም ምክንያት ያስገቡ",
+      "pausePresets": {
+        "machineBreakdown": "የማሽን ብልሽት",
+        "materialShortage": "የግብዓት እጥረት",
+        "other": "ሌላ"
+      },
+      "uploadPhoto": "የናሙና ፎቶ አንሳ / ጫን",
+      "markReady": "ናሙና ዝግጁ ነው",
+      "refresh": "አድስ"
+    },
+    "messages": {
+      "assigned": "ሰራተኞች ተመድበዋል",
+      "started": "ትኬቱ ተጀምሯል",
+      "paused": "ትኬቱ ቆሟል",
+      "photoUploaded": "የናሙና ፎቶ ተጭኗል",
+      "markedReady": "ናሙና ዝግጁ ተብሎ ተመዝግቧል"
+    }
   },
   "orders": {
     "title": "ትዕዛዞች",
@@ -179,6 +235,16 @@
       "upload-proof": "ፕሩፍ ጫን",
       "mark-proof-shared": "ፕሩፍ አጋራ",
       "log-design-decision": "የዲዛይን ውሳኔ መዝግብ",
+      "skip-sample": "ናሙና ዝለል",
+      "mark-sample-presented": "ናሙና ለደንበኛ አቅርብ",
+      "log-sample-decision": "የናሙና ውሳኔ መዝግብ",
+      "auto-start-sample": "ናሙና ተጀምሯል",
+      "mark-sample-ready": "ናሙና ዝግጁ ተብሎ ተመዝግቧል",
+      "scope": "የለውጥ ወሰን",
+      "scopeSample": "ናሙና ብቻ (የናሙና ትኬት እንደገና ክፈት)",
+      "scopeDesign": "ዲዛይን (ወደ ዲዛይን ደረጃ መልስ)",
+      "lines": "የሚመለከታቸው መስመሮች",
+      "linesAllHint": "ባዶ ይተዉት ወይም መስመሮችን ይምረጡ (በነባሪ ሁሉም የምርት መስመሮች)",
       "assignDesigner": "የተመደበ ዲዛይነር (አማራጭ)",
       "unassignedOption": "ያልተመደበ ተወው (ዲዛይነሮች ራሳቸውን መመደብ ይችላሉ)",
       "shareChannel": "የማጋሪያ መንገድ",
@@ -199,6 +265,26 @@
       "assignedDesigner": "የተመደበ ዲዛይነር",
       "unassigned": "ያልተመደበ",
       "revisions": "የዲዛይን ክለሳዎች"
+    },
+    "sample": {
+      "title": "ናሙና እና የደረጃ 2 ማጽደቂያ",
+      "revisions": "የናሙና ክለሳዎች",
+      "sampleRequired": "ናሙና ያስፈልጋል",
+      "sampleRequiredLocked": "ዲዛይን ከጸደቀ በኋላ ተቆልፏል",
+      "tickets": "የናሙና ትኬቶች",
+      "noTickets": "እስካሁን ምንም የናሙና ትኬት አልተፈጠረም",
+      "photos": "የናሙና ፎቶዎች",
+      "noPhotos": "እስካሁን ምንም የናሙና ፎቶ አልተጫነም",
+      "floor": "ወለል {{floor}}",
+      "unassigned": "ያልተመደበ",
+      "revision": "ክለሳ {{revision}}",
+      "notes": "ማስታወሻ",
+      "pauseReason": "የማቆም ምክንያት",
+      "updated": "የናሙና መስፈርት ተዘምኗል",
+      "scopes": {
+        "sample": "ናሙና",
+        "design": "ዲዛይን"
+      }
     },
     "shareChannels": {
       "telegram": "ቴሌግራም",
@@ -598,6 +684,7 @@
     "ORDER_NOT_ASSIGNED": "ይህ ትዕዛዝ ለእርስዎ አልተመደበም።",
     "ORDER_PROOF_FILE_REQUIRED": "ከማስገባትዎ በፊት ቢያንስ አንድ የፕሩፍ ፋይል ይጫኑ።",
     "ORDER_NOTES_REQUIRED": "እባክዎ የተጠየቁትን ማስተካከያዎች የሚገልጽ ማስታወሻ ያስገቡ።",
+    "ORDER_SAMPLE_PHOTO_REQUIRED": "ዝግጁ ከማለትዎ በፊት ቢያንስ አንድ የናሙና ፎቶ ይጫኑ።",
     "STOCK_INSUFFICIENT": "ለዚህ ድርጊት በቂ ክምችት የለም።",
     "STOCK_NEGATIVE_NOT_ALLOWED": "የክምችት ቀሪ ከዜሮ በታች መውረድ አይችልም።",
     "STOCK_DAMAGE_NOT_PENDING": "ይህ የጉዳት ጥያቄ ቀድሞ ውሳኔ ተሰጥቶበታል።",

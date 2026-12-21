@@ -10,6 +10,7 @@ using Taza.Application.Features.Orders;
 using Taza.Application.Features.Profile;
 using Taza.Application.Features.Stock;
 using Taza.Application.Features.Suppliers;
+using Taza.Application.Features.Tickets;
 using Taza.Application.Features.Users;
 using Taza.Domain.Orders;
 
@@ -59,6 +60,18 @@ public static class DependencyInjection
         services.AddScoped<LogDesignDecisionHandler>();
         services.AddScoped<SelfAssignOrderHandler>();
         services.AddScoped<ListDesignQueueHandler>();
+        services.AddScoped<SkipSampleHandler>();
+        services.AddScoped<MarkSamplePresentedHandler>();
+        services.AddScoped<LogSampleDecisionHandler>();
+        services.AddScoped<UpdateSampleRequiredHandler>();
+        services.AddScoped<AuthorizeMassProductionStubHandler>();
+        services.AddScoped<ListTicketsHandler>();
+        services.AddScoped<ListTicketOperatorsHandler>();
+        services.AddScoped<GetTicketHandler>();
+        services.AddScoped<AssignTicketHandler>();
+        services.AddScoped<ChangeTicketStatusHandler>();
+        services.AddScoped<AddTicketPhotosHandler>();
+        services.AddScoped<MarkSampleReadyHandler>();
         services.AddScoped<UploadFileHandler>();
         services.AddScoped<GetFileHandler>();
         services.AddScoped<GetFileThumbnailHandler>();

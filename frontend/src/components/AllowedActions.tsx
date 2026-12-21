@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useInvalidate } from '@refinedev/core';
-import { Alert, App as AntApp, Button, Drawer, Form, Input, Modal, Select, Space, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Drawer, Form, Input, Modal, Radio, Select, Space, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clientDecisions, designRejectOutcomes, shareChannels } from '../api/contracts';
@@ -18,6 +18,7 @@ import { downloadFile } from '../api/files';
 import { runOrderAction } from '../api/orders';
 import { useSession } from '../api/session';
 import { listUsers } from '../api/users';
+import type { SampleChangeScope } from '../api/tickets';
 import { ProofUploadPanel } from './ProofUploadPanel';
 import { useMediaQuery } from './useMediaQuery';
 
@@ -35,6 +36,8 @@ type ShareProofValues = {
 
 type LogDecisionValues = {
   decision: ClientDecision;
+  scope?: SampleChangeScope;
+  lineIds?: string[];
   clientContact?: string;
   notes?: string;
   outcome?: DesignRejectOutcome;
@@ -43,10 +46,17 @@ type LogDecisionValues = {
 const modalActions = new Set([
   'hold',
   'cancel',
+  'skip-sample',
   'start-design',
   'upload-proof',
   'mark-proof-shared',
   'log-design-decision',
+  'log-sample-decision',
+]);
+
+const forceModalActions = new Set([
+  'skip-sample',
+  'log-sample-decision',
 ]);
 
 export function AllowedActions({
@@ -76,7 +86,9 @@ export function AllowedActions({
   const [evidenceFiles, setEvidenceFiles] = useState<StoredFile[]>([]);
 
   const watchedDecision = Form.useWatch('decision', decisionForm);
+  const watchedScope = Form.useWatch('scope', decisionForm);
   const watchedOutcome = Form.useWatch('outcome', decisionForm);
+  const productionLines = order.lines.filter((l) => l.kind === 'print' || l.kind === 'garment');
   const canCancel = user?.permissions.includes('orders.cancel') ?? false;
   const availableOutcomes = canCancel
     ? designRejectOutcomes
@@ -140,7 +152,11 @@ export function AllowedActions({
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === 'ORDER_REASON_REQUIRED' && pendingAction) {
         reasonForm.setFields([{ name: 'reason', errors: [failure.message] }]);
-      } else if (failure instanceof ApiError && failure.code === 'ORDER_NOTES_REQUIRED' && pendingAction === 'log-design-decision') {
+      } else if (
+        failure instanceof ApiError
+        && failure.code === 'ORDER_NOTES_REQUIRED'
+        && (pendingAction === 'log-design-decision' || pendingAction === 'log-sample-decision')
+      ) {
         decisionForm.setFields([{ name: 'notes', errors: [failure.message] }]);
       } else {
         setError(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
@@ -154,6 +170,12 @@ export function AllowedActions({
     setError(null);
     if (modalActions.has(action)) {
       resetAllForms();
+      if (action === 'log-sample-decision') {
+        decisionForm.setFieldsValue({
+          scope: 'sample',
+          lineIds: productionLines.map((l) => l.id),
+        });
+      }
       setPendingAction(action);
       return;
     }
@@ -174,7 +196,7 @@ export function AllowedActions({
     : null;
 
   function renderDialogContent() {
-    if (pendingAction === 'hold' || pendingAction === 'cancel') {
+    if (pendingAction === 'hold' || pendingAction === 'cancel' || pendingAction === 'skip-sample') {
       return (
         <Form<ReasonValues>
           form={reasonForm}
@@ -346,7 +368,8 @@ export function AllowedActions({
       );
     }
 
-    if (pendingAction === 'log-design-decision') {
+    if (pendingAction === 'log-design-decision' || pendingAction === 'log-sample-decision') {
+      const isSampleDecision = pendingAction === 'log-sample-decision';
       const notesRequired = watchedDecision === 'changesRequested' || watchedDecision === 'rejected';
       return (
         <Form<LogDecisionValues>
@@ -354,8 +377,15 @@ export function AllowedActions({
           layout="vertical"
           onFinish={(values) => {
             const notes = values.notes?.trim() || null;
-            void executeAction('log-design-decision', {
+            const scope = isSampleDecision && values.decision === 'changesRequested'
+              ? (values.scope ?? 'sample')
+              : null;
+            const lineIds = isSampleDecision && values.decision === 'changesRequested' && scope === 'sample'
+              ? (values.lineIds && values.lineIds.length > 0 ? values.lineIds : productionLines.map((l) => l.id))
+              : null;
+            void executeAction(pendingAction, {
               decision: values.decision,
+              ...(isSampleDecision ? { scope, lineIds } : {}),
               clientContact: values.clientContact?.trim() || null,
               notes,
               reason: values.decision === 'rejected' ? notes : null,
@@ -380,6 +410,39 @@ export function AllowedActions({
               }))}
             />
           </Form.Item>
+          {isSampleDecision && watchedDecision === 'changesRequested' && (
+            <>
+              <Form.Item
+                name="scope"
+                label={t('orders.actions.scope')}
+                rules={[{ required: true, message: t('common.required') }]}
+              >
+                <Radio.Group data-testid="decision-scope">
+                  <Space direction="vertical" size={6}>
+                    <Radio value="sample">{t('orders.actions.scopeSample')}</Radio>
+                    <Radio value="design">{t('orders.actions.scopeDesign')}</Radio>
+                  </Space>
+                </Radio.Group>
+              </Form.Item>
+              {(watchedScope ?? 'sample') === 'sample' && productionLines.length > 0 && (
+                <Form.Item
+                  name="lineIds"
+                  label={t('orders.actions.lines')}
+                  extra={t('orders.actions.linesAllHint')}
+                >
+                  <Select<string[]>
+                    mode="multiple"
+                    virtual={false}
+                    size="large"
+                    options={productionLines.map((line) => ({
+                      value: line.id,
+                      label: `${line.description} (${line.quantity} ${line.unit})`,
+                    }))}
+                  />
+                </Form.Item>
+              )}
+            </>
+          )}
           <Form.Item name="clientContact" label={t('orders.actions.clientContact')}>
             <Input
               data-testid="decision-contact"
@@ -435,7 +498,7 @@ export function AllowedActions({
             size="large"
             block={!desktop}
             danger={watchedDecision === 'rejected' && watchedOutcome === 'cancel'}
-            loading={loadingAction === 'log-design-decision'}
+            loading={loadingAction === pendingAction}
             data-testid="decision-confirm"
           >
             {t('orders.actions.confirm')}
@@ -447,7 +510,11 @@ export function AllowedActions({
     return null;
   }
 
-  if (order.allowedActions.length === 0 && order.blockedActions.length === 0) {
+  const visibleAllowedActions = order.status === 'awaitingSampleApproval'
+    ? order.allowedActions.filter((a) => a !== 'authorize-mass-production')
+    : order.allowedActions;
+
+  if (visibleAllowedActions.length === 0 && order.blockedActions.length === 0) {
     return null;
   }
 
@@ -455,7 +522,7 @@ export function AllowedActions({
     <div className="order-allowed-actions">
       {error && !pendingAction && <Alert className="form-notice" showIcon type="error" message={error} />}
       <Space wrap align="start">
-        {order.allowedActions.map((action) => (
+        {visibleAllowedActions.map((action) => (
           <Button
             key={action}
             size="large"
@@ -465,6 +532,8 @@ export function AllowedActions({
               || action === 'upload-proof'
               || action === 'mark-proof-shared'
               || action === 'log-design-decision'
+              || action === 'mark-sample-presented'
+              || action === 'log-sample-decision'
                 ? 'primary'
                 : 'default'
             }
@@ -492,7 +561,7 @@ export function AllowedActions({
         ))}
       </Space>
 
-      {desktop ? (
+      {desktop || (pendingAction !== null && forceModalActions.has(pendingAction)) ? (
         <Modal
           open={pendingAction !== null}
           title={pendingAction ? t('orders.actions.' + pendingAction, { defaultValue: pendingAction }) : ''}

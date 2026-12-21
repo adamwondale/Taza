@@ -39,6 +39,7 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<MaterialRequirement> MaterialRequirements => Set<MaterialRequirement>();
     public DbSet<ClientMaterialReceipt> ClientMaterialReceipts => Set<ClientMaterialReceipt>();
+    public DbSet<ProductionTicket> ProductionTickets => Set<ProductionTicket>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -486,6 +487,45 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             receipt.Property(x => x.QtyReceived).HasPrecision(14, 3);
             receipt.Property(x => x.ConditionNote).HasMaxLength(ClientMaterialReceipt.ConditionNoteMaxLength);
             receipt.HasIndex(x => x.MaterialRequirementId);
+        });
+
+        builder.Entity<ProductionTicket>(ticket =>
+        {
+            ticket.ToTable("production_tickets");
+            ticket.HasKey(x => x.Id);
+            ticket.Property(x => x.Id).ValueGeneratedNever();
+            ticket.Property(x => x.Type).HasConversion<string>().HasMaxLength(32).IsRequired();
+            ticket.Property(x => x.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+            ticket.Property(x => x.TargetQty).HasPrecision(14, 3);
+            ticket.Property(x => x.PauseReason).HasMaxLength(ProductionTicket.PauseReasonMaxLength);
+            ticket.Property(x => x.Notes).HasMaxLength(ProductionTicket.NotesMaxLength);
+            ticket.Property(x => x.AssignedUserIds)
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, JsonOptions),
+                    v => string.IsNullOrWhiteSpace(v)
+                        ? new List<Guid>()
+                        : JsonSerializer.Deserialize<List<Guid>>(v, JsonOptions) ?? new List<Guid>())
+                .Metadata.SetValueComparer(guidListComparer);
+            ticket.Property(x => x.AssignedUserIds).HasColumnType("jsonb");
+            ticket.Property(x => x.PhotoFileIds)
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, JsonOptions),
+                    v => string.IsNullOrWhiteSpace(v)
+                        ? new List<Guid>()
+                        : JsonSerializer.Deserialize<List<Guid>>(v, JsonOptions) ?? new List<Guid>())
+                .Metadata.SetValueComparer(guidListComparer);
+            ticket.Property(x => x.PhotoFileIds).HasColumnType("jsonb");
+            ticket.Property(x => x.RowVersion).IsConcurrencyToken();
+            ticket.HasIndex(x => new { x.Floor, x.Status });
+            ticket.HasIndex(x => x.OrderId);
+            ticket.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            ticket.HasOne<OrderLine>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderLineId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 

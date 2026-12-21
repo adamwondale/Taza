@@ -354,6 +354,7 @@ export type OrderDetail = Order & {
   approvalLogs: ApprovalLog[];
   allowedActions: string[];
   blockedActions: BlockedAction[];
+  sampleTickets?: import('./tickets').TicketSummaryDto[] | null;
 };
 
 export type CreateOrder = {
@@ -380,6 +381,8 @@ export type OrderActionRequest = {
   fileIds?: string[] | null;
   channel?: ShareChannel | null;
   decision?: ClientDecision | null;
+  scope?: import('./tickets').SampleChangeScope | null;
+  lineIds?: string[] | null;
   clientContact?: string | null;
   notes?: string | null;
   evidenceFileId?: string | null;
