@@ -53,6 +53,36 @@ public sealed record ApprovalLogDto(
 
 public sealed record BlockedActionDto(string Action, string Code);
 
+public sealed record AuthorizationPreviewLineDto(
+    Guid MaterialRequirementId,
+    Guid? OrderLineId,
+    Guid ItemId,
+    string ItemCode,
+    string ItemNameEn,
+    string ItemNameAm,
+    Guid LocationId,
+    string LocationCode,
+    string Unit,
+    decimal QuantityToDeduct,
+    decimal OnHandQty,
+    decimal ReservedQty);
+
+public sealed record AuthorizationPreviewTicketDto(
+    Guid OrderLineId,
+    string Description,
+    int Floor,
+    decimal TargetQty,
+    string Unit);
+
+public sealed record AuthorizationPreviewDto(
+    Guid OrderId,
+    string OrderNo,
+    string MaterialStatus,
+    bool CanAuthorize,
+    IReadOnlyList<string> BlockingCodes,
+    IReadOnlyList<AuthorizationPreviewLineDto> MaterialLines,
+    IReadOnlyList<AuthorizationPreviewTicketDto> TicketsToCreate);
+
 public sealed record DesignQueueItemDto(
     Guid Id,
     string OrderNo,

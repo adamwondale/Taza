@@ -243,3 +243,74 @@ public sealed class RecordClientMaterialReceiptHandler(
         }, cancellationToken);
     }
 }
+
+public sealed class GetOrderMaterialUsageHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IMaterialRepository materials,
+    IStockRepository stock)
+{
+    public async Task<Result<OrderMaterialUsageDto>> HandleAsync(
+        GetOrderMaterialUsageQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersView))
+        {
+            return Result.Failure<OrderMaterialUsageDto>(MaterialErrors.Forbidden);
+        }
+
+        var order = await orders.FindByIdAsync(query.OrderId, cancellationToken);
+        if (order is null)
+        {
+            return Result.Failure<OrderMaterialUsageDto>(MaterialErrors.OrderNotFound);
+        }
+
+        var lines = await materials.GetByOrderIdAsync(order.Id, cancellationToken);
+        var itemIds = lines.Where(l => l.ItemId is not null).Select(l => l.ItemId!.Value).Distinct().ToList();
+        var locationIds = lines.Where(l => l.LocationId is not null).Select(l => l.LocationId!.Value).Distinct().ToList();
+
+        var itemsById = itemIds.Count == 0
+            ? new Dictionary<Guid, Item>()
+            : await stock.GetItemsByIdsAsync(itemIds, cancellationToken);
+        var locationsById = locationIds.Count == 0
+            ? new Dictionary<Guid, Location>()
+            : await stock.GetLocationsByIdsAsync(locationIds, cancellationToken);
+
+        var usageLines = lines
+            .Select(line =>
+            {
+                Item? item = null;
+                if (line.ItemId is { } iid)
+                {
+                    itemsById.TryGetValue(iid, out item);
+                }
+
+                Location? loc = null;
+                if (line.LocationId is { } lid)
+                {
+                    locationsById.TryGetValue(lid, out loc);
+                }
+
+                return new MaterialUsageLineDto(
+                    line.Id,
+                    line.OrderLineId,
+                    line.ItemId,
+                    item?.Code,
+                    item?.NameEn,
+                    item?.NameAm,
+                    line.LocationId,
+                    loc?.Code,
+                    line.Description,
+                    line.Unit,
+                    line.Source.ToString(),
+                    line.Stage.ToString(),
+                    line.Quantity,
+                    line.IssuedQty,
+                    line.ReturnedQty,
+                    line.IssuedQty - line.ReturnedQty);
+            })
+            .ToList();
+
+        return Result.Success(new OrderMaterialUsageDto(order.Id, order.OrderNo, usageLines));
+    }
+}

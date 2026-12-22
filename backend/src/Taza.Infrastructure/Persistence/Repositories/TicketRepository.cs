@@ -45,4 +45,24 @@ internal sealed class TicketRepository(TazaDbContext db) : ITicketRepository
 
     public async Task AddRangeAsync(IEnumerable<ProductionTicket> tickets, CancellationToken cancellationToken = default) =>
         await db.ProductionTickets.AddRangeAsync(tickets, cancellationToken);
+
+    public async Task AddOutputAsync(ProductionOutput output, CancellationToken cancellationToken = default) =>
+        await db.ProductionOutputs.AddAsync(output, cancellationToken);
+
+    public async Task<IReadOnlyList<ProductionOutput>> GetOutputsByTicketIdsAsync(
+        IReadOnlyCollection<Guid> ticketIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (ticketIds.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = ticketIds.Distinct().ToArray();
+        return await db.ProductionOutputs
+            .Where(o => ids.Contains(o.TicketId))
+            .OrderByDescending(o => o.Date)
+            .ThenByDescending(o => o.CreatedAt)
+            .ToListAsync(cancellationToken);
+    }
 }

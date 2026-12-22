@@ -64,7 +64,8 @@ public static class DependencyInjection
         services.AddScoped<MarkSamplePresentedHandler>();
         services.AddScoped<LogSampleDecisionHandler>();
         services.AddScoped<UpdateSampleRequiredHandler>();
-        services.AddScoped<AuthorizeMassProductionStubHandler>();
+        services.AddScoped<AuthorizeMassProductionHandler>();
+        services.AddScoped<GetAuthorizationPreviewHandler>();
         services.AddScoped<ListTicketsHandler>();
         services.AddScoped<ListTicketOperatorsHandler>();
         services.AddScoped<GetTicketHandler>();
@@ -72,6 +73,8 @@ public static class DependencyInjection
         services.AddScoped<ChangeTicketStatusHandler>();
         services.AddScoped<AddTicketPhotosHandler>();
         services.AddScoped<MarkSampleReadyHandler>();
+        services.AddScoped<LogProductionOutputHandler>();
+        services.AddScoped<ReportProductionCompleteHandler>();
         services.AddScoped<UploadFileHandler>();
         services.AddScoped<GetFileHandler>();
         services.AddScoped<GetFileThumbnailHandler>();
@@ -90,6 +93,7 @@ public static class DependencyInjection
         services.AddScoped<MarkNotificationReadHandler>();
         services.AddScoped<MaterialAllocator>();
         services.AddScoped<GetOrderMaterialsHandler>();
+        services.AddScoped<GetOrderMaterialUsageHandler>();
         services.AddScoped<ReplaceOrderMaterialsHandler>();
         services.AddScoped<RecordClientMaterialReceiptHandler>();
         services.AddSingleton<IDepositPolicy, DefaultDepositPolicy>();

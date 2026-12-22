@@ -66,6 +66,64 @@ export interface RecordClientReceiptInput {
   conditionNote?: string | null;
 }
 
+export interface AuthorizationPreviewLineDto {
+  materialRequirementId: string;
+  orderLineId: string | null;
+  itemId: string;
+  itemCode: string;
+  itemNameEn: string;
+  itemNameAm: string;
+  locationId: string;
+  locationCode: string;
+  unit: string;
+  quantityToDeduct: number;
+  onHandQty: number;
+  reservedQty: number;
+}
+
+export interface AuthorizationPreviewTicketDto {
+  orderLineId: string;
+  description: string;
+  floor: number;
+  targetQty: number;
+  unit: string;
+}
+
+export interface AuthorizationPreviewDto {
+  orderId: string;
+  orderNo: string;
+  materialStatus: string;
+  canAuthorize: boolean;
+  blockingCodes: string[];
+  materialLines: AuthorizationPreviewLineDto[];
+  ticketsToCreate: AuthorizationPreviewTicketDto[];
+}
+
+export interface MaterialUsageLineDto {
+  materialRequirementId: string;
+  orderLineId: string | null;
+  itemId: string | null;
+  itemCode: string | null;
+  itemNameEn: string | null;
+  itemNameAm: string | null;
+  locationId: string | null;
+  locationCode: string | null;
+  description: string;
+  unit: string;
+  source: MaterialSource;
+  stage: MaterialStage;
+  plannedQty: number;
+  issuedQty: number;
+  returnedQty: number;
+  netUsedQty: number;
+}
+
+export interface OrderMaterialUsageDto {
+  orderId: string;
+  orderNo: string;
+  lines: MaterialUsageLineDto[];
+}
+
 async function request(path: string, method = 'GET', body?: unknown) {
   const response = await authenticatedFetch(
     new Request(new URL(apiBaseUrl + path, window.location.origin), {
@@ -113,4 +171,18 @@ export async function recordClientMaterialReceipt(
     body,
   );
   return response.json() as Promise<OrderMaterialsDto>;
+}
+
+export async function getAuthorizationPreview(orderId: string): Promise<AuthorizationPreviewDto> {
+  const response = await request(
+    '/api/orders/' + encodeURIComponent(orderId) + '/authorization-preview',
+  );
+  return response.json() as Promise<AuthorizationPreviewDto>;
+}
+
+export async function getOrderMaterialUsage(orderId: string): Promise<OrderMaterialUsageDto> {
+  const response = await request(
+    '/api/orders/' + encodeURIComponent(orderId) + '/materials/usage',
+  );
+  return response.json() as Promise<OrderMaterialUsageDto>;
 }

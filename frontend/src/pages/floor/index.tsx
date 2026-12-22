@@ -1,8 +1,10 @@
 import {
   CameraOutlined,
   CheckCircleOutlined,
+  DeleteOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
+  PlusOutlined,
   ReloadOutlined,
   UserAddOutlined,
 } from '@ant-design/icons';
@@ -15,6 +17,7 @@ import {
   Form,
   Input,
   Modal,
+  Progress,
   Segmented,
   Select,
   Space,
@@ -27,13 +30,15 @@ import { useTranslation } from 'react-i18next';
 import type { StoredFile } from '../../api/contracts';
 import { fetchFileBlob, uploadFile } from '../../api/files';
 import { useSession } from '../../api/session';
-import type { ProductionTicketStatus, TicketDto, TicketUserDto } from '../../api/tickets';
+import type { MaterialAdjustmentInput, ProductionTicketStatus, TicketDto, TicketUserDto } from '../../api/tickets';
 import {
   addTicketPhotos,
   assignTicket,
   changeTicketStatus,
+  completeTicket,
   listTicketOperators,
   listTickets,
+  logProductionOutput,
   markSampleReady,
 } from '../../api/tickets';
 import { DualDate } from '../../components/DualDate';
@@ -123,12 +128,28 @@ type AssignFormValues = {
 
 type FilterValue = 'all' | ProductionTicketStatus;
 
+type AdjustmentDraftRow = {
+  key: string;
+  materialRequirementId: string;
+  quantity: string;
+};
+
+let adjustmentRowCounter = 0;
+
+function nextAdjustmentKey(): string {
+  adjustmentRowCounter += 1;
+  return `adj-${adjustmentRowCounter}`;
+}
+
 export function FloorPage() {
   const { t } = useTranslation();
   const { message } = AntApp.useApp();
   const { user } = useSession();
   const canAssign = user?.permissions.includes('tickets.assign') ?? false;
   const canUpdateOwn = user?.permissions.includes('tickets.update-own') ?? false;
+  const canReportOutput = user?.permissions.includes('tickets.report-output') ?? false;
+  const canComplete = user?.permissions.includes('tickets.complete') ?? false;
+  const isSecondManager = user?.role === 'secondManager';
 
   const [statusFilter, setStatusFilter] = useState<FilterValue>('all');
   const [tickets, setTickets] = useState<TicketDto[]>([]);
@@ -144,6 +165,17 @@ export function FloorPage() {
 
   const [pauseModalTicket, setPauseModalTicket] = useState<TicketDto | null>(null);
   const [pauseForm] = Form.useForm<PauseFormValues>();
+
+  const [goodInputs, setGoodInputs] = useState<Record<string, string>>({});
+  const [wasteInputs, setWasteInputs] = useState<Record<string, string>>({});
+  const [sizeInputs, setSizeInputs] = useState<Record<string, Record<string, string>>>({});
+  const [outputNotes, setOutputNotes] = useState<Record<string, string>>({});
+
+  const [completeModalTicket, setCompleteModalTicket] = useState<TicketDto | null>(null);
+  const [completeError, setCompleteError] = useState<string | null>(null);
+  const [overrideReason, setOverrideReason] = useState('');
+  const [extraRows, setExtraRows] = useState<AdjustmentDraftRow[]>([]);
+  const [returnRows, setReturnRows] = useState<AdjustmentDraftRow[]>([]);
 
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -314,6 +346,142 @@ export function FloorPage() {
     }
   }
 
+  async function handleLogOutput(ticket: TicketDto) {
+    const hasSizeBreakdown = (ticket.sizeProgress?.length ?? 0) > 0;
+    const notes = outputNotes[ticket.id]?.trim() || null;
+
+    if (hasSizeBreakdown) {
+      const entries = sizeInputs[ticket.id] ?? {};
+      const parsed: Array<{ size: string; goodQty: number }> = [];
+      for (const sp of ticket.sizeProgress ?? []) {
+        const raw = entries[sp.size]?.trim() ?? '';
+        if (!raw) continue;
+        const val = Number(raw);
+        if (!Number.isFinite(val) || val < 0) {
+          setTicketError(ticket.id, t('floor.output.invalidNumber'));
+          return;
+        }
+        if (val > 0) {
+          parsed.push({ size: sp.size, goodQty: val });
+        }
+      }
+      if (parsed.length === 0) {
+        setTicketError(ticket.id, t('floor.output.invalidNumber'));
+        return;
+      }
+
+      setBusyTicketId(ticket.id);
+      try {
+        let updated = ticket;
+        for (const entry of parsed) {
+          updated = await logProductionOutput(ticket.id, {
+            goodQty: entry.goodQty,
+            wasteQty: 0,
+            size: entry.size,
+            notes,
+          });
+        }
+        replaceTicket(updated);
+        setSizeInputs((prev) => ({ ...prev, [ticket.id]: {} }));
+        setOutputNotes((prev) => ({ ...prev, [ticket.id]: '' }));
+        void message.success(t('floor.messages.outputLogged'));
+      } catch (failure) {
+        setTicketError(ticket.id, failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+      } finally {
+        setBusyTicketId(null);
+      }
+      return;
+    }
+
+    const rawGood = goodInputs[ticket.id]?.trim() ?? '';
+    const rawWaste = wasteInputs[ticket.id]?.trim() ?? '0';
+    const goodQty = rawGood === '' ? 0 : Number(rawGood);
+    const wasteQty = rawWaste === '' ? 0 : Number(rawWaste);
+    if (!Number.isFinite(goodQty) || goodQty < 0 || !Number.isFinite(wasteQty) || wasteQty < 0) {
+      setTicketError(ticket.id, t('floor.output.invalidNumber'));
+      return;
+    }
+
+    setBusyTicketId(ticket.id);
+    try {
+      const updated = await logProductionOutput(ticket.id, {
+        goodQty,
+        wasteQty,
+        notes,
+      });
+      replaceTicket(updated);
+      setGoodInputs((prev) => ({ ...prev, [ticket.id]: '' }));
+      setWasteInputs((prev) => ({ ...prev, [ticket.id]: '' }));
+      setOutputNotes((prev) => ({ ...prev, [ticket.id]: '' }));
+      void message.success(t('floor.messages.outputLogged'));
+    } catch (failure) {
+      setTicketError(ticket.id, failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+    } finally {
+      setBusyTicketId(null);
+    }
+  }
+
+  function openCompleteModal(ticket: TicketDto) {
+    setCompleteModalTicket(ticket);
+    setCompleteError(null);
+    setOverrideReason('');
+    setExtraRows([]);
+    setReturnRows([]);
+  }
+
+  function closeCompleteModal() {
+    setCompleteModalTicket(null);
+    setCompleteError(null);
+    setOverrideReason('');
+    setExtraRows([]);
+    setReturnRows([]);
+  }
+
+  function parseAdjustments(rows: AdjustmentDraftRow[]): MaterialAdjustmentInput[] | null {
+    const result: MaterialAdjustmentInput[] = [];
+    for (const row of rows) {
+      const qty = Number(row.quantity);
+      if (!row.materialRequirementId || !Number.isFinite(qty) || qty <= 0) {
+        return null;
+      }
+      result.push({
+        materialRequirementId: row.materialRequirementId,
+        quantity: qty,
+      });
+    }
+    return result;
+  }
+
+  async function handleCompleteSubmit() {
+    if (!completeModalTicket) {
+      return;
+    }
+    const extraIssued = parseAdjustments(extraRows);
+    const returned = parseAdjustments(returnRows);
+    if (extraIssued === null || returned === null) {
+      setCompleteError(t('floor.output.invalidNumber'));
+      return;
+    }
+
+    setBusyTicketId(completeModalTicket.id);
+    setCompleteError(null);
+    try {
+      const updated = await completeTicket(completeModalTicket.id, {
+        reason: overrideReason.trim() || null,
+        extraIssued,
+        returned,
+        rowVersion: completeModalTicket.rowVersion,
+      });
+      replaceTicket(updated);
+      closeCompleteModal();
+      void message.success(t('floor.messages.completed'));
+    } catch (failure) {
+      setCompleteError(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+    } finally {
+      setBusyTicketId(null);
+    }
+  }
+
   return (
     <section className="page-stack" style={{ minWidth: 0, width: '100%' }}>
       <div className="page-title users-page-heading">
@@ -340,6 +508,7 @@ export function FloorPage() {
             { label: t('floor.status.inProgress'), value: 'inProgress' },
             { label: t('floor.status.paused'), value: 'paused' },
             { label: t('floor.status.ready'), value: 'ready' },
+            { label: t('floor.status.completed'), value: 'completed' },
           ]}
         />
       </div>
@@ -414,7 +583,7 @@ export function FloorPage() {
                       <Typography.Text strong>{ticket.lineDescription}</Typography.Text>
                       <div>
                         <Typography.Text type="secondary">
-                          {`${t('floor.fields.quantity')}: ${ticket.lineQuantity} ${ticket.lineUnit} · ${t('floor.fields.targetQty')}: ${ticket.targetQty}`}
+                          {`${t('floor.fields.quantity')}: ${ticket.lineQuantity} ${ticket.lineUnit} · ${ticket.type === 'mass' ? t('floor.fields.massTarget') : t('floor.fields.targetQty')}: ${ticket.targetQty}`}
                         </Typography.Text>
                       </div>
                       {ticket.sizeBreakdown && Object.keys(ticket.sizeBreakdown).length > 0 && (
@@ -425,6 +594,44 @@ export function FloorPage() {
                         </Space>
                       )}
                     </div>
+
+                    {ticket.type === 'mass' && (() => {
+                      const goodQty = ticket.goodQty ?? 0;
+                      const wasteQty = ticket.wasteQty ?? 0;
+                      const percent = ticket.targetQty > 0
+                        ? Math.min(100, Math.round((goodQty / ticket.targetQty) * 100))
+                        : 0;
+                      const sizes = ticket.sizeProgress ?? [];
+
+                      return (
+                        <div data-testid="ticket-progress" style={{ width: '100%' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+                            <Typography.Text strong>
+                              {`${t('floor.fields.progress')}: ${goodQty} / ${ticket.targetQty}`}
+                            </Typography.Text>
+                            {wasteQty > 0 && (
+                              <Typography.Text type="secondary">
+                                {`${t('floor.fields.waste')}: ${wasteQty}`}
+                              </Typography.Text>
+                            )}
+                          </div>
+                          <Progress
+                            percent={percent}
+                            status={goodQty >= ticket.targetQty ? 'success' : 'active'}
+                            showInfo={false}
+                          />
+                          {sizes.length > 0 && (
+                            <Space wrap size={6} style={{ marginTop: 6 }}>
+                              {sizes.map((sp) => (
+                                <Tag key={sp.size} color={sp.isComplete ? 'success' : 'default'}>
+                                  {`${sp.size}: ${sp.goodQty}/${sp.targetQty}${sp.isComplete ? ` ✓` : ''}`}
+                                </Tag>
+                              ))}
+                            </Space>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     <Space wrap size={12}>
                       <span>
@@ -501,29 +708,148 @@ export function FloorPage() {
                       </div>
                     )}
 
-                    <div data-testid="sample-photos">
-                      <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4 }}>
-                        {t('floor.fields.samplePhotos')}
-                      </Typography.Text>
-                      {ticket.samplePhotos.length === 0 ? (
-                        <Typography.Text type="secondary">
-                          {t('floor.fields.noPhotos')}
+                    {ticket.type === 'sample' && (
+                      <div data-testid="sample-photos">
+                        <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 4 }}>
+                          {t('floor.fields.samplePhotos')}
                         </Typography.Text>
-                      ) : (
-                        <Space wrap size={8}>
-                          {ticket.samplePhotos.map((photo) => (
-                            <AuthenticatedImage
-                              key={photo.id}
-                              fileId={photo.id}
-                              alt={photo.name}
-                              thumbnail={photo.hasThumbnail}
-                              width={76}
-                              height={76}
+                        {ticket.samplePhotos.length === 0 ? (
+                          <Typography.Text type="secondary">
+                            {t('floor.fields.noPhotos')}
+                          </Typography.Text>
+                        ) : (
+                          <Space wrap size={8}>
+                            {ticket.samplePhotos.map((photo) => (
+                              <AuthenticatedImage
+                                key={photo.id}
+                                fileId={photo.id}
+                                alt={photo.name}
+                                thumbnail={photo.hasThumbnail}
+                                width={76}
+                                height={76}
+                              />
+                            ))}
+                          </Space>
+                        )}
+                      </div>
+                    )}
+
+                    {ticket.type === 'mass' && !isTerminal && canReportOutput && (() => {
+                      const sizes = ticket.sizeProgress ?? [];
+                      const ticketSizeValues = sizeInputs[ticket.id] ?? {};
+
+                      return (
+                        <div style={{ width: '100%' }}>
+                          <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
+                            {t('floor.output.title')}
+                          </Typography.Text>
+                          <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                            {sizes.length > 0 ? (
+                              <div
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+                                  gap: 8,
+                                  width: '100%',
+                                }}
+                              >
+                                {sizes.map((sp) => (
+                                  <div key={sp.size}>
+                                    <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 2 }}>
+                                      {`${sp.size} (${sp.goodQty}/${sp.targetQty})`}
+                                    </Typography.Text>
+                                    <Input
+                                      inputMode="numeric"
+                                      size="large"
+                                      placeholder="0"
+                                      data-testid={`output-size-${sp.size}`}
+                                      value={ticketSizeValues[sp.size] ?? ''}
+                                      onChange={(e) =>
+                                        setSizeInputs((prev) => ({
+                                          ...prev,
+                                          [ticket.id]: {
+                                            ...(prev[ticket.id] ?? {}),
+                                            [sp.size]: e.target.value,
+                                          },
+                                        }))
+                                      }
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div
+                                style={{
+                                  display: 'grid',
+                                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                  gap: 8,
+                                  width: '100%',
+                                }}
+                              >
+                                <div>
+                                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 2 }}>
+                                    {t('floor.output.good')}
+                                  </Typography.Text>
+                                  <Input
+                                    inputMode="numeric"
+                                    size="large"
+                                    placeholder="0"
+                                    data-testid="output-good"
+                                    value={goodInputs[ticket.id] ?? ''}
+                                    onChange={(e) =>
+                                      setGoodInputs((prev) => ({
+                                        ...prev,
+                                        [ticket.id]: e.target.value,
+                                      }))
+                                    }
+                                  />
+                                </div>
+                                <div>
+                                  <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 2 }}>
+                                    {t('floor.output.waste')}
+                                  </Typography.Text>
+                                  <Input
+                                    inputMode="numeric"
+                                    size="large"
+                                    placeholder="0"
+                                    data-testid="output-waste"
+                                    value={wasteInputs[ticket.id] ?? ''}
+                                    onChange={(e) =>
+                                      setWasteInputs((prev) => ({
+                                        ...prev,
+                                        [ticket.id]: e.target.value,
+                                      }))
+                                    }
+                                  />
+                                </div>
+                              </div>
+                            )}
+                            <Input
+                              size="large"
+                              placeholder={t('floor.output.notesPlaceholder')}
+                              value={outputNotes[ticket.id] ?? ''}
+                              onChange={(e) =>
+                                setOutputNotes((prev) => ({
+                                  ...prev,
+                                  [ticket.id]: e.target.value,
+                                }))
+                              }
                             />
-                          ))}
-                        </Space>
-                      )}
-                    </div>
+                            <Button
+                              type="primary"
+                              size="large"
+                              block
+                              style={{ minHeight: 44 }}
+                              data-testid="output-submit"
+                              loading={isBusy}
+                              onClick={() => void handleLogOutput(ticket)}
+                            >
+                              {t('floor.output.submit')}
+                            </Button>
+                          </Space>
+                        </div>
+                      );
+                    })()}
 
                     <Space wrap size={8} style={{ width: '100%' }}>
                       {canAssign && !isTerminal && (
@@ -571,41 +897,59 @@ export function FloorPage() {
                             </Button>
                           )}
 
-                          <label style={{ display: 'inline-block' }}>
-                            <input
-                              ref={(el) => {
-                                fileInputRefs.current[ticket.id] = el;
-                              }}
-                              type="file"
-                              accept="image/*"
-                              capture="environment"
-                              data-testid="sample-photo-input"
-                              style={{ display: 'none' }}
-                              onChange={(event) => void handlePhotoSelected(ticket, event.target.files)}
-                            />
-                            <Button
-                              size="large"
-                              icon={<CameraOutlined />}
-                              style={{ minHeight: 44 }}
-                              loading={isBusy}
-                              onClick={() => fileInputRefs.current[ticket.id]?.click()}
-                            >
-                              {t('floor.actions.uploadPhoto')}
-                            </Button>
-                          </label>
+                          {ticket.type === 'sample' && (
+                            <>
+                              <label style={{ display: 'inline-block' }}>
+                                <input
+                                  ref={(el) => {
+                                    fileInputRefs.current[ticket.id] = el;
+                                  }}
+                                  type="file"
+                                  accept="image/*"
+                                  capture="environment"
+                                  data-testid="sample-photo-input"
+                                  style={{ display: 'none' }}
+                                  onChange={(event) => void handlePhotoSelected(ticket, event.target.files)}
+                                />
+                                <Button
+                                  size="large"
+                                  icon={<CameraOutlined />}
+                                  style={{ minHeight: 44 }}
+                                  loading={isBusy}
+                                  onClick={() => fileInputRefs.current[ticket.id]?.click()}
+                                >
+                                  {t('floor.actions.uploadPhoto')}
+                                </Button>
+                              </label>
 
-                          <Button
-                            type="primary"
-                            size="large"
-                            icon={<CheckCircleOutlined />}
-                            style={{ minHeight: 44 }}
-                            data-testid="ticket-mark-ready"
-                            loading={isBusy}
-                            onClick={() => void handleMarkReady(ticket)}
-                          >
-                            {t('floor.actions.markReady')}
-                          </Button>
+                              <Button
+                                type="primary"
+                                size="large"
+                                icon={<CheckCircleOutlined />}
+                                style={{ minHeight: 44 }}
+                                data-testid="ticket-mark-ready"
+                                loading={isBusy}
+                                onClick={() => void handleMarkReady(ticket)}
+                              >
+                                {t('floor.actions.markReady')}
+                              </Button>
+                            </>
+                          )}
                         </>
+                      )}
+
+                      {ticket.type === 'mass' && !isTerminal && canComplete && (
+                        <Button
+                          type="primary"
+                          size="large"
+                          icon={<CheckCircleOutlined />}
+                          style={{ minHeight: 44 }}
+                          data-testid="ticket-complete"
+                          disabled={isBusy}
+                          onClick={() => openCompleteModal(ticket)}
+                        >
+                          {t('floor.actions.complete')}
+                        </Button>
                       )}
                     </Space>
                   </Space>
@@ -710,6 +1054,194 @@ export function FloorPage() {
             {t('orders.actions.confirm')}
           </Button>
         </Form>
+      </Modal>
+
+      <Modal
+        open={completeModalTicket !== null}
+        title={t('floor.complete.title')}
+        footer={null}
+        onCancel={closeCompleteModal}
+        destroyOnHidden
+      >
+        {completeModalTicket && (() => {
+          const goodQty = completeModalTicket.goodQty ?? 0;
+          const belowTarget = goodQty < completeModalTicket.targetQty;
+          const tazaMaterials = completeModalTicket.materials.filter(
+            (m) => m.source.toLowerCase() === 'taza',
+          );
+          const materialOptions = tazaMaterials.map((m) => ({
+            value: m.id,
+            label: `${m.description} (${m.unit})`,
+          }));
+
+          return (
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              <Typography.Text strong>
+                {t('floor.complete.progressSummary', {
+                  good: goodQty,
+                  target: completeModalTicket.targetQty,
+                })}
+              </Typography.Text>
+
+              {belowTarget && (
+                <Alert
+                  showIcon
+                  type="warning"
+                  message={t('floor.complete.belowTargetWarning', {
+                    good: goodQty,
+                    target: completeModalTicket.targetQty,
+                  })}
+                />
+              )}
+
+              {completeError && <Alert showIcon type="error" message={completeError} />}
+
+              {belowTarget && isSecondManager && (
+                <div>
+                  <Typography.Text style={{ display: 'block', marginBottom: 4 }}>
+                    {t('floor.complete.overrideReason')}
+                  </Typography.Text>
+                  <Input.TextArea
+                    rows={3}
+                    data-testid="override-reason"
+                    placeholder={t('floor.complete.overrideReasonPlaceholder')}
+                    value={overrideReason}
+                    onChange={(e) => setOverrideReason(e.target.value)}
+                  />
+                </div>
+              )}
+
+              <div data-testid="complete-extra">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <Typography.Text strong>{t('floor.complete.extraTitle')}</Typography.Text>
+                  <Button
+                    size="small"
+                    icon={<PlusOutlined />}
+                    disabled={materialOptions.length === 0}
+                    onClick={() =>
+                      setExtraRows((prev) => [
+                        ...prev,
+                        {
+                          key: nextAdjustmentKey(),
+                          materialRequirementId: materialOptions[0]?.value ?? '',
+                          quantity: '',
+                        },
+                      ])
+                    }
+                  >
+                    {t('floor.complete.addLine')}
+                  </Button>
+                </div>
+                <Space direction="vertical" size={6} style={{ width: '100%' }}>
+                  {extraRows.map((row) => (
+                    <Space key={row.key} style={{ width: '100%' }} wrap>
+                      <Select
+                        virtual={false}
+                        style={{ minWidth: 160 }}
+                        value={row.materialRequirementId || undefined}
+                        placeholder={t('floor.complete.materialPlaceholder')}
+                        options={materialOptions}
+                        onChange={(value: string) =>
+                          setExtraRows((prev) =>
+                            prev.map((r) => (r.key === row.key ? { ...r, materialRequirementId: value } : r)),
+                          )
+                        }
+                      />
+                      <Input
+                        inputMode="decimal"
+                        style={{ width: 90 }}
+                        placeholder={t('floor.complete.quantityPlaceholder')}
+                        value={row.quantity}
+                        onChange={(e) =>
+                          setExtraRows((prev) =>
+                            prev.map((r) => (r.key === row.key ? { ...r, quantity: e.target.value } : r)),
+                          )
+                        }
+                      />
+                      <Button
+                        danger
+                        type="text"
+                        icon={<DeleteOutlined />}
+                        aria-label={t('floor.complete.remove')}
+                        onClick={() => setExtraRows((prev) => prev.filter((r) => r.key !== row.key))}
+                      />
+                    </Space>
+                  ))}
+                </Space>
+              </div>
+
+              <div data-testid="complete-return">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                  <Typography.Text strong>{t('floor.complete.returnTitle')}</Typography.Text>
+                  <Button
+                    size="small"
+                    icon={<PlusOutlined />}
+                    disabled={materialOptions.length === 0}
+                    onClick={() =>
+                      setReturnRows((prev) => [
+                        ...prev,
+                        {
+                          key: nextAdjustmentKey(),
+                          materialRequirementId: materialOptions[0]?.value ?? '',
+                          quantity: '',
+                        },
+                      ])
+                    }
+                  >
+                    {t('floor.complete.addLine')}
+                  </Button>
+                </div>
+                <Space direction="vertical" size={6} style={{ width: '100%' }}>
+                  {returnRows.map((row) => (
+                    <Space key={row.key} style={{ width: '100%' }} wrap>
+                      <Select
+                        virtual={false}
+                        style={{ minWidth: 160 }}
+                        value={row.materialRequirementId || undefined}
+                        placeholder={t('floor.complete.materialPlaceholder')}
+                        options={materialOptions}
+                        onChange={(value: string) =>
+                          setReturnRows((prev) =>
+                            prev.map((r) => (r.key === row.key ? { ...r, materialRequirementId: value } : r)),
+                          )
+                        }
+                      />
+                      <Input
+                        inputMode="decimal"
+                        style={{ width: 90 }}
+                        placeholder={t('floor.complete.quantityPlaceholder')}
+                        value={row.quantity}
+                        onChange={(e) =>
+                          setReturnRows((prev) =>
+                            prev.map((r) => (r.key === row.key ? { ...r, quantity: e.target.value } : r)),
+                          )
+                        }
+                      />
+                      <Button
+                        danger
+                        type="text"
+                        icon={<DeleteOutlined />}
+                        aria-label={t('floor.complete.remove')}
+                        onClick={() => setReturnRows((prev) => prev.filter((r) => r.key !== row.key))}
+                      />
+                    </Space>
+                  ))}
+                </Space>
+              </div>
+
+              <Button
+                type="primary"
+                size="large"
+                block
+                style={{ minHeight: 44 }}
+                loading={busyTicketId === completeModalTicket.id}
+                onClick={() => void handleCompleteSubmit()}
+              >
+                {t('floor.complete.confirm')}
+              </Button>
+            </Space>
+          );
+        })()}
       </Modal>
     </section>
   );

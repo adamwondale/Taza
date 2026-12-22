@@ -62,9 +62,9 @@
 
 ## Exit checklist
 
-- [ ] All UT-08, E2E-08 pass on 4 viewports + full regression
-- [ ] Authorization is atomic (forced failure in issue rolls back status — covered by UT using a failing fake unit of work: add `UT-08-18 Authorize_IssueFails_StatusUnchanged`)
-- [ ] Ticket-level order completion is atomic: two leads completing the last two tickets at the same time produce exactly one `ProductionCompleted` (order row locked with `SELECT … FOR UPDATE`)
+- [x] All UT-08, E2E-08 pass on 4 viewports + full regression
+- [x] Authorization is atomic (forced failure in issue rolls back status — covered by UT using a failing fake unit of work: add `UT-08-18 Authorize_IssueFails_StatusUnchanged`)
+- [x] Ticket-level order completion is atomic: two leads completing the last two tickets at the same time produce exactly one `ProductionCompleted` (order row locked with `SELECT … FOR UPDATE`)
 
 ## Open questions
 

@@ -1,7 +1,9 @@
 using Taza.Api.Errors;
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Models;
+using Taza.Application.Features.Materials;
 using Taza.Application.Features.Orders;
+using Taza.Application.Features.Tickets;
 using Taza.Domain.Orders;
 
 namespace Taza.Api.Endpoints;
@@ -138,6 +140,22 @@ public static class OrdersEndpoints
             .RequireAuthorization(Permissions.OrdersAuthorizeProduction)
             .WithName("AuthorizeMassProduction")
             .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/{id:guid}/authorization-preview", GetAuthorizationPreviewAsync)
+            .RequireAuthorization(Permissions.OrdersAuthorizeProduction)
+            .WithName("GetAuthorizationPreview")
+            .Produces<AuthorizationPreviewDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:guid}/actions/report-production-complete", ReportProductionCompleteAsync)
+            .RequireAuthorization(Permissions.TicketsComplete)
+            .WithName("ReportProductionComplete")
+            .Produces<TicketDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -366,12 +384,53 @@ public static class OrdersEndpoints
 
     private static async Task<IResult> AuthorizeMassProductionAsync(
         Guid id,
-        AuthorizeMassProductionStubHandler handler,
+        AuthorizeMassProductionHandler handler,
         CancellationToken cancellationToken,
         OrderActionRequest? request = null)
     {
         var result = await handler.HandleAsync(
             new AuthorizeMassProductionCommand(id, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> GetAuthorizationPreviewAsync(
+        Guid id,
+        GetAuthorizationPreviewHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new GetAuthorizationPreviewQuery(id), cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> ReportProductionCompleteAsync(
+        Guid id,
+        ReportProductionCompleteHandler handler,
+        CancellationToken cancellationToken,
+        ReportProductionCompleteRequest? request = null)
+    {
+        if (request?.TicketId is not { } ticketId)
+        {
+            return ProblemDetailsMapper.ToResult(new Domain.Common.DomainError(
+                "VALIDATION_FAILED",
+                "Ticket id is required."));
+        }
+
+        var extraIssued = (request.ExtraIssued ?? [])
+            .Select(e => new MaterialAdjustmentInput(e.MaterialRequirementId, e.Quantity, e.Notes))
+            .ToList();
+        var returned = (request.Returned ?? [])
+            .Select(e => new MaterialAdjustmentInput(e.MaterialRequirementId, e.Quantity, e.Notes))
+            .ToList();
+
+        var result = await handler.HandleAsync(
+            new ReportProductionCompleteCommand(
+                ticketId,
+                id,
+                request.Reason,
+                extraIssued,
+                returned,
+                request.RowVersion),
             cancellationToken);
         return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
     }
@@ -432,5 +491,12 @@ public static class OrdersEndpoints
 
     public sealed record UpdateSampleRequiredRequest(
         bool SampleRequired = true,
+        int? RowVersion = null);
+
+    public sealed record ReportProductionCompleteRequest(
+        Guid? TicketId = null,
+        string? Reason = null,
+        IReadOnlyList<MaterialAdjustmentRequest>? ExtraIssued = null,
+        IReadOnlyList<MaterialAdjustmentRequest>? Returned = null,
         int? RowVersion = null);
 }

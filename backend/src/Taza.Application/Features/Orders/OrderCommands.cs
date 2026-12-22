@@ -124,3 +124,5 @@ public sealed record UpdateSampleRequiredCommand(
     int? RowVersion = null);
 
 public sealed record AuthorizeMassProductionCommand(Guid Id, int? RowVersion = null);
+
+public sealed record GetAuthorizationPreviewQuery(Guid Id);

@@ -272,6 +272,35 @@ internal sealed class FakeUnitOfWork : IUnitOfWork
         await action(cancellationToken);
 }
 
+internal sealed class RollbackFakeUnitOfWork : IUnitOfWork
+{
+    public int SaveCalls { get; private set; }
+
+    public int RollbackCalls { get; private set; }
+
+    public Action? OnRollback { get; set; }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        SaveCalls++;
+        return Task.FromResult(1);
+    }
+
+    public async Task<T> WithTransactionAsync<T>(
+        Func<CancellationToken, Task<T>> action,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await action(cancellationToken);
+        if (result is Result { IsSuccess: false })
+        {
+            RollbackCalls++;
+            OnRollback?.Invoke();
+        }
+
+        return result;
+    }
+}
+
 internal sealed class FakeUserAuthSnapshotStore : IUserAuthSnapshotStore
 {
     public Dictionary<Guid, UserAuthSnapshot> Snapshots { get; } = [];
@@ -482,6 +511,9 @@ internal sealed class FakeOrderRepository : IOrderRepository
 
     public Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Orders.FirstOrDefault(o => o.Id == id));
+
+    public Task<Order?> LockByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        FindByIdAsync(id, cancellationToken);
 
     public Task<(IReadOnlyList<Order> Items, int Total)> ListAsync(
         OrderStatus? status,
@@ -1036,6 +1068,8 @@ internal sealed class FakeNotificationRepository : INotificationRepository
 
     public List<Guid> ManagerRecipientIds { get; } = [];
 
+    public List<Guid> ProductionCompletedRecipientIds { get; } = [];
+
     public Task AddRangeAsync(IEnumerable<Notification> notifications, CancellationToken cancellationToken = default)
     {
         Notifications.AddRange(notifications);
@@ -1065,6 +1099,10 @@ internal sealed class FakeNotificationRepository : INotificationRepository
     public Task<IReadOnlyList<Guid>> GetManagerRecipientIdsAsync(
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(ManagerRecipientIds);
+
+    public Task<IReadOnlyList<Guid>> GetProductionCompletedRecipientIdsAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(ProductionCompletedRecipientIds);
 }
 
 internal sealed class FakeMaterialRepository(FakeOrderRepository orderRepo) : IMaterialRepository
@@ -1132,6 +1170,8 @@ internal sealed class FakeTicketRepository : ITicketRepository
 {
     public List<ProductionTicket> Tickets { get; } = [];
 
+    public List<ProductionOutput> Outputs { get; } = [];
+
     public Task<ProductionTicket?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Tickets.FirstOrDefault(t => t.Id == id));
 
@@ -1179,5 +1219,24 @@ internal sealed class FakeTicketRepository : ITicketRepository
     {
         Tickets.AddRange(tickets);
         return Task.CompletedTask;
+    }
+
+    public Task AddOutputAsync(ProductionOutput output, CancellationToken cancellationToken = default)
+    {
+        Outputs.Add(output);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<ProductionOutput>> GetOutputsByTicketIdsAsync(
+        IReadOnlyCollection<Guid> ticketIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = ticketIds.ToHashSet();
+        IReadOnlyList<ProductionOutput> list = Outputs
+            .Where(o => ids.Contains(o.TicketId))
+            .OrderByDescending(o => o.Date)
+            .ThenByDescending(o => o.CreatedAt)
+            .ToList();
+        return Task.FromResult(list);
     }
 }

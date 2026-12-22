@@ -3,9 +3,11 @@ using Taza.Application.Common.Behaviors;
 using Taza.Application.Common.Models;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Materials;
+using Taza.Application.Features.Stock;
 using Taza.Application.Features.Tickets;
 using Taza.Application.Files;
 using Taza.Domain.Common;
+using Taza.Domain.Inventory;
 using Taza.Domain.Orders;
 
 namespace Taza.Application.Features.Orders;
@@ -1457,11 +1459,14 @@ public sealed class UpdateSampleRequiredHandler(
     }
 }
 
-public sealed class AuthorizeMassProductionStubHandler(
+public sealed class AuthorizeMassProductionHandler(
     ICurrentUser currentUser,
     IOrderRepository orders,
     IFileRepository files,
     ITicketRepository tickets,
+    IMaterialRepository materials,
+    IStockRepository stock,
+    MaterialAllocator materialAllocator,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -1479,7 +1484,7 @@ public sealed class AuthorizeMassProductionStubHandler(
 
         return await unitOfWork.WithTransactionAsync(async ct =>
         {
-            var order = await orders.FindByIdAsync(command.Id, ct);
+            var order = await orders.LockByIdAsync(command.Id, ct);
             if (order is null)
             {
                 return Result.Failure<OrderDetailDto>(OrderErrors.NotFound);
@@ -1490,13 +1495,59 @@ public sealed class AuthorizeMassProductionStubHandler(
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
+            var now = timeProvider.GetUtcNow();
             var applied = order.Apply(
                 "authorize-mass-production",
-                new OrderActionContext(role, actorId, timeProvider.GetUtcNow()));
+                new OrderActionContext(
+                    role,
+                    actorId,
+                    now,
+                    DepositSatisfied: depositPolicy.IsSatisfied(order)));
             if (!applied.IsSuccess)
             {
                 return Result.Failure<OrderDetailDto>(applied.Error!);
             }
+
+            var issued = await materialAllocator.IssueProductionMaterialsAsync(order, actorId, now, ct);
+            if (!issued.IsSuccess)
+            {
+                return Result.Failure<OrderDetailDto>(issued.Error!);
+            }
+
+            var massTickets = new List<ProductionTicket>();
+            foreach (var evt in applied.Value.OfType<MassTicketCreatedEvent>())
+            {
+                var created = ProductionTicket.CreateMass(
+                    evt.OrderId,
+                    evt.OrderLineId,
+                    evt.Floor,
+                    evt.TargetQty,
+                    now);
+                if (!created.IsSuccess)
+                {
+                    return Result.Failure<OrderDetailDto>(created.Error!);
+                }
+
+                massTickets.Add(created.Value);
+            }
+
+            if (massTickets.Count > 0)
+            {
+                await tickets.AddRangeAsync(massTickets, ct);
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
+            }
+
+            // Ensure materials/stock references remain available in DI even when no lines are issued.
+            _ = materials;
+            _ = stock;
 
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 order,
@@ -1509,5 +1560,108 @@ public sealed class AuthorizeMassProductionStubHandler(
                 tickets);
             return Result.Success(dto);
         }, cancellationToken);
+    }
+}
+
+public sealed class GetAuthorizationPreviewHandler(
+    ICurrentUser currentUser,
+    IOrderRepository orders,
+    IMaterialRepository materials,
+    IStockRepository stock,
+    IDepositPolicy depositPolicy,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<AuthorizationPreviewDto>> HandleAsync(
+        GetAuthorizationPreviewQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.OrdersAuthorizeProduction)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<AuthorizationPreviewDto>(OrderErrors.Forbidden);
+        }
+
+        var order = await orders.FindByIdAsync(query.Id, cancellationToken);
+        if (order is null)
+        {
+            return Result.Failure<AuthorizationPreviewDto>(OrderErrors.NotFound);
+        }
+
+        var actions = OrderStateMachine.Actions(order, role, actorId, depositPolicy);
+        _ = timeProvider;
+
+        var canAuthorize = actions.AllowedActions.Contains("authorize-mass-production", StringComparer.Ordinal);
+        var blockingCodes = actions.BlockedActions
+            .Where(b => string.Equals(b.Action, "authorize-mass-production", StringComparison.Ordinal))
+            .Select(b => b.Code)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        if (!canAuthorize && blockingCodes.Count == 0)
+        {
+            blockingCodes.Add("ORDER_INVALID_TRANSITION");
+        }
+
+        var orderMaterials = await materials.GetByOrderIdAsync(order.Id, cancellationToken);
+        var pendingLines = orderMaterials
+            .Where(l => l.Source == MaterialSource.Taza
+                && l.Stage == MaterialStage.Production
+                && l.ItemId is not null
+                && l.LocationId is not null
+                && l.ReservedQty > 0m)
+            .ToList();
+
+        var itemIds = pendingLines.Select(l => l.ItemId!.Value).Distinct().ToList();
+        var locationIds = pendingLines.Select(l => l.LocationId!.Value).Distinct().ToList();
+        var itemsById = itemIds.Count == 0
+            ? new Dictionary<Guid, Item>()
+            : await stock.GetItemsByIdsAsync(itemIds, cancellationToken);
+        var locationsById = locationIds.Count == 0
+            ? new Dictionary<Guid, Location>()
+            : await stock.GetLocationsByIdsAsync(locationIds, cancellationToken);
+
+        var previewLines = new List<AuthorizationPreviewLineDto>(pendingLines.Count);
+        foreach (var line in pendingLines)
+        {
+            var itemId = line.ItemId!.Value;
+            var locationId = line.LocationId!.Value;
+            itemsById.TryGetValue(itemId, out var item);
+            locationsById.TryGetValue(locationId, out var location);
+            var itemLoc = item?.Locations.FirstOrDefault(l => l.LocationId == locationId);
+
+            previewLines.Add(new AuthorizationPreviewLineDto(
+                line.Id,
+                line.OrderLineId,
+                itemId,
+                item?.Code ?? string.Empty,
+                item?.NameEn ?? line.Description,
+                item?.NameAm ?? line.Description,
+                locationId,
+                location?.Code ?? string.Empty,
+                line.Unit,
+                line.ReservedQty,
+                itemLoc?.OnHand ?? 0m,
+                itemLoc?.Reserved ?? 0m));
+        }
+
+        var previewTickets = order.Lines
+            .Where(l => l.Kind is OrderLineKind.Print or OrderLineKind.Garment)
+            .Select(l => new AuthorizationPreviewTicketDto(
+                l.Id,
+                l.Description,
+                l.Kind == OrderLineKind.Garment ? 6 : 2,
+                l.Quantity,
+                l.Unit))
+            .ToList();
+
+        return Result.Success(new AuthorizationPreviewDto(
+            order.Id,
+            order.OrderNo,
+            order.MaterialStatus.ToString(),
+            canAuthorize,
+            blockingCodes,
+            previewLines,
+            previewTickets));
     }
 }

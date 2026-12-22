@@ -1285,6 +1285,57 @@ namespace Taza.Infrastructure.Persistence.Migrations
                     b.ToTable("order_status_histories", (string)null);
                 });
 
+            modelBuilder.Entity("Taza.Domain.Orders.ProductionOutput", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<decimal>("GoodQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("good_qty");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("RecordedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recorded_by_user_id");
+
+                    b.Property<string>("Size")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("size");
+
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ticket_id");
+
+                    b.Property<decimal>("WasteQty")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("waste_qty");
+
+                    b.HasKey("Id")
+                        .HasName("pk_production_outputs");
+
+                    b.HasIndex("TicketId", "Size")
+                        .HasDatabaseName("ix_production_outputs_ticket_id_size");
+
+                    b.ToTable("production_outputs", (string)null);
+                });
+
             modelBuilder.Entity("Taza.Domain.Orders.ProductionTicket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1843,6 +1894,16 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_status_histories_orders_order_id");
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.ProductionOutput", b =>
+                {
+                    b.HasOne("Taza.Domain.Orders.ProductionTicket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_production_outputs_production_tickets_ticket_id");
                 });
 
             modelBuilder.Entity("Taza.Domain.Orders.ProductionTicket", b =>

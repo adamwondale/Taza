@@ -19,6 +19,13 @@ internal static class MaterialsEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapGet("/{id:guid}/materials/usage", GetUsageAsync)
+            .RequireAuthorization(Permissions.OrdersView)
+            .WithName("GetOrderMaterialUsage")
+            .Produces<OrderMaterialUsageDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapPut("/{id:guid}/materials", ReplaceMaterialsAsync)
             .RequireAuthorization(Permissions.OrdersDefineMaterials)
             .WithName("ReplaceOrderMaterials")
@@ -46,6 +53,15 @@ internal static class MaterialsEndpoints
         CancellationToken cancellationToken)
     {
         var result = await handler.HandleAsync(new GetOrderMaterialsQuery(id), cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> GetUsageAsync(
+        Guid id,
+        GetOrderMaterialUsageHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new GetOrderMaterialUsageQuery(id), cancellationToken);
         return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
     }
 
@@ -101,3 +117,8 @@ public sealed record ReplaceOrderMaterialsRequest(
 public sealed record RecordClientReceiptRequest(
     decimal QtyReceived = 0m,
     string? ConditionNote = null);
+
+public sealed record MaterialAdjustmentRequest(
+    Guid MaterialRequirementId = default,
+    decimal Quantity = 0m,
+    string? Notes = null);

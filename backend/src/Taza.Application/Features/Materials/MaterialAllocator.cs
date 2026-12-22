@@ -481,6 +481,205 @@ public sealed class MaterialAllocator(
         return Result.Success<IReadOnlyList<StockMovement>>(movements);
     }
 
+    public async Task<Result<IReadOnlyList<StockMovement>>> IssueProductionMaterialsAsync(
+        Order order,
+        Guid actorId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        var allLines = await materials.GetByOrderIdAsync(order.Id, cancellationToken);
+        var pendingLines = allLines
+            .Where(l => l.Source == MaterialSource.Taza
+                && l.Stage == MaterialStage.Production
+                && l.ItemId is not null
+                && l.LocationId is not null
+                && l.ReservedQty > 0m)
+            .ToList();
+
+        if (pendingLines.Count == 0)
+        {
+            return Result.Success<IReadOnlyList<StockMovement>>([]);
+        }
+
+        // Lock distinct (ItemId, LocationId) pairs in strictly ascending order to prevent deadlocks
+        var lockKeys = pendingLines
+            .Select(l => (ItemId: l.ItemId!.Value, LocationId: l.LocationId!.Value))
+            .Distinct()
+            .OrderBy(k => k.ItemId)
+            .ThenBy(k => k.LocationId)
+            .ToList();
+
+        var lockedLocations = new Dictionary<(Guid ItemId, Guid LocationId), ItemLocation>();
+        foreach (var key in lockKeys)
+        {
+            lockedLocations[key] = await stock.LockOrCreateItemLocationAsync(key.ItemId, key.LocationId, cancellationToken);
+        }
+
+        var itemsById = await stock.GetItemsByIdsAsync(lockKeys.Select(k => k.ItemId).Distinct().ToList(), cancellationToken);
+        var locationsById = await stock.GetLocationsByIdsAsync(lockKeys.Select(k => k.LocationId).Distinct().ToList(), cancellationToken);
+
+        var movements = new List<StockMovement>();
+        foreach (var line in pendingLines)
+        {
+            var toIssue = line.ReservedQty;
+            if (toIssue <= 0m)
+            {
+                continue;
+            }
+
+            var key = (ItemId: line.ItemId!.Value, LocationId: line.LocationId!.Value);
+            var itemLoc = lockedLocations[key];
+            var item = itemsById[key.ItemId];
+            var location = locationsById[key.LocationId];
+            var posted = StockLedger.Post(
+                itemLoc,
+                new StockPostRequest(
+                    ItemCode: item.Code,
+                    LocationCode: location.Code,
+                    Type: StockMovementType.Issue,
+                    Quantity: toIssue,
+                    At: now,
+                    OrderId: order.Id,
+                    Reference: order.OrderNo,
+                    Reason: "Mass production material issued",
+                    ApprovedBy: actorId));
+
+            if (!posted.IsSuccess)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(posted.Error!);
+            }
+
+            var applied = line.ApplyIssuedQty(line.IssuedQty + toIssue, Math.Max(0m, line.ReservedQty - toIssue));
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(applied.Error!);
+            }
+
+            movements.Add(posted.Value.Movement);
+            await stock.AddMovementAsync(posted.Value.Movement, cancellationToken);
+            await StockAlertNotifier.PersistAlertAsync(posted.Value.Alert, location.Floor, now, notifications, cancellationToken);
+        }
+
+        return Result.Success<IReadOnlyList<StockMovement>>(movements);
+    }
+
+    public async Task<Result<IReadOnlyList<StockMovement>>> PostCompletionAdjustmentsAsync(
+        Order order,
+        IReadOnlyList<MaterialAdjustmentInput> extraIssued,
+        IReadOnlyList<MaterialAdjustmentInput> returned,
+        Guid actorId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default)
+    {
+        if (extraIssued.Count == 0 && returned.Count == 0)
+        {
+            return Result.Success<IReadOnlyList<StockMovement>>([]);
+        }
+
+        foreach (var entry in extraIssued.Concat(returned))
+        {
+            if (entry.Quantity <= 0m)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(new DomainError(
+                    "VALIDATION_FAILED",
+                    "Adjustment quantity must be greater than zero."));
+            }
+        }
+
+        var linesById = (await materials.GetByOrderIdAsync(order.Id, cancellationToken))
+            .ToDictionary(l => l.Id);
+
+        var resolvedEntries = new List<(MaterialRequirement Line, MaterialAdjustmentInput Input, bool IsReturn)>();
+        foreach (var entry in extraIssued)
+        {
+            if (!linesById.TryGetValue(entry.MaterialRequirementId, out var line)
+                || line.Source != MaterialSource.Taza
+                || line.ItemId is null
+                || line.LocationId is null)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(new DomainError(
+                    "VALIDATION_FAILED",
+                    "Adjustment references an invalid or non-Taza material line."));
+            }
+
+            resolvedEntries.Add((line, entry, false));
+        }
+
+        foreach (var entry in returned)
+        {
+            if (!linesById.TryGetValue(entry.MaterialRequirementId, out var line)
+                || line.Source != MaterialSource.Taza
+                || line.ItemId is null
+                || line.LocationId is null)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(new DomainError(
+                    "VALIDATION_FAILED",
+                    "Adjustment references an invalid or non-Taza material line."));
+            }
+
+            resolvedEntries.Add((line, entry, true));
+        }
+
+        var lockKeys = resolvedEntries
+            .Select(e => (ItemId: e.Line.ItemId!.Value, LocationId: e.Line.LocationId!.Value))
+            .Distinct()
+            .OrderBy(k => k.ItemId)
+            .ThenBy(k => k.LocationId)
+            .ToList();
+
+        var lockedLocations = new Dictionary<(Guid ItemId, Guid LocationId), ItemLocation>();
+        foreach (var key in lockKeys)
+        {
+            lockedLocations[key] = await stock.LockOrCreateItemLocationAsync(key.ItemId, key.LocationId, cancellationToken);
+        }
+
+        var itemsById = await stock.GetItemsByIdsAsync(lockKeys.Select(k => k.ItemId).Distinct().ToList(), cancellationToken);
+        var locationsById = await stock.GetLocationsByIdsAsync(lockKeys.Select(k => k.LocationId).Distinct().ToList(), cancellationToken);
+
+        var movements = new List<StockMovement>();
+        foreach (var (line, input, isReturn) in resolvedEntries)
+        {
+            var key = (ItemId: line.ItemId!.Value, LocationId: line.LocationId!.Value);
+            var itemLoc = lockedLocations[key];
+            var item = itemsById[key.ItemId];
+            var location = locationsById[key.LocationId];
+            var movementType = isReturn ? StockMovementType.Return : StockMovementType.Issue;
+            var defaultReason = isReturn ? "Material returned on completion" : "Extra material issued on completion";
+
+            var posted = StockLedger.Post(
+                itemLoc,
+                new StockPostRequest(
+                    ItemCode: item.Code,
+                    LocationCode: location.Code,
+                    Type: movementType,
+                    Quantity: input.Quantity,
+                    At: now,
+                    OrderId: order.Id,
+                    Reference: order.OrderNo,
+                    Reason: string.IsNullOrWhiteSpace(input.Notes) ? defaultReason : input.Notes.Trim(),
+                    ApprovedBy: actorId));
+
+            if (!posted.IsSuccess)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(posted.Error!);
+            }
+
+            var applied = isReturn
+                ? line.ApplyReturnedQty(line.ReturnedQty + input.Quantity)
+                : line.ApplyIssuedQty(line.IssuedQty + input.Quantity, Math.Max(0m, line.ReservedQty - input.Quantity));
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<IReadOnlyList<StockMovement>>(applied.Error!);
+            }
+
+            movements.Add(posted.Value.Movement);
+            await stock.AddMovementAsync(posted.Value.Movement, cancellationToken);
+            await StockAlertNotifier.PersistAlertAsync(posted.Value.Alert, location.Floor, now, notifications, cancellationToken);
+        }
+
+        return Result.Success<IReadOnlyList<StockMovement>>(movements);
+    }
+
     private async Task PersistShortageAlertsAsync(
         Order order,
         IReadOnlyList<(string ItemCode, decimal Missing, string Unit)> shortages,

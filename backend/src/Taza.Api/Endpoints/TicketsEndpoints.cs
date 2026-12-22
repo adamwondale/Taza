@@ -1,5 +1,6 @@
 using Taza.Api.Errors;
 using Taza.Application.Common.Auth;
+using Taza.Application.Features.Materials;
 using Taza.Application.Features.Tickets;
 using Taza.Domain.Orders;
 
@@ -60,6 +61,24 @@ public static class TicketsEndpoints
         group.MapPost("/{id:guid}/mark-sample-ready", MarkSampleReadyAsync)
             .RequireAuthorization(Permissions.TicketsUpdateOwn)
             .WithName("MarkSampleReady")
+            .Produces<TicketDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/outputs", LogOutputAsync)
+            .RequireAuthorization(Permissions.TicketsReportOutput)
+            .WithName("LogProductionOutput")
+            .Produces<TicketDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/complete", CompleteAsync)
+            .RequireAuthorization(Permissions.TicketsComplete)
+            .WithName("CompleteProductionTicket")
             .Produces<TicketDto>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -147,6 +166,49 @@ public static class TicketsEndpoints
         return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
     }
 
+    private static async Task<IResult> LogOutputAsync(
+        Guid id,
+        LogProductionOutputHandler handler,
+        CancellationToken cancellationToken,
+        LogProductionOutputRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new LogProductionOutputCommand(
+                id,
+                request?.Date,
+                request?.GoodQty ?? 0m,
+                request?.WasteQty ?? 0m,
+                request?.Size,
+                request?.Notes),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> CompleteAsync(
+        Guid id,
+        ReportProductionCompleteHandler handler,
+        CancellationToken cancellationToken,
+        CompleteTicketRequest? request = null)
+    {
+        var extraIssued = (request?.ExtraIssued ?? [])
+            .Select(e => new MaterialAdjustmentInput(e.MaterialRequirementId, e.Quantity, e.Notes))
+            .ToList();
+        var returned = (request?.Returned ?? [])
+            .Select(e => new MaterialAdjustmentInput(e.MaterialRequirementId, e.Quantity, e.Notes))
+            .ToList();
+
+        var result = await handler.HandleAsync(
+            new ReportProductionCompleteCommand(
+                id,
+                OrderId: null,
+                request?.Reason,
+                extraIssued,
+                returned,
+                request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
     public sealed record AssignTicketRequest(IReadOnlyList<Guid>? UserIds = null, int? RowVersion = null);
 
     public sealed record ChangeTicketStatusRequest(
@@ -157,4 +219,17 @@ public static class TicketsEndpoints
     public sealed record AddTicketPhotosRequest(IReadOnlyList<Guid>? FileIds = null, int? RowVersion = null);
 
     public sealed record MarkSampleReadyRequest(IReadOnlyList<Guid>? PhotoFileIds = null, int? RowVersion = null);
+
+    public sealed record LogProductionOutputRequest(
+        DateOnly? Date = null,
+        decimal GoodQty = 0m,
+        decimal WasteQty = 0m,
+        string? Size = null,
+        string? Notes = null);
+
+    public sealed record CompleteTicketRequest(
+        string? Reason = null,
+        IReadOnlyList<MaterialAdjustmentRequest>? ExtraIssued = null,
+        IReadOnlyList<MaterialAdjustmentRequest>? Returned = null,
+        int? RowVersion = null);
 }

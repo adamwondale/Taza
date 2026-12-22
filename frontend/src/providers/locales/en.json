@@ -33,7 +33,10 @@
   "dashboard": {
     "title": "Dashboard",
     "today": "Today",
-    "welcome": "Welcome, {{name}}."
+    "welcome": "Welcome, {{name}}.",
+    "readyToAuthorize": "Ready to authorize",
+    "readyToAuthorizeEmpty": "No orders waiting for mass production authorization.",
+    "viewOrder": "View order"
   },
   "floor": {
     "title": "Floor queue",
@@ -55,6 +58,9 @@
       "client": "Client",
       "quantity": "Quantity",
       "targetQty": "Sample target",
+      "massTarget": "Production target",
+      "progress": "Progress",
+      "waste": "Waste",
       "deadline": "Deadline",
       "specs": "Specifications",
       "assigned": "Assigned operators",
@@ -84,10 +90,37 @@
       },
       "uploadPhoto": "Take / upload sample photo",
       "markReady": "Mark sample ready",
+      "complete": "Complete ticket",
       "refresh": "Refresh"
+    },
+    "output": {
+      "title": "Log production output",
+      "good": "Good quantity",
+      "waste": "Waste quantity",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Optional production note",
+      "submit": "Log output",
+      "sizeComplete": "Complete",
+      "invalidNumber": "Enter a valid non-negative number."
+    },
+    "complete": {
+      "title": "Complete mass production ticket",
+      "progressSummary": "Good output: {{good}} / {{target}}",
+      "belowTargetWarning": "Good output is below target ({{good}} / {{target}}).",
+      "extraTitle": "Extra materials issued",
+      "returnTitle": "Unused materials returned",
+      "addLine": "Add line",
+      "materialPlaceholder": "Select material",
+      "quantityPlaceholder": "Qty",
+      "remove": "Remove",
+      "overrideReason": "Override reason (below target)",
+      "overrideReasonPlaceholder": "Explain why this ticket is completed below target",
+      "confirm": "Confirm completion"
     },
     "messages": {
       "assigned": "Operators assigned",
+      "outputLogged": "Production output logged",
+      "completed": "Ticket completed",
       "started": "Ticket started",
       "paused": "Ticket paused",
       "photoUploaded": "Sample photo uploaded",
@@ -240,6 +273,8 @@
       "log-sample-decision": "Log sample decision",
       "auto-start-sample": "Sample started",
       "mark-sample-ready": "Sample marked ready",
+      "authorize-mass-production": "Authorize mass production",
+      "report-production-complete": "Complete production",
       "scope": "Change scope",
       "scopeSample": "Sample only (reopen sample ticket)",
       "scopeDesign": "Design (return to design stage)",
@@ -285,6 +320,25 @@
         "sample": "Sample",
         "design": "Design"
       }
+    },
+    "authorize": {
+      "title": "Authorize mass production",
+      "loading": "Loading authorization preview...",
+      "stockDeductions": "Stock to deduct",
+      "noDeductions": "No Taza stock deductions (external / client materials only).",
+      "ticketsToCreate": "Production tickets to create",
+      "floorTarget": "Floor {{floor}} — {{target}} {{unit}}",
+      "blockingTitle": "Cannot authorize yet",
+      "confirm": "Confirm & authorize"
+    },
+    "usage": {
+      "title": "Planned vs actual usage",
+      "empty": "No material usage records yet.",
+      "material": "Material",
+      "planned": "Planned",
+      "issued": "Issued",
+      "returned": "Returned",
+      "netUsed": "Net used"
     },
     "shareChannels": {
       "telegram": "Telegram",
@@ -685,6 +739,8 @@
     "ORDER_PROOF_FILE_REQUIRED": "Upload at least one proof file before submitting.",
     "ORDER_NOTES_REQUIRED": "Please enter notes describing the requested changes.",
     "ORDER_SAMPLE_PHOTO_REQUIRED": "Upload at least one sample photo before marking ready.",
+    "ORDER_MATERIALS_NOT_READY": "Materials must be ready or client-supplied before authorizing mass production.",
+    "ORDER_TARGET_NOT_REACHED": "Good output has not reached the target quantity. A Second Manager override reason is required.",
     "STOCK_INSUFFICIENT": "Insufficient available stock for this operation.",
     "STOCK_NEGATIVE_NOT_ALLOWED": "Stock balance cannot go below zero.",
     "STOCK_DAMAGE_NOT_PENDING": "This damage request has already been decided.",

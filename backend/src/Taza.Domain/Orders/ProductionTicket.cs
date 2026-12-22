@@ -102,13 +102,78 @@ public sealed class ProductionTicket
         });
     }
 
+    public static Result<ProductionTicket> CreateMass(
+        Guid orderId,
+        Guid orderLineId,
+        int floor,
+        decimal targetQty,
+        DateTimeOffset at,
+        string? notes = null)
+    {
+        if (orderId == Guid.Empty)
+        {
+            return Result.Failure<ProductionTicket>(new DomainError(
+                "VALIDATION_FAILED",
+                "Order id is required."));
+        }
+
+        if (orderLineId == Guid.Empty)
+        {
+            return Result.Failure<ProductionTicket>(new DomainError(
+                "VALIDATION_FAILED",
+                "Order line id is required."));
+        }
+
+        if (floor is not (2 or 6))
+        {
+            return Result.Failure<ProductionTicket>(new DomainError(
+                "VALIDATION_FAILED",
+                "Production ticket floor must be 2 or 6."));
+        }
+
+        if (targetQty <= 0m)
+        {
+            return Result.Failure<ProductionTicket>(new DomainError(
+                "VALIDATION_FAILED",
+                "Target quantity must be greater than zero."));
+        }
+
+        var normalizedNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        if (normalizedNotes is not null && normalizedNotes.Length > NotesMaxLength)
+        {
+            return Result.Failure<ProductionTicket>(new DomainError(
+                "VALIDATION_FAILED",
+                $"Notes must not exceed {NotesMaxLength} characters."));
+        }
+
+        return Result.Success(new ProductionTicket
+        {
+            Id = Guid.CreateVersion7(),
+            OrderId = orderId,
+            OrderLineId = orderLineId,
+            Type = ProductionTicketType.Mass,
+            Floor = floor,
+            TargetQty = targetQty,
+            Status = ProductionTicketStatus.Queued,
+            PauseReason = null,
+            AssignedUserIds = [],
+            PhotoFileIds = [],
+            Notes = normalizedNotes,
+            Revision = 0,
+            ReadyAt = null,
+            CreatedAt = at,
+            UpdatedAt = at,
+            RowVersion = 1,
+        });
+    }
+
     public Result Assign(IReadOnlyList<Guid> userIds, DateTimeOffset at)
     {
-        if (Status == ProductionTicketStatus.Ready)
+        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Cannot assign workers to a ready ticket."));
+                "Cannot assign workers to a finished ticket."));
         }
 
         AssignedUserIds = userIds?
@@ -122,18 +187,18 @@ public sealed class ProductionTicket
 
     public Result ChangeStatus(ProductionTicketStatus newStatus, string? pauseReason, DateTimeOffset at)
     {
-        if (Status == ProductionTicketStatus.Ready)
+        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Cannot change status of a ready ticket."));
+                "Cannot change status of a finished ticket."));
         }
 
-        if (newStatus == ProductionTicketStatus.Ready)
+        if (newStatus is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Use MarkReady to complete a production ticket."));
+                "Use MarkReady or MarkComplete to finish a production ticket."));
         }
 
         if (newStatus == ProductionTicketStatus.Paused)
@@ -168,6 +233,13 @@ public sealed class ProductionTicket
 
     public Result AddPhotos(IReadOnlyList<Guid> fileIds, DateTimeOffset at)
     {
+        if (Status == ProductionTicketStatus.Completed)
+        {
+            return Result.Failure(new DomainError(
+                "ORDER_INVALID_TRANSITION",
+                "Cannot add photos to a completed ticket."));
+        }
+
         var validIds = fileIds?
             .Where(id => id != Guid.Empty)
             .Distinct()
@@ -195,11 +267,11 @@ public sealed class ProductionTicket
 
     public Result MarkReady(DateTimeOffset at)
     {
-        if (Status == ProductionTicketStatus.Ready)
+        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Production ticket is already ready."));
+                "Production ticket is already finished."));
         }
 
         if (PhotoFileIds.Count == 0)
@@ -216,6 +288,33 @@ public sealed class ProductionTicket
         RowVersion++;
         return Result.Success();
     }
+
+    public Result MarkComplete(DateTimeOffset at)
+    {
+        if (Type != ProductionTicketType.Mass || Status == ProductionTicketStatus.Completed)
+        {
+            return Result.Failure(new DomainError(
+                "ORDER_INVALID_TRANSITION",
+                "Only an active mass production ticket can be marked complete."));
+        }
+
+        Status = ProductionTicketStatus.Completed;
+        PauseReason = null;
+        ReadyAt = at;
+        UpdatedAt = at;
+        RowVersion++;
+        return Result.Success();
+    }
+
+    public Result EnsureCanComplete(Role role, int? userFloor) => role switch
+    {
+        Role.SecondManager => Result.Success(),
+        Role.PrintLead when Floor == 2 && (userFloor is null || userFloor == 2) => Result.Success(),
+        Role.GarmentLead when Floor == 6 && (userFloor is null || userFloor == 6) => Result.Success(),
+        _ => Result.Failure(new DomainError(
+            "AUTH_FORBIDDEN",
+            "User is not permitted to complete this production ticket.")),
+    };
 
     public Result EnsureCanWork(Role role, Guid userId, int? userFloor) => role switch
     {

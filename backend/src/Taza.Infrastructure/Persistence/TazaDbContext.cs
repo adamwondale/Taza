@@ -40,6 +40,7 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<MaterialRequirement> MaterialRequirements => Set<MaterialRequirement>();
     public DbSet<ClientMaterialReceipt> ClientMaterialReceipts => Set<ClientMaterialReceipt>();
     public DbSet<ProductionTicket> ProductionTickets => Set<ProductionTicket>();
+    public DbSet<ProductionOutput> ProductionOutputs => Set<ProductionOutput>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -526,6 +527,22 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
                 .WithMany()
                 .HasForeignKey(x => x.OrderLineId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ProductionOutput>(output =>
+        {
+            output.ToTable("production_outputs");
+            output.HasKey(x => x.Id);
+            output.Property(x => x.Id).ValueGeneratedNever();
+            output.Property(x => x.GoodQty).HasPrecision(18, 3);
+            output.Property(x => x.WasteQty).HasPrecision(18, 3);
+            output.Property(x => x.Size).HasMaxLength(ProductionOutput.SizeMaxLength);
+            output.Property(x => x.Notes).HasMaxLength(ProductionOutput.NotesMaxLength);
+            output.HasIndex(x => new { x.TicketId, x.Size });
+            output.HasOne<ProductionTicket>()
+                .WithMany()
+                .HasForeignKey(x => x.TicketId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 

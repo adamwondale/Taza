@@ -22,6 +22,7 @@ import type { Item } from '../api/contracts';
 import { listItems } from '../api/items';
 import {
   getOrderMaterials,
+  getOrderMaterialUsage,
   recordClientMaterialReceipt,
   replaceOrderMaterials,
 } from '../api/materials';
@@ -30,7 +31,9 @@ import type {
   MaterialRequirementDto,
   MaterialSource,
   MaterialStage,
+  MaterialUsageLineDto,
   OrderMaterialsDto,
+  OrderMaterialUsageDto,
 } from '../api/materials';
 import { useSession } from '../api/session';
 import { useMediaQuery } from './useMediaQuery';
@@ -147,6 +150,7 @@ export function OrderMaterialsTab({ orderId, onOrderUpdated }: OrderMaterialsTab
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [materials, setMaterials] = useState<OrderMaterialsDto | null>(null);
+  const [usage, setUsage] = useState<OrderMaterialUsageDto | null>(null);
   const [lines, setLines] = useState<EditableMaterialLine[]>([]);
   const [items, setItems] = useState<Item[]>([]);
 
@@ -163,8 +167,12 @@ export function OrderMaterialsTab({ orderId, onOrderUpdated }: OrderMaterialsTab
     setLoading(true);
     setError(null);
     try {
-      const data = await getOrderMaterials(orderId);
+      const [data, usageData] = await Promise.all([
+        getOrderMaterials(orderId),
+        getOrderMaterialUsage(orderId).catch(() => null),
+      ]);
       setMaterials(data);
+      setUsage(usageData);
       setLines(data.lines.map(toEditableLine));
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
@@ -524,6 +532,42 @@ export function OrderMaterialsTab({ orderId, onOrderUpdated }: OrderMaterialsTab
     </Tag>
   );
 
+  const usageColumns: NonNullable<TableProps<MaterialUsageLineDto>['columns']> = [
+    {
+      title: t('orders.usage.material'),
+      key: 'material',
+      render: (_, line) => {
+        if (line.source.toLowerCase() === 'taza' && line.itemCode) {
+          const name = isAm ? (line.itemNameAm ?? line.itemNameEn) : (line.itemNameEn ?? line.itemNameAm);
+          return <Typography.Text strong>{name ? `${line.itemCode} — ${name}` : line.itemCode}</Typography.Text>;
+        }
+        return <Typography.Text strong>{line.description}</Typography.Text>;
+      },
+    },
+    {
+      title: t('orders.usage.planned'),
+      key: 'plannedQty',
+      render: (_, line) => `${formatQty(line.plannedQty)} ${line.unit}`,
+    },
+    {
+      title: t('orders.usage.issued'),
+      key: 'issuedQty',
+      render: (_, line) => `${formatQty(line.issuedQty)} ${line.unit}`,
+    },
+    {
+      title: t('orders.usage.returned'),
+      key: 'returnedQty',
+      render: (_, line) => `${formatQty(line.returnedQty)} ${line.unit}`,
+    },
+    {
+      title: t('orders.usage.netUsed'),
+      key: 'netUsedQty',
+      render: (_, line) => (
+        <Typography.Text strong>{`${formatQty(line.netUsedQty)} ${line.unit}`}</Typography.Text>
+      ),
+    },
+  ];
+
   const receiptNeeded = receiptTarget ? Number(receiptTarget.quantity) || 0 : 0;
   const receiptRemaining = receiptTarget ? Math.max(0, receiptNeeded - receiptTarget.receivedQty) : 0;
 
@@ -700,6 +744,52 @@ export function OrderMaterialsTab({ orderId, onOrderUpdated }: OrderMaterialsTab
             ))}
           </Space>
         )}
+
+        <Card
+          size="small"
+          title={t('orders.usage.title')}
+          data-testid="usage-panel"
+        >
+          {!usage || usage.lines.length === 0 ? (
+            <Empty description={t('orders.usage.empty')} />
+          ) : desktop ? (
+            <div className="responsive-table">
+              <Table<MaterialUsageLineDto>
+                columns={usageColumns}
+                dataSource={usage.lines}
+                rowKey={(line) => line.materialRequirementId}
+                pagination={false}
+              />
+            </div>
+          ) : (
+            <Space direction="vertical" size={8} style={{ width: '100%' }}>
+              {usage.lines.map((line) => {
+                const label =
+                  line.source.toLowerCase() === 'taza' && line.itemCode
+                    ? (isAm ? (line.itemNameAm ?? line.itemNameEn) : (line.itemNameEn ?? line.itemNameAm))
+                      ? `${line.itemCode} — ${isAm ? (line.itemNameAm ?? line.itemNameEn) : (line.itemNameEn ?? line.itemNameAm)}`
+                      : line.itemCode
+                    : line.description;
+                return (
+                  <Card key={line.materialRequirementId} size="small">
+                    <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                      <Typography.Text strong>{label}</Typography.Text>
+                      <Typography.Text type="secondary">
+                        {`${t('orders.usage.planned')}: ${formatQty(line.plannedQty)} ${line.unit}`}
+                      </Typography.Text>
+                      <Typography.Text type="secondary">
+                        {`${t('orders.usage.issued')}: ${formatQty(line.issuedQty)} ${line.unit} · ${t('orders.usage.returned')}: ${formatQty(line.returnedQty)} ${line.unit}`}
+                      </Typography.Text>
+                      <Typography.Text strong>
+                        {`${t('orders.usage.netUsed')}: ${formatQty(line.netUsedQty)} ${line.unit}`}
+                      </Typography.Text>
+                    </Space>
+                  </Card>
+                );
+              })}
+            </Space>
+          )}
+        </Card>
       </Space>
 
       <Modal

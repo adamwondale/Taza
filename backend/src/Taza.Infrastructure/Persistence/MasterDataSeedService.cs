@@ -58,6 +58,8 @@ public sealed class MasterDataSeedService(
             "order-design-approved-printing" => await SeedOrderDesignApprovedPrintingAsync(cancellationToken),
             "order-design-approved-garment" => await SeedOrderDesignApprovedGarmentAsync(cancellationToken),
             "order-design-approved-mixed" => await SeedOrderDesignApprovedMixedAsync(cancellationToken),
+            "order-sample-approved-ready" => await SeedOrderSampleApprovedReadyAsync(cancellationToken),
+            "order-sample-approved-mixed" => await SeedOrderSampleApprovedMixedAsync(cancellationToken),
             _ => null,
         };
     }
@@ -359,6 +361,173 @@ public sealed class MasterDataSeedService(
             printTicketId = tickets.FirstOrDefault(t => t.Floor == 2)?.Id,
             garmentTicketId = tickets.FirstOrDefault(t => t.Floor == 6)?.Id,
             tickets = tickets.Select(t => new { id = t.Id, floor = t.Floor, orderLineId = t.OrderLineId }).ToList(),
+        };
+    }
+
+    private async Task<object> SeedOrderSampleApprovedReadyAsync(CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        await SeedStockPaper1200Async(cancellationToken);
+
+        var paper = await db.Items
+            .SingleAsync(x => x.Code == "PAPER-A4-80", cancellationToken);
+        var store2F = await db.Locations
+            .SingleAsync(x => x.Code == Location.Store2F, cancellationToken);
+
+        const string title = "Sample Approved Flyer Batch";
+        var existing = await db.Orders
+            .Include(x => x.Lines)
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == title, cancellationToken);
+
+        if (existing is not null)
+        {
+            return new
+            {
+                clientId = client.Id,
+                orderId = existing.Id,
+                orderNo = existing.OrderNo,
+                itemId = paper.Id,
+                itemCode = paper.Code,
+            };
+        }
+
+        var (_, order, sampleTickets) = await EnsureDesignApprovedOrderAsync(
+            title: title,
+            specifications: "A4 full-color flyers ready for mass production",
+            lines: [new OrderLineInput(OrderLineKind.Print, "Flyer A4", 1000m, "pcs", 5.00m)],
+            cancellationToken);
+
+        var smId = await ResolveUserIdAsync("sm", cancellationToken);
+        var now = timeProvider.GetUtcNow();
+
+        foreach (var ticket in sampleTickets)
+        {
+            ticket.MarkReady(now);
+        }
+
+        order.Apply(
+            "mark-sample-ready",
+            new OrderActionContext(
+                Role.SecondManager,
+                smId,
+                now.AddMinutes(1),
+                TicketFloor: 2,
+                TicketHasPhoto: true,
+                IsTicketAssignedToActor: true,
+                AllSampleTicketsReady: true));
+        order.Apply("mark-sample-presented", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(2)));
+        order.Apply("log-sample-decision", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(3), Decision: ClientDecision.Approved));
+
+        var itemLocation = await db.ItemLocations
+            .SingleAsync(x => x.ItemId == paper.Id && x.LocationId == store2F.Id, cancellationToken);
+        var reserved = StockLedger.Post(
+            itemLocation,
+            new StockPostRequest(
+                ItemCode: paper.Code,
+                LocationCode: store2F.Code,
+                Type: StockMovementType.Reserve,
+                Quantity: 1000m,
+                At: now.AddMinutes(4),
+                OrderId: order.Id,
+                Reference: order.OrderNo,
+                Reason: "Seed mass production reservation",
+                ApprovedBy: smId));
+        if (!reserved.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to reserve stock for seed order: {reserved.Error?.Code}");
+        }
+
+        db.StockMovements.Add(reserved.Value.Movement);
+
+        var requirement = MaterialRequirement.Create(
+            order.Id,
+            order.Lines[0].Id,
+            paper.Id,
+            store2F.Id,
+            paper.NameEn,
+            1000m,
+            paper.Unit,
+            MaterialSource.Taza,
+            MaterialStage.Production).Value;
+        requirement.ApplyReservedQty(1000m);
+        db.MaterialRequirements.Add(requirement);
+        order.SetMaterialStatus(MaterialStatus.Ready);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
+            itemId = paper.Id,
+            itemCode = paper.Code,
+        };
+    }
+
+    private async Task<object> SeedOrderSampleApprovedMixedAsync(CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        const string title = "Sample Approved Mixed Campaign";
+        var existing = await db.Orders
+            .Include(x => x.Lines)
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == title, cancellationToken);
+
+        if (existing is not null)
+        {
+            return new
+            {
+                clientId = client.Id,
+                orderId = existing.Id,
+                orderNo = existing.OrderNo,
+            };
+        }
+
+        var (_, order, sampleTickets) = await EnsureDesignApprovedOrderAsync(
+            title: title,
+            specifications: "Print banner and garment t-shirt ready for mass production",
+            lines:
+            [
+                new OrderLineInput(OrderLineKind.Print, "Banner", 2m, "pcs", 850.00m),
+                new OrderLineInput(
+                    OrderLineKind.Garment,
+                    "T-shirt",
+                    100m,
+                    "pcs",
+                    250.00m,
+                    new Dictionary<string, decimal> { ["S"] = 40m, ["M"] = 60m }),
+            ],
+            cancellationToken);
+
+        var smId = await ResolveUserIdAsync("sm", cancellationToken);
+        var now = timeProvider.GetUtcNow();
+
+        foreach (var ticket in sampleTickets)
+        {
+            ticket.MarkReady(now);
+        }
+
+        order.Apply(
+            "mark-sample-ready",
+            new OrderActionContext(
+                Role.SecondManager,
+                smId,
+                now.AddMinutes(1),
+                TicketFloor: 2,
+                TicketHasPhoto: true,
+                IsTicketAssignedToActor: true,
+                AllSampleTicketsReady: true));
+        order.Apply("mark-sample-presented", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(2)));
+        order.Apply("log-sample-decision", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(3), Decision: ClientDecision.Approved));
+        order.SetMaterialStatus(MaterialStatus.External);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
         };
     }
 

@@ -18,7 +18,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 6: P05 - Inventory** - Append-only `StockLedger` with `SELECT ... FOR UPDATE`, stock-in, photo-backed damage approval, two-step inter-store transfers, stock counts, and alerts (completed 2026-12-19)
 - [x] **Phase 7: P06 - Materials & Allocation** - Order `MaterialRequirement` lines, deadlock-free atomic reservations, derived `MaterialStatus`, oldest-deadline-first auto-allocation, and client material receipts (completed 2026-12-21)
 - [x] **Phase 8: P07 - Samples & Gate 2** - Floor-routed sample tickets (`2F`/`6F`), mobile floor queue (`360x640`), sample photo evidence, sample-stage stock issue, and Gate 2 client approval/loopback/skip (completed 2026-12-21)
-- [ ] **Phase 9: P08 - Mass Production** - Second Manager authorization gate, atomic bulk stock issue, daily good/waste output logging (per-size for garments), completion & SM override
+- [x] **Phase 9: P08 - Mass Production** - Second Manager authorization gate, atomic bulk stock issue, daily good/waste output logging (per-size for garments), completion & SM override (completed 2026-12-22)
 - [ ] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds
 - [ ] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup
 - [ ] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings
@@ -185,7 +185,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. Client-material (`External`) orders authorize cleanly with zero stock movement mutations, and failed stock issue rolls back the status transition atomically (`UT-08-18`).
   3. Assigned floor staff log daily good/waste outputs (with per-size tracking for garments) on mobile-friendly numeric keypads; `report-production-complete` enforces `good >= target` unless `SecondManager` supplies an override reason, posts extra/returned material movements, and alerts SM, FM, and Accountant.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [09-01 Domain: Mass Tickets, Outputs, Material Returns & Gates](phases/09-p08-mass-production/09-01-PLAN.md)
+- [x] [09-02 Atomic Authorize, Outputs, Row-Locked Complete & API](phases/09-p08-mass-production/09-02-PLAN.md)
+- [x] [09-03 Authorize Modal, Floor Output UI, Usage Panel & E2E](phases/09-p08-mass-production/09-03-PLAN.md)
 
 ### Phase 10: P09 - Billing & Payments
 
@@ -278,7 +281,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 6. P05 - Inventory | 3/3 | Complete | 2026-12-19 |
 | 7. P06 - Materials & Allocation | 3/3 | Complete | 2026-12-21 |
 | 8. P07 - Samples & Gate 2 | 3/3 | Complete | 2026-12-21 |
-| 9. P08 - Mass Production | 0/0 | Not started | - |
+| 9. P08 - Mass Production | 3/3 | Complete | 2026-12-22 |
 | 10. P09 - Billing & Payments | 0/0 | Not started | - |
 | 11. P10 - Delivery & Closure | 0/0 | Not started | - |
 | 12. P11 - Notifications | 0/0 | Not started | - |

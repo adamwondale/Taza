@@ -6,6 +6,24 @@ namespace Taza.Application.Features.Tickets;
 
 public sealed record TicketUserDto(Guid Id, string Name);
 
+public sealed record ProductionOutputDto(
+    Guid Id,
+    Guid TicketId,
+    DateOnly Date,
+    decimal GoodQty,
+    decimal WasteQty,
+    string? Size,
+    string? Notes,
+    Guid RecordedByUserId,
+    DateTimeOffset CreatedAt);
+
+public sealed record TicketSizeProgressDto(
+    string Size,
+    decimal TargetQty,
+    decimal GoodQty,
+    decimal WasteQty,
+    bool IsComplete);
+
 public sealed record TicketMaterialDto(
     Guid Id,
     string Description,
@@ -31,7 +49,11 @@ public sealed record TicketSummaryDto(
     IReadOnlyList<StoredFileSummaryDto> SamplePhotos,
     DateTimeOffset? ReadyAt,
     DateTimeOffset CreatedAt,
-    int RowVersion);
+    int RowVersion,
+    decimal GoodQty = 0m,
+    decimal WasteQty = 0m,
+    IReadOnlyList<TicketSizeProgressDto>? SizeProgress = null,
+    IReadOnlyList<ProductionOutputDto>? Outputs = null);
 
 /// <summary>
 /// Strictly zero-money production ticket DTO for floor workflows.
@@ -66,7 +88,11 @@ public sealed record TicketDto(
     IReadOnlyList<TicketMaterialDto> Materials,
     DateTimeOffset? ReadyAt,
     DateTimeOffset CreatedAt,
-    int RowVersion);
+    int RowVersion,
+    decimal GoodQty = 0m,
+    decimal WasteQty = 0m,
+    IReadOnlyList<TicketSizeProgressDto>? SizeProgress = null,
+    IReadOnlyList<ProductionOutputDto>? Outputs = null);
 
 public static class TicketDtoMapper
 {
@@ -106,7 +132,8 @@ public static class TicketDtoMapper
         string clientName,
         IReadOnlyDictionary<Guid, string> userNames,
         IReadOnlyDictionary<Guid, StoredFileSummaryDto>? filesById,
-        IReadOnlyList<MaterialRequirement> orderMaterials)
+        IReadOnlyList<MaterialRequirement> orderMaterials,
+        IReadOnlyList<ProductionOutput>? outputs = null)
     {
         var assignedUsers = ticket.AssignedUserIds
             .Select(id => new TicketUserDto(id, userNames.TryGetValue(id, out var name) ? name : string.Empty))
@@ -140,6 +167,31 @@ public static class TicketDtoMapper
                 m.IssuedQty))
             .ToList();
 
+        var ticketOutputs = outputs ?? [];
+        var progress = ProductionOutput.ComputeProgress(ticketOutputs, line.SizeBreakdown);
+        var outputDtos = ticketOutputs
+            .OrderByDescending(o => o.Date)
+            .ThenByDescending(o => o.CreatedAt)
+            .Select(o => new ProductionOutputDto(
+                o.Id,
+                o.TicketId,
+                o.Date,
+                o.GoodQty,
+                o.WasteQty,
+                o.Size,
+                o.Notes,
+                o.RecordedByUserId,
+                o.CreatedAt))
+            .ToList();
+        var sizeProgressDtos = progress.Sizes
+            .Select(s => new TicketSizeProgressDto(
+                s.Size,
+                s.TargetQty,
+                s.GoodQty,
+                s.WasteQty,
+                s.IsComplete))
+            .ToList();
+
         return new TicketDto(
             ticket.Id,
             ticket.OrderId,
@@ -169,7 +221,11 @@ public static class TicketDtoMapper
             ticketMaterials,
             ticket.ReadyAt,
             ticket.CreatedAt,
-            ticket.RowVersion);
+            ticket.RowVersion,
+            progress.TotalGoodQty,
+            progress.TotalWasteQty,
+            sizeProgressDtos,
+            outputDtos);
     }
 
     private static List<StoredFileSummaryDto> ResolveFiles(

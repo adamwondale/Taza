@@ -18,4 +18,10 @@ public interface ITicketRepository
     Task AddAsync(ProductionTicket ticket, CancellationToken cancellationToken = default);
 
     Task AddRangeAsync(IEnumerable<ProductionTicket> tickets, CancellationToken cancellationToken = default);
+
+    Task AddOutputAsync(ProductionOutput output, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ProductionOutput>> GetOutputsByTicketIdsAsync(
+        IReadOnlyCollection<Guid> ticketIds,
+        CancellationToken cancellationToken = default);
 }

@@ -22,7 +22,10 @@ public sealed record OrderActionContext(
     int? TicketFloor = null,
     bool TicketHasPhoto = false,
     bool IsTicketAssignedToActor = false,
-    bool AllSampleTicketsReady = true);
+    bool AllSampleTicketsReady = true,
+    decimal TicketGoodQty = 0m,
+    decimal TicketTargetQty = 0m,
+    bool AllMassTicketsCompleted = true);
 
 public sealed record BlockedAction(string Action, string Code);
 
@@ -53,6 +56,22 @@ public sealed record SampleWaivedEvent(
     DateTimeOffset At) : OrderDomainEvent;
 
 public sealed record SampleReadyEvent(
+    Guid OrderId,
+    Guid UserId,
+    DateTimeOffset At) : OrderDomainEvent;
+
+public sealed record MassProductionAuthorizedEvent(
+    Guid OrderId,
+    Guid UserId,
+    DateTimeOffset At) : OrderDomainEvent;
+
+public sealed record MassTicketCreatedEvent(
+    Guid OrderId,
+    Guid OrderLineId,
+    int Floor,
+    decimal TargetQty) : OrderDomainEvent;
+
+public sealed record ProductionCompletedEvent(
     Guid OrderId,
     Guid UserId,
     DateTimeOffset At) : OrderDomainEvent;
@@ -510,6 +529,97 @@ public static class OrderStateMachine
                         : []),
 
             new ActiveRule(
+                Action: "authorize-mass-production",
+                CanApplyFrom: static order => order.Status == OrderStatus.SampleApproved,
+                AllowedRoles: Transitions["authorize-mass-production"].AllowedRoles,
+                EvaluateStateGuard: static (order, guard) =>
+                {
+                    if (order.MaterialStatus is not (MaterialStatus.Ready or MaterialStatus.External))
+                    {
+                        return new DomainError(
+                            "ORDER_MATERIALS_NOT_READY",
+                            "Materials must be ready or client-supplied before authorizing mass production.");
+                    }
+
+                    if (!guard.DepositSatisfied
+                        && order.PaymentTerms == PaymentTerms.Deposit
+                        && order.DepositGate == DepositGate.BeforeProduction)
+                    {
+                        return new DomainError(
+                            "ORDER_DEPOSIT_NOT_RECEIVED",
+                            "Deposit payment must be received before authorizing mass production.");
+                    }
+
+                    return null;
+                },
+                EvaluateInputGuard: null,
+                ExecuteSideEffects: null,
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.MassProductionActive,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Reason) ? null : ctx.Reason.Trim()),
+                EmitEvents: static (order, ctx) =>
+                {
+                    var events = new List<OrderDomainEvent>
+                    {
+                        new MassProductionAuthorizedEvent(order.Id, ctx.UserId, ctx.At),
+                    };
+                    events.AddRange(BuildMassTicketEvents(order));
+                    return events;
+                }),
+
+            new ActiveRule(
+                Action: "report-production-complete",
+                CanApplyFrom: static order => order.Status == OrderStatus.MassProductionActive,
+                AllowedRoles: Transitions["report-production-complete"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: static ctx =>
+                {
+                    if (ctx.Role == Role.PrintLead && ctx.TicketFloor == 6)
+                    {
+                        return new DomainError(
+                            "AUTH_FORBIDDEN",
+                            "Print floor lead cannot complete garment tickets.");
+                    }
+
+                    if (ctx.Role == Role.GarmentLead && ctx.TicketFloor == 2)
+                    {
+                        return new DomainError(
+                            "AUTH_FORBIDDEN",
+                            "Garment floor lead cannot complete print tickets.");
+                    }
+
+                    if (ctx.TicketGoodQty < ctx.TicketTargetQty)
+                    {
+                        if (ctx.Role != Role.SecondManager)
+                        {
+                            return new DomainError(
+                                "ORDER_TARGET_NOT_REACHED",
+                                "Good output quantity has not reached the ticket target.");
+                        }
+
+                        if (string.IsNullOrWhiteSpace(ctx.Reason))
+                        {
+                            return new DomainError(
+                                "ORDER_REASON_REQUIRED",
+                                "A reason is required to override completion below target.");
+                        }
+                    }
+
+                    return null;
+                },
+                ExecuteSideEffects: null,
+                ComputeTarget: static (_, ctx) => (
+                    ctx.AllMassTicketsCompleted ? OrderStatus.ProductionCompleted : OrderStatus.MassProductionActive,
+                    null,
+                    !string.IsNullOrWhiteSpace(ctx.Reason)
+                        ? ctx.Reason.Trim()
+                        : (string.IsNullOrWhiteSpace(ctx.Notes) ? null : ctx.Notes.Trim())),
+                EmitEvents: static (order, ctx) => ctx.AllMassTicketsCompleted
+                    ? [new ProductionCompletedEvent(order.Id, ctx.UserId, ctx.At)]
+                    : []),
+
+            new ActiveRule(
                 Action: "hold",
                 CanApplyFrom: static order => order.Status is not (
                     OrderStatus.OnHold or OrderStatus.DeliveredAndClosed or OrderStatus.Cancelled),
@@ -571,6 +681,23 @@ public static class OrderStateMachine
 
             var floor = line.Kind == OrderLineKind.Print ? 2 : 6;
             events.Add(new SampleTicketCreatedEvent(order.Id, line.Id, floor, normalizedNotes));
+        }
+
+        return events;
+    }
+
+    private static List<OrderDomainEvent> BuildMassTicketEvents(Order order)
+    {
+        var events = new List<OrderDomainEvent>();
+        foreach (var line in order.Lines)
+        {
+            if (line.Kind is not (OrderLineKind.Print or OrderLineKind.Garment))
+            {
+                continue;
+            }
+
+            var floor = line.Kind == OrderLineKind.Print ? 2 : 6;
+            events.Add(new MassTicketCreatedEvent(order.Id, line.Id, floor, line.Quantity));
         }
 
         return events;

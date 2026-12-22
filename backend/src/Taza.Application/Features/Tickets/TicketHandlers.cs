@@ -55,7 +55,8 @@ internal static class TicketHandlerSupport
         IOrderRepository orders,
         IFileRepository files,
         IMaterialRepository materials,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ITicketRepository? tickets = null)
     {
         var clientName = await orders.GetClientNameAsync(order.ClientId, cancellationToken) ?? string.Empty;
         var userNames = ticket.AssignedUserIds.Count > 0
@@ -85,9 +86,12 @@ internal static class TicketHandlerSupport
         }
 
         var orderMaterials = await materials.GetByOrderIdAsync(order.Id, cancellationToken);
+        var outputs = tickets is null
+            ? []
+            : await tickets.GetOutputsByTicketIdsAsync([ticket.Id], cancellationToken);
         var line = order.Lines.FirstOrDefault(l => l.Id == ticket.OrderLineId) ?? order.Lines[0];
 
-        return TicketDtoMapper.ToDto(ticket, order, line, clientName, userNames, filesById, orderMaterials);
+        return TicketDtoMapper.ToDto(ticket, order, line, clientName, userNames, filesById, orderMaterials, outputs);
     }
 
     public static bool AreAllLatestSampleTicketsReady(Order order, IReadOnlyList<ProductionTicket> orderTickets)
@@ -168,7 +172,7 @@ public sealed class ListTicketsHandler(
                 orderCache[ticket.OrderId] = order;
             }
 
-            dtos.Add(await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, cancellationToken));
+            dtos.Add(await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, cancellationToken, tickets));
         }
 
         return Result.Success<IReadOnlyList<TicketDto>>(dtos);
@@ -250,7 +254,7 @@ public sealed class GetTicketHandler(
             return Result.Failure<TicketDto>(OrderErrors.NotFound);
         }
 
-        var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, cancellationToken);
+        var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, cancellationToken, tickets);
         return Result.Success(dto);
     }
 }
@@ -337,7 +341,7 @@ public sealed class AssignTicketHandler(
                 return Result.Failure<TicketDto>(OrderErrors.NotFound);
             }
 
-            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct);
+            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -408,7 +412,7 @@ public sealed class ChangeTicketStatusHandler(
                 return Result.Failure<TicketDto>(OrderErrors.NotFound);
             }
 
-            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct);
+            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -490,7 +494,7 @@ public sealed class AddTicketPhotosHandler(
                 return Result.Failure<TicketDto>(OrderErrors.NotFound);
             }
 
-            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct);
+            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -641,7 +645,213 @@ public sealed class MarkSampleReadyHandler(
                 return Result.Failure<TicketDto>(TicketErrors.ConcurrencyConflict);
             }
 
-            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct);
+            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class LogProductionOutputHandler(
+    ICurrentUser currentUser,
+    ITicketRepository tickets,
+    IOrderRepository orders,
+    IFileRepository files,
+    IMaterialRepository materials,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<TicketDto>> HandleAsync(
+        LogProductionOutputCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.TicketsReportOutput)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<TicketDto>(TicketErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var ticket = await tickets.GetByIdAsync(command.Id, ct);
+            if (ticket is null)
+            {
+                return Result.Failure<TicketDto>(TicketErrors.NotFound);
+            }
+
+            var canWork = ticket.EnsureCanWork(role, actorId, currentUser.Floor);
+            if (!canWork.IsSuccess)
+            {
+                return Result.Failure<TicketDto>(canWork.Error!);
+            }
+
+            if (ticket.Type != ProductionTicketType.Mass || ticket.Status == ProductionTicketStatus.Completed)
+            {
+                return Result.Failure<TicketDto>(new DomainError(
+                    "ORDER_INVALID_TRANSITION",
+                    "Outputs can only be logged on an active mass production ticket."));
+            }
+
+            var order = await orders.FindByIdAsync(ticket.OrderId, ct);
+            if (order is null)
+            {
+                return Result.Failure<TicketDto>(OrderErrors.NotFound);
+            }
+
+            var now = timeProvider.GetUtcNow();
+            var date = command.Date ?? DateOnly.FromDateTime(now.UtcDateTime);
+            var created = ProductionOutput.Create(
+                ticket.Id,
+                date,
+                command.GoodQty,
+                command.WasteQty,
+                actorId,
+                now,
+                command.Size,
+                command.Notes);
+            if (!created.IsSuccess)
+            {
+                return Result.Failure<TicketDto>(created.Error!);
+            }
+
+            await tickets.AddOutputAsync(created.Value, ct);
+            await unitOfWork.SaveChangesAsync(ct);
+
+            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
+            return Result.Success(dto);
+        }, cancellationToken);
+    }
+}
+
+public sealed class ReportProductionCompleteHandler(
+    ICurrentUser currentUser,
+    ITicketRepository tickets,
+    IOrderRepository orders,
+    IFileRepository files,
+    IMaterialRepository materials,
+    MaterialAllocator materialAllocator,
+    INotificationRepository notifications,
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider)
+{
+    public async Task<Result<TicketDto>> HandleAsync(
+        ReportProductionCompleteCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.HasPermission(Permissions.TicketsComplete)
+            || currentUser.UserId is not { } actorId
+            || currentUser.Role is not { } role)
+        {
+            return Result.Failure<TicketDto>(TicketErrors.Forbidden);
+        }
+
+        return await unitOfWork.WithTransactionAsync(async ct =>
+        {
+            var ticket = await tickets.GetByIdAsync(command.TicketId, ct);
+            if (ticket is null)
+            {
+                return Result.Failure<TicketDto>(TicketErrors.NotFound);
+            }
+
+            if (command.OrderId is { } expectedOrderId && ticket.OrderId != expectedOrderId)
+            {
+                return Result.Failure<TicketDto>(TicketErrors.NotFound);
+            }
+
+            // Lock parent order row BEFORE reading sibling mass tickets so concurrent
+            // completions of the last two tickets emit exactly one ProductionCompletedEvent.
+            var order = await orders.LockByIdAsync(ticket.OrderId, ct);
+            if (order is null)
+            {
+                return Result.Failure<TicketDto>(OrderErrors.NotFound);
+            }
+
+            var canComplete = ticket.EnsureCanComplete(role, currentUser.Floor);
+            if (!canComplete.IsSuccess)
+            {
+                return Result.Failure<TicketDto>(canComplete.Error!);
+            }
+
+            if (command.RowVersion is { } expectedVersion && ticket.RowVersion != expectedVersion)
+            {
+                return Result.Failure<TicketDto>(TicketErrors.ConcurrencyConflict);
+            }
+
+            var now = timeProvider.GetUtcNow();
+            var existingOutputs = await tickets.GetOutputsByTicketIdsAsync([ticket.Id], ct);
+            var goodQty = existingOutputs.Sum(o => o.GoodQty);
+
+            var orderTickets = await tickets.GetByOrderIdAsync(order.Id, ct);
+            var massTickets = orderTickets
+                .Where(t => t.Type == ProductionTicketType.Mass)
+                .ToList();
+            var allMassTicketsCompleted = massTickets.Count == 0
+                || massTickets.All(t => t.Id == ticket.Id || t.Status == ProductionTicketStatus.Completed);
+
+            var completed = ticket.MarkComplete(now);
+            if (!completed.IsSuccess)
+            {
+                return Result.Failure<TicketDto>(completed.Error!);
+            }
+
+            var applied = order.Apply(
+                "report-production-complete",
+                new OrderActionContext(
+                    role,
+                    actorId,
+                    now,
+                    Reason: command.Reason,
+                    TicketFloor: ticket.Floor,
+                    TicketGoodQty: goodQty,
+                    TicketTargetQty: ticket.TargetQty,
+                    AllMassTicketsCompleted: allMassTicketsCompleted));
+            if (!applied.IsSuccess)
+            {
+                return Result.Failure<TicketDto>(applied.Error!);
+            }
+
+            var adjusted = await materialAllocator.PostCompletionAdjustmentsAsync(
+                order,
+                command.ExtraIssued ?? [],
+                command.Returned ?? [],
+                actorId,
+                now,
+                ct);
+            if (!adjusted.IsSuccess)
+            {
+                return Result.Failure<TicketDto>(adjusted.Error!);
+            }
+
+            if (applied.Value.OfType<ProductionCompletedEvent>().Any())
+            {
+                var recipientIds = await notifications.GetProductionCompletedRecipientIdsAsync(ct);
+                if (recipientIds.Count > 0)
+                {
+                    var records = recipientIds
+                        .Distinct()
+                        .Select(userId => Notification.Create(
+                            userId,
+                            "production_completed",
+                            "Production completed",
+                            $"Production completed for {order.OrderNo}.",
+                            entityType: "order",
+                            entityId: order.Id,
+                            createdAt: now))
+                        .ToList();
+                    await notifications.AddRangeAsync(records, ct);
+                }
+            }
+
+            try
+            {
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+            catch (ConcurrencyConflictException)
+            {
+                return Result.Failure<TicketDto>(TicketErrors.ConcurrencyConflict);
+            }
+
+            var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
             return Result.Success(dto);
         }, cancellationToken);
     }

@@ -23,3 +23,10 @@ public sealed record RecordClientReceiptCommand(
     Guid LineId,
     decimal QtyReceived,
     string? ConditionNote);
+
+public sealed record GetOrderMaterialUsageQuery(Guid OrderId);
+
+public sealed record MaterialAdjustmentInput(
+    Guid MaterialRequirementId,
+    decimal Quantity,
+    string? Notes = null);

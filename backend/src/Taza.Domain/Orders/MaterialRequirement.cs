@@ -150,6 +150,19 @@ public sealed class MaterialRequirement
         return Result.Success();
     }
 
+    public Result ApplyReturnedQty(decimal returnedQty)
+    {
+        if (returnedQty < 0m)
+        {
+            return Result.Failure(new DomainError(
+                "STOCK_NEGATIVE_NOT_ALLOWED",
+                "Returned quantity cannot be negative."));
+        }
+
+        ReturnedQty = returnedQty;
+        return Result.Success();
+    }
+
     public Result<ClientMaterialReceipt> AddReceipt(
         decimal qtyReceived,
         Guid receivedBy,

@@ -6,6 +6,8 @@ public interface IOrderRepository
 {
     Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<Order?> LockByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<(IReadOnlyList<Order> Items, int Total)> ListAsync(
         OrderStatus? status,
         OrderCategory? category,

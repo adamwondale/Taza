@@ -15,6 +15,17 @@ internal sealed class OrderRepository(TazaDbContext db) : IOrderRepository
             .AsSplitQuery()
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public async Task<Order?> LockByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var locked = await db.Orders
+            .FromSqlInterpolated($"SELECT * FROM orders WHERE id = {id} FOR UPDATE")
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return locked is null
+            ? null
+            : await FindByIdAsync(id, cancellationToken);
+    }
+
     public async Task<(IReadOnlyList<Order> Items, int Total)> ListAsync(
         OrderStatus? status,
         OrderCategory? category,

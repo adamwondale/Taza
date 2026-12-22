@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useInvalidate } from '@refinedev/core';
-import { Alert, App as AntApp, Button, Drawer, Form, Input, Modal, Radio, Select, Space, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Drawer, Form, Input, Modal, Radio, Select, Space, Spin, Tag, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clientDecisions, designRejectOutcomes, shareChannels } from '../api/contracts';
@@ -15,6 +15,8 @@ import type {
 } from '../api/contracts';
 import { ApiError } from '../api/errors';
 import { downloadFile } from '../api/files';
+import { getAuthorizationPreview } from '../api/materials';
+import type { AuthorizationPreviewDto } from '../api/materials';
 import { runOrderAction } from '../api/orders';
 import { useSession } from '../api/session';
 import { listUsers } from '../api/users';
@@ -52,11 +54,13 @@ const modalActions = new Set([
   'mark-proof-shared',
   'log-design-decision',
   'log-sample-decision',
+  'authorize-mass-production',
 ]);
 
 const forceModalActions = new Set([
   'skip-sample',
   'log-sample-decision',
+  'authorize-mass-production',
 ]);
 
 export function AllowedActions({
@@ -84,6 +88,8 @@ export function AllowedActions({
   const [loadingDesigners, setLoadingDesigners] = useState(false);
   const [proofFiles, setProofFiles] = useState<StoredFile[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<StoredFile[]>([]);
+  const [authPreview, setAuthPreview] = useState<AuthorizationPreviewDto | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
 
   const watchedDecision = Form.useWatch('decision', decisionForm);
   const watchedScope = Form.useWatch('scope', decisionForm);
@@ -123,6 +129,36 @@ export function AllowedActions({
     };
   }, [pendingAction]);
 
+  useEffect(() => {
+    if (pendingAction !== 'authorize-mass-production') {
+      return;
+    }
+
+    let active = true;
+    setLoadingPreview(true);
+    setAuthPreview(null);
+    getAuthorizationPreview(order.id)
+      .then((preview) => {
+        if (active) {
+          setAuthPreview(preview);
+        }
+      })
+      .catch((failure: unknown) => {
+        if (active) {
+          setError(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoadingPreview(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pendingAction, order.id, t]);
+
   function resetAllForms() {
     reasonForm.resetFields();
     startDesignForm.resetFields();
@@ -130,6 +166,7 @@ export function AllowedActions({
     decisionForm.resetFields();
     setProofFiles([]);
     setEvidenceFiles([]);
+    setAuthPreview(null);
   }
 
   async function executeAction(action: string, payload?: OrderActionRequest) {
@@ -507,6 +544,86 @@ export function AllowedActions({
       );
     }
 
+    if (pendingAction === 'authorize-mass-production') {
+      return (
+        <div className="page-stack">
+          {error && <Alert showIcon type="error" message={error} />}
+          <div data-testid="authorize-preview">
+            {loadingPreview && <Spin aria-label={t('orders.authorize.loading')} />}
+            {!loadingPreview && authPreview && (
+              <Space direction="vertical" size={12} style={{ width: '100%' }}>
+                {authPreview.blockingCodes.length > 0 && (
+                  <Alert
+                    showIcon
+                    type="error"
+                    message={t('orders.authorize.blockingTitle')}
+                    description={
+                      <Space direction="vertical" size={4}>
+                        {authPreview.blockingCodes.map((code) => (
+                          <span key={code}>{t('errors.' + code, { defaultValue: code })}</span>
+                        ))}
+                      </Space>
+                    }
+                  />
+                )}
+                <div>
+                  <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+                    {t('orders.authorize.stockDeductions')}
+                  </Typography.Text>
+                  {authPreview.materialLines.length === 0 ? (
+                    <Typography.Text type="secondary">
+                      {t('orders.authorize.noDeductions')}
+                    </Typography.Text>
+                  ) : (
+                    <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                      {authPreview.materialLines.map((line) => (
+                        <Typography.Text key={line.materialRequirementId}>
+                          {`${line.itemCode} −${line.quantityToDeduct} ${line.unit}`}
+                        </Typography.Text>
+                      ))}
+                    </Space>
+                  )}
+                </div>
+                {authPreview.ticketsToCreate.length > 0 && (
+                  <div>
+                    <Typography.Text strong style={{ display: 'block', marginBottom: 4 }}>
+                      {t('orders.authorize.ticketsToCreate')}
+                    </Typography.Text>
+                    <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                      {authPreview.ticketsToCreate.map((ticket) => (
+                        <div key={ticket.orderLineId}>
+                          <Typography.Text>{ticket.description} </Typography.Text>
+                          <Tag color="blue">
+                            {t('orders.authorize.floorTarget', {
+                              floor: ticket.floor,
+                              target: ticket.targetQty,
+                              unit: ticket.unit,
+                            })}
+                          </Tag>
+                        </div>
+                      ))}
+                    </Space>
+                  </div>
+                )}
+              </Space>
+            )}
+          </div>
+          <Button
+            type="primary"
+            size="large"
+            block={!desktop}
+            style={{ minHeight: 44 }}
+            disabled={loadingPreview || (authPreview !== null && !authPreview.canAuthorize)}
+            loading={loadingAction === 'authorize-mass-production'}
+            data-testid="authorize-confirm"
+            onClick={() => void executeAction('authorize-mass-production')}
+          >
+            {t('orders.authorize.confirm')}
+          </Button>
+        </div>
+      );
+    }
+
     return null;
   }
 
@@ -534,6 +651,7 @@ export function AllowedActions({
               || action === 'log-design-decision'
               || action === 'mark-sample-presented'
               || action === 'log-sample-decision'
+              || action === 'authorize-mass-production'
                 ? 'primary'
                 : 'default'
             }

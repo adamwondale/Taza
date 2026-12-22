@@ -7,6 +7,32 @@ export type ProductionTicketType = 'sample' | 'mass';
 export type ProductionTicketStatus = 'queued' | 'inProgress' | 'paused' | 'ready' | 'completed';
 export type SampleChangeScope = 'sample' | 'design';
 
+export interface ProductionOutputDto {
+  id: string;
+  ticketId: string;
+  date: string;
+  goodQty: number;
+  wasteQty: number;
+  size: string | null;
+  notes: string | null;
+  recordedByUserId: string;
+  createdAt: string;
+}
+
+export interface TicketSizeProgressDto {
+  size: string;
+  targetQty: number;
+  goodQty: number;
+  wasteQty: number;
+  isComplete: boolean;
+}
+
+export interface MaterialAdjustmentInput {
+  materialRequirementId: string;
+  quantity: number;
+  notes?: string | null;
+}
+
 export interface TicketUserDto {
   id: string;
   name: string;
@@ -39,6 +65,10 @@ export interface TicketSummaryDto {
   readyAt: string | null;
   createdAt: string;
   rowVersion: number;
+  goodQty?: number;
+  wasteQty?: number;
+  sizeProgress?: TicketSizeProgressDto[] | null;
+  outputs?: ProductionOutputDto[] | null;
 }
 
 export interface TicketDto {
@@ -74,6 +104,10 @@ export interface TicketDto {
   readyAt: string | null;
   createdAt: string;
   rowVersion: number;
+  goodQty?: number;
+  wasteQty?: number;
+  sizeProgress?: TicketSizeProgressDto[] | null;
+  outputs?: ProductionOutputDto[] | null;
 }
 
 export interface ListTicketsParams {
@@ -94,6 +128,21 @@ export interface ChangeTicketStatusInput {
 
 export interface MarkSampleReadyInput {
   photoFileIds?: string[] | null;
+  rowVersion?: number;
+}
+
+export interface LogProductionOutputInput {
+  date?: string | null;
+  goodQty: number;
+  wasteQty: number;
+  size?: string | null;
+  notes?: string | null;
+}
+
+export interface CompleteTicketInput {
+  reason?: string | null;
+  extraIssued?: MaterialAdjustmentInput[];
+  returned?: MaterialAdjustmentInput[];
   rowVersion?: number;
 }
 
@@ -164,6 +213,30 @@ export async function markSampleReady(
 ): Promise<TicketDto> {
   const response = await request(
     '/api/tickets/' + encodeURIComponent(id) + '/mark-sample-ready',
+    'POST',
+    body ?? {},
+  );
+  return response.json() as Promise<TicketDto>;
+}
+
+export async function logProductionOutput(
+  id: string,
+  body: LogProductionOutputInput,
+): Promise<TicketDto> {
+  const response = await request(
+    '/api/tickets/' + encodeURIComponent(id) + '/outputs',
+    'POST',
+    body,
+  );
+  return response.json() as Promise<TicketDto>;
+}
+
+export async function completeTicket(
+  id: string,
+  body?: CompleteTicketInput,
+): Promise<TicketDto> {
+  const response = await request(
+    '/api/tickets/' + encodeURIComponent(id) + '/complete',
     'POST',
     body ?? {},
   );

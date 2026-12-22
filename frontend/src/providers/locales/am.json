@@ -33,7 +33,10 @@
   "dashboard": {
     "title": "ዋና ገጽ",
     "today": "ዛሬ",
-    "welcome": "እንኳን ደህና መጡ፣ {{name}}።"
+    "welcome": "እንኳን ደህና መጡ፣ {{name}}።",
+    "readyToAuthorize": "ለማጽደቅ ዝግጁ የሆኑ",
+    "readyToAuthorizeEmpty": "ለጅምላ ምርት ፈቃድ የሚጠብቅ ትዕዛዝ የለም።",
+    "viewOrder": "ትዕዛዝ ይመልከቱ"
   },
   "floor": {
     "title": "የወለል ሥራዎች",
@@ -55,6 +58,9 @@
       "client": "ደንበኛ",
       "quantity": "ብዛት",
       "targetQty": "የናሙና ኢላማ",
+      "massTarget": "የምርት ኢላማ",
+      "progress": "ሂደት",
+      "waste": "ብክነት",
       "deadline": "መጨረሻ ቀን",
       "specs": "ዝርዝር መግለጫ",
       "assigned": "የተመደቡ ሰራተኞች",
@@ -84,10 +90,37 @@
       },
       "uploadPhoto": "የናሙና ፎቶ አንሳ / ጫን",
       "markReady": "ናሙና ዝግጁ ነው",
+      "complete": "ትኬት አጠናቅ",
       "refresh": "አድስ"
+    },
+    "output": {
+      "title": "የምርት ውጤት መዝግብ",
+      "good": "ጥሩ ብዛት",
+      "waste": "ብክነት ብዛት",
+      "notes": "ማስታወሻ (አማራጭ)",
+      "notesPlaceholder": "አማራጭ የምርት ማስታወሻ",
+      "submit": "ውጤት መዝግብ",
+      "sizeComplete": "ተጠናቋል",
+      "invalidNumber": "ትክክለኛ አሉታዊ ያልሆነ ቁጥር ያስገቡ።"
+    },
+    "complete": {
+      "title": "የጅምላ ምርት ትኬት አጠናቅ",
+      "progressSummary": "ጥሩ ውጤት፡ {{good}} / {{target}}",
+      "belowTargetWarning": "ጥሩ ውጤቱ ከኢላማው በታች ነው ({{good}} / {{target}})።",
+      "extraTitle": "ተጨማሪ የወጡ ግብዓቶች",
+      "returnTitle": "የተመለሱ ግብዓቶች",
+      "addLine": "መስመር ጨምር",
+      "materialPlaceholder": "ግብዓት ይምረጡ",
+      "quantityPlaceholder": "ብዛት",
+      "remove": "አስወግድ",
+      "overrideReason": "የማለፊያ ምክንያት (ከኢላማ በታች)",
+      "overrideReasonPlaceholder": "ከኢላማ በታች የማጠናቀቂያ ምክንያት ያስገቡ",
+      "confirm": "ማጠናቀቅን አረጋግጥ"
     },
     "messages": {
       "assigned": "ሰራተኞች ተመድበዋል",
+      "outputLogged": "የምርት ውጤት ተመዝግቧል",
+      "completed": "ትኬቱ ተጠናቋል",
       "started": "ትኬቱ ተጀምሯል",
       "paused": "ትኬቱ ቆሟል",
       "photoUploaded": "የናሙና ፎቶ ተጭኗል",
@@ -240,6 +273,8 @@
       "log-sample-decision": "የናሙና ውሳኔ መዝግብ",
       "auto-start-sample": "ናሙና ተጀምሯል",
       "mark-sample-ready": "ናሙና ዝግጁ ተብሎ ተመዝግቧል",
+      "authorize-mass-production": "ጅምላ ምርት ፍቀድ",
+      "report-production-complete": "ምርት አጠናቅ",
       "scope": "የለውጥ ወሰን",
       "scopeSample": "ናሙና ብቻ (የናሙና ትኬት እንደገና ክፈት)",
       "scopeDesign": "ዲዛይን (ወደ ዲዛይን ደረጃ መልስ)",
@@ -285,6 +320,25 @@
         "sample": "ናሙና",
         "design": "ዲዛይን"
       }
+    },
+    "authorize": {
+      "title": "ጅምላ ምርት ፍቀድ",
+      "loading": "የፈቃድ ቅድመ እይታ በመጫን ላይ...",
+      "stockDeductions": "የሚቀነስ ክምችት",
+      "noDeductions": "ምንም የታዛ ክምችት አይቀነስም (የደንበኛ ግብዓት ብቻ)።",
+      "ticketsToCreate": "የሚፈጠሩ የምርት ትኬቶች",
+      "floorTarget": "ወለል {{floor}} — {{target}} {{unit}}",
+      "blockingTitle": "እስካሁን መፍቀድ አይቻልም",
+      "confirm": "አረጋግጥ እና ፍቀድ"
+    },
+    "usage": {
+      "title": "የታቀደ እና የተጠቀመ ግብዓት",
+      "empty": "እስካሁን ምንም የግብዓት አጠቃቀም መረጃ የለም።",
+      "material": "ግብዓት",
+      "planned": "የታቀደ",
+      "issued": "የወጣ",
+      "returned": "የተመለሰ",
+      "netUsed": "የተጣራ ጥቅም"
     },
     "shareChannels": {
       "telegram": "ቴሌግራም",
@@ -685,6 +739,8 @@
     "ORDER_PROOF_FILE_REQUIRED": "ከማስገባትዎ በፊት ቢያንስ አንድ የፕሩፍ ፋይል ይጫኑ።",
     "ORDER_NOTES_REQUIRED": "እባክዎ የተጠየቁትን ማስተካከያዎች የሚገልጽ ማስታወሻ ያስገቡ።",
     "ORDER_SAMPLE_PHOTO_REQUIRED": "ዝግጁ ከማለትዎ በፊት ቢያንስ አንድ የናሙና ፎቶ ይጫኑ።",
+    "ORDER_MATERIALS_NOT_READY": "ጅምላ ምርት ከመፍቀድዎ በፊት ግብዓቶች ዝግጁ ወይም በደንበኛ የቀረቡ መሆን አለባቸው።",
+    "ORDER_TARGET_NOT_REACHED": "ጥሩ ምርት ኢላማው ላይ አልደረሰም። የሁለተኛ ማናጀር ማለፊያ ምክንያት ያስፈልጋል።",
     "STOCK_INSUFFICIENT": "ለዚህ ድርጊት በቂ ክምችት የለም።",
     "STOCK_NEGATIVE_NOT_ALLOWED": "የክምችት ቀሪ ከዜሮ በታች መውረድ አይችልም።",
     "STOCK_DAMAGE_NOT_PENDING": "ይህ የጉዳት ጥያቄ ቀድሞ ውሳኔ ተሰጥቶበታል።",
