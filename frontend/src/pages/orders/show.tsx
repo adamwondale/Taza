@@ -1,12 +1,16 @@
-import { ArrowLeftOutlined, CopyOutlined, DownloadOutlined, EditOutlined, UserAddOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CopyOutlined, DownloadOutlined, EditOutlined, FilePdfOutlined, LinkOutlined, UserAddOutlined } from '@ant-design/icons';
 import { useInvalidate, useOne } from '@refinedev/core';
+import { useQuery } from '@tanstack/react-query';
 import {
   Alert,
   App as AntApp,
   Button,
   Card,
   Descriptions,
+  List,
+  Modal,
   Progress,
+  Select,
   Space,
   Spin,
   Steps,
@@ -22,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { ApprovalLog, OrderDetail, OrderLine, OrderStatus, OrderStatusHistory } from '../../api/contracts';
 import { downloadFile } from '../../api/files';
-import { duplicateOrder, selfAssignOrder } from '../../api/orders';
+import { downloadDeliveryNotePdf, downloadQuotationPdf, duplicateOrder, linkOrder, listOrders, selfAssignOrder } from '../../api/orders';
 import { useSession } from '../../api/session';
 import { AllowedActions } from '../../components/AllowedActions';
 import { DualDate } from '../../components/DualDate';
@@ -68,7 +72,7 @@ function getOrderStep(status: OrderStatus): { current: number; stepStatus: 'proc
 
 export function OrderShowPage() {
   const { id } = useParams();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { message } = AntApp.useApp();
   const navigate = useNavigate();
   const invalidate = useInvalidate();
@@ -77,6 +81,18 @@ export function OrderShowPage() {
   const canCreate = user?.permissions.includes('orders.create') ?? false;
   const [duplicating, setDuplicating] = useState(false);
   const [selfAssigning, setSelfAssigning] = useState(false);
+  const [downloadingQuotation, setDownloadingQuotation] = useState(false);
+  const [downloadingDeliveryId, setDownloadingDeliveryId] = useState<string | null>(null);
+  const [linkModalOpen, setLinkModalOpen] = useState(false);
+  const [linkSearch, setLinkSearch] = useState('');
+  const [selectedLinkedOrderId, setSelectedLinkedOrderId] = useState<string | undefined>(undefined);
+  const [linking, setLinking] = useState(false);
+
+  const linkCandidates = useQuery({
+    queryKey: ['orders', 'link-candidates', linkSearch],
+    queryFn: () => listOrders(new URLSearchParams({ pageSize: '20', ...(linkSearch.trim() ? { q: linkSearch.trim() } : {}) })),
+    enabled: linkModalOpen && canCreate,
+  });
 
   const { query, result: order } = useOne<OrderDetail>({
     resource: 'orders',
@@ -154,6 +170,55 @@ export function OrderShowPage() {
     }
   }
 
+  async function handleQuotationPdf() {
+    if (!order) {
+      return;
+    }
+    setDownloadingQuotation(true);
+    try {
+      await downloadQuotationPdf(order.id, i18n.resolvedLanguage ?? 'am');
+    } catch (failure) {
+      void message.error(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+    } finally {
+      setDownloadingQuotation(false);
+    }
+  }
+
+  async function handleDeliveryNotePdf(deliveryId: string) {
+    if (!order) {
+      return;
+    }
+    setDownloadingDeliveryId(deliveryId);
+    try {
+      await downloadDeliveryNotePdf(order.id, deliveryId, i18n.resolvedLanguage ?? 'am');
+    } catch (failure) {
+      void message.error(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+    } finally {
+      setDownloadingDeliveryId(null);
+    }
+  }
+
+  async function handleLinkOrder() {
+    if (!order || !selectedLinkedOrderId) {
+      void message.error(t('linkedOrders.required'));
+      return;
+    }
+    setLinking(true);
+    try {
+      await linkOrder(order.id, selectedLinkedOrderId);
+      void message.success(t('linkedOrders.success'));
+      setLinkModalOpen(false);
+      setSelectedLinkedOrderId(undefined);
+      setLinkSearch('');
+      await invalidate({ resource: 'orders', invalidates: ['detail'], id: order.id });
+      await query.refetch();
+    } catch (failure) {
+      void message.error(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+    } finally {
+      setLinking(false);
+    }
+  }
+
   const lineColumns: NonNullable<TableProps<OrderLine>['columns']> = [
     { title: '#', dataIndex: 'lineNo', key: 'lineNo', width: 56 },
     {
@@ -221,6 +286,17 @@ export function OrderShowPage() {
           </Space>
         </div>
         <Space wrap>
+          {canViewBilling && (
+            <Button
+              data-testid="order-quotation-pdf"
+              size="large"
+              icon={<FilePdfOutlined />}
+              loading={downloadingQuotation}
+              onClick={() => void handleQuotationPdf()}
+            >
+              {t('documents.quotationPdf')}
+            </Button>
+          )}
           {canCreate && order.status === 'pendingReview' && (
             <Link to={`/orders/${order.id}/edit`}>
               <Button data-testid="order-edit" size="large" icon={<EditOutlined />}>
@@ -350,6 +426,15 @@ export function OrderShowPage() {
                               {t('orders.delivery.downloadPhoto')}
                             </Button>
                           )}
+                          <Button
+                            size="small"
+                            data-testid="delivery-note-pdf"
+                            icon={<FilePdfOutlined />}
+                            loading={downloadingDeliveryId === delivery.id}
+                            onClick={() => void handleDeliveryNotePdf(delivery.id)}
+                          >
+                            {t('documents.deliveryNotePdf')}
+                          </Button>
                         </Space>
                       </Space>
                     </Card>
@@ -504,6 +589,40 @@ export function OrderShowPage() {
         </Card>
       )}
 
+      <Card
+        title={t('linkedOrders.title')}
+        data-testid="linked-orders"
+        extra={canCreate ? (
+          <Button
+            data-testid="link-order"
+            size="large"
+            icon={<LinkOutlined />}
+            onClick={() => setLinkModalOpen(true)}
+          >
+            {t('linkedOrders.add')}
+          </Button>
+        ) : undefined}
+      >
+        {(order.linkedOrders?.length ?? 0) === 0 ? (
+          <Typography.Text type="secondary">{t('linkedOrders.empty')}</Typography.Text>
+        ) : (
+          <List
+            dataSource={order.linkedOrders ?? []}
+            renderItem={(linked) => (
+              <List.Item>
+                <Space wrap size={8}>
+                  <Link to={`/orders/${linked.id}`}>
+                    {`${linked.orderNo} — ${linked.title}`}
+                  </Link>
+                  <Tag>{t('orders.categories.' + linked.category, { defaultValue: linked.category })}</Tag>
+                  <StatusBadge status={linked.status} />
+                </Space>
+              </List.Item>
+            )}
+          />
+        )}
+      </Card>
+
       <Card title={t('orders.timeline.title')}>
         <div data-testid="order-timeline">
           <Timeline
@@ -611,6 +730,38 @@ export function OrderShowPage() {
             : []),
         ]}
       />
+      <Modal
+        title={t('linkedOrders.modalTitle')}
+        open={linkModalOpen}
+        onCancel={() => {
+          setLinkModalOpen(false);
+          setSelectedLinkedOrderId(undefined);
+        }}
+        onOk={() => void handleLinkOrder()}
+        okText={t('linkedOrders.submit')}
+        cancelText={t('linkedOrders.cancel')}
+        confirmLoading={linking}
+      >
+        <Space direction="vertical" size={8} style={{ width: '100%' }}>
+          <Typography.Text>{t('linkedOrders.selectLabel')}</Typography.Text>
+          <Select
+            showSearch
+            filterOption={false}
+            style={{ width: '100%' }}
+            placeholder={t('linkedOrders.selectPlaceholder')}
+            value={selectedLinkedOrderId}
+            loading={linkCandidates.isFetching}
+            onSearch={(val) => setLinkSearch(val)}
+            onChange={(val) => setSelectedLinkedOrderId(val)}
+            options={(linkCandidates.data?.items ?? [])
+              .filter((candidate) => candidate.id !== order.id && !(order.linkedOrders ?? []).some((l) => l.id === candidate.id))
+              .map((candidate) => ({
+                value: candidate.id,
+                label: `${candidate.orderNo} — ${candidate.title}`,
+              }))}
+          />
+        </Space>
+      </Modal>
     </section>
   );
 }

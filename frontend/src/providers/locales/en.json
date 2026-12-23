@@ -28,6 +28,8 @@
     "suppliers": "Suppliers",
     "floor": "Floor queue",
     "receivables": "Receivables",
+    "reports": "Reports",
+    "audit": "Audit log",
     "users": "Users",
     "profile": "Profile"
   },
@@ -37,7 +39,27 @@
     "welcome": "Welcome, {{name}}.",
     "readyToAuthorize": "Ready to authorize",
     "readyToAuthorizeEmpty": "No orders waiting for mass production authorization.",
-    "viewOrder": "View order"
+    "viewOrder": "View order",
+    "pending": "Pending review",
+    "overdue": "Overdue orders",
+    "awaitingClientDecision": "Awaiting client decision",
+    "readyForDelivery": "Ready for delivery",
+    "stockAlerts": "Stock alerts",
+    "receivables": "Total receivables",
+    "ordersByStatus": "Orders by status",
+    "floorTicketsTitle": "Floor {{floor}} open tickets",
+    "floorOpenTickets": "Open tickets",
+    "floorPausedTickets": "Paused tickets",
+    "floorStoreAlerts": "Store alerts",
+    "floorNoTickets": "No open tickets on your floor.",
+    "floorNoAlerts": "No stock alerts for your store.",
+    "designerQueueTitle": "My design queue",
+    "designerQueueCount": "Active queue",
+    "designerRevisionsTitle": "Revision requests",
+    "designerRevisionsCount": "Revision requests",
+    "designerNoQueue": "No orders currently assigned to you.",
+    "designerNoRevisions": "No revision requests pending.",
+    "revisionsBadge": "{{count}} rev"
   },
   "floor": {
     "title": "Floor queue",
@@ -934,5 +956,72 @@
     "dueDate": "Due date",
     "status": "Status",
     "overdue": "Overdue"
+  },
+  "reports": {
+    "title": "Reports",
+    "selectReport": "Select report",
+    "filters": "Filters",
+    "openFilters": "Filters",
+    "from": "From date",
+    "to": "To date",
+    "apply": "Apply",
+    "reset": "Reset",
+    "exportXlsx": "Export Excel",
+    "exportPdf": "Export PDF",
+    "exported": "Report downloaded: {{file}}",
+    "empty": "No data matches the selected filters.",
+    "names": {
+      "orders": "Orders report",
+      "sales-by-client": "Sales by client",
+      "sales-by-category": "Sales by category",
+      "payments-by-method": "Payments by method",
+      "receivables-ageing": "Receivables ageing",
+      "stock-balance": "Stock balance",
+      "stock-movements": "Stock movements",
+      "material-usage": "Material usage",
+      "damage": "Damage report",
+      "revisions": "Revisions report",
+      "turnaround": "Turnaround report"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "empty": "No audit entries found.",
+    "entity": "Entity",
+    "entityPlaceholder": "e.g. Order",
+    "entityId": "Entity ID",
+    "entityIdPlaceholder": "UUID or ID",
+    "userId": "User ID",
+    "userIdPlaceholder": "User UUID",
+    "from": "From",
+    "to": "To",
+    "apply": "Filter",
+    "reset": "Reset",
+    "systemUser": "System",
+    "columns": {
+      "at": "Timestamp",
+      "user": "User",
+      "entity": "Entity",
+      "entityId": "Entity ID",
+      "action": "Action",
+      "oldValues": "Old values",
+      "newValues": "New values"
+    }
+  },
+  "documents": {
+    "quotationPdf": "Quotation PDF",
+    "deliveryNotePdf": "Delivery note PDF"
+  },
+  "linkedOrders": {
+    "title": "Linked orders",
+    "empty": "No linked orders yet.",
+    "add": "Link order",
+    "modalTitle": "Link another order",
+    "selectLabel": "Order to link",
+    "selectPlaceholder": "Search by order number or title",
+    "submit": "Link",
+    "cancel": "Cancel",
+    "success": "Orders linked.",
+    "required": "Select an order to link."
   }
 }

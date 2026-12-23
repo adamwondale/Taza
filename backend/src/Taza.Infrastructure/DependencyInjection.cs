@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
+using Taza.Application.Common.Interfaces;
 using Taza.Application.Features.Billing;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
@@ -17,8 +18,10 @@ using Taza.Application.Features.Suppliers;
 using Taza.Application.Features.Tickets;
 using Taza.Application.Files;
 using Taza.Infrastructure.Auth;
+using Taza.Infrastructure.Documents;
 using Taza.Infrastructure.Notifications;
 using Taza.Infrastructure.Persistence;
+using Taza.Infrastructure.Persistence.Interceptors;
 using Taza.Infrastructure.Persistence.Repositories;
 using Taza.Infrastructure.Storage;
 
@@ -33,10 +36,20 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
             ?? "Host=localhost;Port=5432;Database=taza;Username=taza;Password=taza";
 
-        services.AddDbContext<TazaDbContext>(options =>
+        services.AddScoped<AuditSaveChangesInterceptor>(sp =>
+        {
+            var timeProvider = sp.GetRequiredService<TimeProvider>();
+            var httpContextAccessor = sp.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>();
+            return new AuditSaveChangesInterceptor(
+                timeProvider,
+                () => httpContextAccessor?.HttpContext?.RequestServices.GetService<ICurrentUser>()?.UserId);
+        });
+
+        services.AddDbContext<TazaDbContext>((sp, options) =>
             options
                 .UseNpgsql(connectionString)
-                .UseSnakeCaseNamingConvention());
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
 
         services.AddDataProtection();
         services.AddIdentityCore<TazaUser>(options =>
@@ -81,6 +94,13 @@ public static class DependencyInjection
         services.AddScoped<ITelegramSender, TelegramBotSender>();
         services.AddScoped<ISupplierRepository, SupplierRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderLinkRepository, OrderLinkRepository>();
+        services.AddScoped<IAuditRepository, AuditRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddSingleton<IQuotationPdfGenerator, QuotationPdfGenerator>();
+        services.AddSingleton<IDeliveryNotePdfGenerator, DeliveryNotePdfGenerator>();
+        services.AddSingleton<IXlsxReportExporter, XlsxReportExporter>();
+        services.AddSingleton<IPdfReportExporter, PdfReportExporter>();
         services.AddScoped<IMaterialRepository, MaterialRepository>();
         services.AddScoped<ITicketRepository, TicketRepository>();
         services.AddScoped<IBillingRepository, BillingRepository>();

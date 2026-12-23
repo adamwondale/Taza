@@ -385,6 +385,14 @@ export type Order = {
   createdAt: string;
 };
 
+export type LinkedOrderSummary = {
+  id: string;
+  orderNo: string;
+  title: string;
+  category: OrderCategory;
+  status: OrderStatus;
+};
+
 export type OrderDetail = Order & {
   specifications: OrderSpecifications;
   designRevisions: number;
@@ -399,6 +407,7 @@ export type OrderDetail = Order & {
   blockedActions: BlockedAction[];
   sampleTickets?: import('./tickets').TicketSummaryDto[] | null;
   deliveries?: DeliveryDto[] | null;
+  linkedOrders?: LinkedOrderSummary[] | null;
 };
 
 export type CreateOrder = {

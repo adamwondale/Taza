@@ -178,7 +178,8 @@ public sealed record OrderDetailDto(
     IReadOnlyList<string> AllowedActions,
     IReadOnlyList<BlockedActionDto> BlockedActions,
     IReadOnlyList<TicketSummaryDto>? SampleTickets = null,
-    IReadOnlyList<DeliveryDto>? Deliveries = null);
+    IReadOnlyList<DeliveryDto>? Deliveries = null,
+    IReadOnlyList<LinkedOrderSummaryDto>? LinkedOrders = null);
 
 public static class OrderDtoMapper
 {
@@ -225,7 +226,8 @@ public static class OrderDtoMapper
         IDepositPolicy? depositPolicy = null,
         IReadOnlyDictionary<Guid, StoredFileSummaryDto>? filesById = null,
         IReadOnlyList<TicketSummaryDto>? sampleTickets = null,
-        bool? depositSatisfied = null)
+        bool? depositSatisfied = null,
+        IReadOnlyList<LinkedOrderSummaryDto>? linkedOrders = null)
     {
         var actions = role is { } currentRole
             ? depositSatisfied is { } satisfied
@@ -370,7 +372,8 @@ public static class OrderDtoMapper
             actions.AllowedActions,
             actions.BlockedActions.Select(b => new BlockedActionDto(b.Action, b.Code)).ToList(),
             sampleTickets,
-            deliveries);
+            deliveries,
+            linkedOrders);
     }
 
     public static DesignQueueItemDto ToDesignQueueItemDto(

@@ -52,8 +52,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-12, E2E-12 pass on 4 viewports (2 tests desktop-only with stated reason) + full regression
-- [ ] QuestPDF licence decision recorded in `docs/decisions/versions.md`
+- [x] All UT-12, E2E-12 pass on 4 viewports (2 tests desktop-only with stated reason) + full regression
+- [x] QuestPDF licence decision recorded in `docs/decisions/versions.md`
 
 ## Open questions
 

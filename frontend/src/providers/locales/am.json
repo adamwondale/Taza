@@ -28,6 +28,8 @@
     "suppliers": "አቅራቢዎች",
     "floor": "የወለል ሥራዎች",
     "receivables": "ተቀባይ ሂሳቦች",
+    "reports": "ሪፖርቶች",
+    "audit": "የኦዲት መዝገብ",
     "users": "ተጠቃሚዎች",
     "profile": "መገለጫ"
   },
@@ -37,7 +39,27 @@
     "welcome": "እንኳን ደህና መጡ፣ {{name}}።",
     "readyToAuthorize": "ለማጽደቅ ዝግጁ የሆኑ",
     "readyToAuthorizeEmpty": "ለጅምላ ምርት ፈቃድ የሚጠብቅ ትዕዛዝ የለም።",
-    "viewOrder": "ትዕዛዝ ይመልከቱ"
+    "viewOrder": "ትዕዛዝ ይመልከቱ",
+    "pending": "በመጠባበቅ ላይ",
+    "overdue": "ጊዜው ያለፈባቸው ትዕዛዞች",
+    "awaitingClientDecision": "የደንበኛ ውሳኔ የሚጠብቁ",
+    "readyForDelivery": "ለማድረስ ዝግጁ",
+    "stockAlerts": "የክምችት ማስጠንቀቂያዎች",
+    "receivables": "ጠቅላላ ተቀባይ ሂሳቦች",
+    "ordersByStatus": "ትዕዛዞች በሁኔታ",
+    "floorTicketsTitle": "የወለል {{floor}} ክፍት ትኬቶች",
+    "floorOpenTickets": "ክፍት ትኬቶች",
+    "floorPausedTickets": "የተቋረጡ ትኬቶች",
+    "floorStoreAlerts": "የመጋዘን ማስጠንቀቂያዎች",
+    "floorNoTickets": "በወለልዎ ላይ ክፍት ትኬት የለም።",
+    "floorNoAlerts": "ለመጋዘንዎ የክምችት ማስጠንቀቂያ የለም።",
+    "designerQueueTitle": "የእኔ የዲዛይን ወረፋ",
+    "designerQueueCount": "ንቁ ወረፋ",
+    "designerRevisionsTitle": "የማሻሻያ ጥያቄዎች",
+    "designerRevisionsCount": "የማሻሻያ ጥያቄዎች",
+    "designerNoQueue": "ለእርስዎ የተመደበ ትዕዛዝ የለም።",
+    "designerNoRevisions": "በመጠባበቅ ላይ ያለ የማሻሻያ ጥያቄ የለም።",
+    "revisionsBadge": "{{count}} ማሻሻያ"
   },
   "floor": {
     "title": "የወለል ሥራዎች",
@@ -934,5 +956,72 @@
     "dueDate": "የመክፈያ ቀን",
     "status": "ሁኔታ",
     "overdue": "ጊዜው ያለፈበት"
+  },
+  "reports": {
+    "title": "ሪፖርቶች",
+    "selectReport": "ሪፖርት ይምረጡ",
+    "filters": "ማጣሪያዎች",
+    "openFilters": "ማጣሪያዎች",
+    "from": "ከቀን",
+    "to": "እስከ ቀን",
+    "apply": "ተግብር",
+    "reset": "ዳግም አስጀምር",
+    "exportXlsx": "ወደ ኤክሴል አውርድ",
+    "exportPdf": "ወደ ፒዲኤፍ አውርድ",
+    "exported": "ሪፖርት ወርዷል፡ {{file}}",
+    "empty": "ለተመረጡት ማጣሪያዎች ምንም መረጃ አልተገኘም።",
+    "names": {
+      "orders": "የትዕዛዞች ሪፖርት",
+      "sales-by-client": "ሽያጭ በደንበኛ",
+      "sales-by-category": "ሽያጭ በምድብ",
+      "payments-by-method": "ክፍያዎች በዘዴ",
+      "receivables-ageing": "የተቀባይ ሂሳብ እድሜ",
+      "stock-balance": "የክምችት ቀሪ",
+      "stock-movements": "የክምችት እንቅስቃሴዎች",
+      "material-usage": "የግብዓት አጠቃቀም",
+      "damage": "የብልሽት ሪፖርት",
+      "revisions": "የማሻሻያዎች ሪፖርት",
+      "turnaround": "የማጠናቀቂያ ጊዜ ሪፖርት"
+    }
+  },
+  "audit": {
+    "title": "የኦዲት መዝገብ",
+    "empty": "ምንም የኦዲት መዝገብ አልተገኘም።",
+    "entity": "አካል",
+    "entityPlaceholder": "ለምሳሌ፡ Order",
+    "entityId": "የአካል መታወቂያ",
+    "entityIdPlaceholder": "UUID ወይም መታወቂያ",
+    "userId": "የተጠቃሚ መታወቂያ",
+    "userIdPlaceholder": "የተጠቃሚ UUID",
+    "from": "ከ",
+    "to": "እስከ",
+    "apply": "አጣራ",
+    "reset": "ዳግም አስጀምር",
+    "systemUser": "ስርዓት",
+    "columns": {
+      "at": "ቀንና ሰዓት",
+      "user": "ተጠቃሚ",
+      "entity": "አካል",
+      "entityId": "የአካል መታወቂያ",
+      "action": "ድርጊት",
+      "oldValues": "የቀድሞ እሴቶች",
+      "newValues": "አዲስ እሴቶች"
+    }
+  },
+  "documents": {
+    "quotationPdf": "የዋጋ ግምት PDF",
+    "deliveryNotePdf": "የማስረከቢያ ሰነድ PDF"
+  },
+  "linkedOrders": {
+    "title": "የተገናኙ ትዕዛዞች",
+    "empty": "እስካሁን የተገናኙ ትዕዛዞች የሉም።",
+    "add": "ትዕዛዝ አገናኝ",
+    "modalTitle": "ሌላ ትዕዛዝ አገናኝ",
+    "selectLabel": "የሚገናኝ ትዕዛዝ",
+    "selectPlaceholder": "በትዕዛዝ ቁጥር ወይም ርዕስ ይፈልጉ",
+    "submit": "አገናኝ",
+    "cancel": "ሰርዝ",
+    "success": "ትዕዛዞቹ ተገናኝተዋል።",
+    "required": "የሚገናኝ ትዕዛዝ ይምረጡ።"
   }
 }

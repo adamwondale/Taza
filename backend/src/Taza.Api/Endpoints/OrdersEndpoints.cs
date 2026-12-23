@@ -1,9 +1,12 @@
 using Taza.Api.Errors;
 using Taza.Application.Common.Auth;
+using Taza.Application.Common.Interfaces;
 using Taza.Application.Common.Models;
+using Taza.Application.Features.Clients;
 using Taza.Application.Features.Materials;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Tickets;
+using Taza.Domain.Common;
 using Taza.Domain.Orders;
 
 namespace Taza.Api.Endpoints;
@@ -182,6 +185,29 @@ public static class OrdersEndpoints
             .RequireAuthorization(Permissions.OrdersCreate)
             .WithName("UpdateSampleRequired")
             .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapGet("/{id:guid}/quotation.pdf", GetQuotationPdfAsync)
+            .RequireAuthorization(Permissions.OrdersView)
+            .WithName("GetOrderQuotationPdf")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapGet("/{id:guid}/deliveries/{deliveryId:guid}/note.pdf", GetDeliveryNotePdfAsync)
+            .RequireAuthorization(Permissions.OrdersView)
+            .WithName("GetDeliveryNotePdf")
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapPost("/{id:guid}/links", LinkOrderAsync)
+            .RequireAuthorization(Permissions.OrdersCreate)
+            .WithName("LinkOrder")
+            .Produces<LinkedOrderSummaryDto>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -501,6 +527,119 @@ public static class OrdersEndpoints
         return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
     }
 
+    private static async Task<IResult> GetQuotationPdfAsync(
+        Guid id,
+        IOrderRepository orders,
+        IClientRepository clients,
+        IQuotationPdfGenerator pdfGenerator,
+        ICurrentUser currentUser,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken,
+        string lang = "am")
+    {
+        if (!currentUser.HasPermission(Permissions.PricesView))
+        {
+            return ProblemDetailsMapper.ToResult(new DomainError(
+                "AUTH_FORBIDDEN",
+                "Quotation PDFs require prices.view permission."));
+        }
+
+        var order = await orders.FindByIdAsync(id, cancellationToken);
+        if (order is null)
+        {
+            return ProblemDetailsMapper.ToResult(new DomainError("NOT_FOUND", "Order not found."));
+        }
+
+        var client = await clients.FindByIdAsync(order.ClientId, cancellationToken);
+        var model = new QuotationPdfModel(
+            order.OrderNo,
+            client?.Name ?? string.Empty,
+            client?.Phones.FirstOrDefault(),
+            order.Title,
+            timeProvider.GetUtcNow(),
+            order.Deadline,
+            lang,
+            order.Lines.OrderBy(l => l.LineNo).Select(l => new QuotationPdfLine(
+                l.Description,
+                l.Quantity,
+                l.Unit,
+                l.UnitPrice,
+                l.LineTotal)).ToList(),
+            order.Subtotal,
+            order.Discount,
+            order.TotalAmount);
+
+        var bytes = pdfGenerator.Generate(model);
+        return Results.File(bytes, "application/pdf", $"{order.OrderNo}-quotation.pdf");
+    }
+
+    private static async Task<IResult> GetDeliveryNotePdfAsync(
+        Guid id,
+        Guid deliveryId,
+        IOrderRepository orders,
+        IDeliveryNotePdfGenerator pdfGenerator,
+        CancellationToken cancellationToken,
+        string lang = "am")
+    {
+        var order = await orders.FindByIdAsync(id, cancellationToken);
+        if (order is null)
+        {
+            return ProblemDetailsMapper.ToResult(new DomainError("NOT_FOUND", "Order not found."));
+        }
+
+        var delivery = order.Deliveries.FirstOrDefault(d => d.Id == deliveryId);
+        if (delivery is null)
+        {
+            return ProblemDetailsMapper.ToResult(new DomainError("NOT_FOUND", "Delivery record not found."));
+        }
+
+        var clientName = await orders.GetClientNameAsync(order.ClientId, cancellationToken) ?? string.Empty;
+        var linesById = order.Lines.ToDictionary(l => l.Id);
+        var model = new DeliveryNotePdfModel(
+            order.OrderNo,
+            delivery.Id,
+            clientName,
+            delivery.ReceiverName,
+            delivery.ReceiverPhone,
+            delivery.DeliveredAt,
+            lang,
+            delivery.Notes,
+            delivery.Lines
+                .Select(dl =>
+                {
+                    linesById.TryGetValue(dl.OrderLineId, out var ol);
+                    return new DeliveryNotePdfLine(
+                        ol?.LineNo ?? 0,
+                        ol?.Description ?? string.Empty,
+                        dl.Quantity,
+                        ol?.Unit ?? string.Empty);
+                })
+                .OrderBy(l => l.LineNo)
+                .ToList());
+
+        var bytes = pdfGenerator.Generate(model);
+        return Results.File(bytes, "application/pdf", $"{order.OrderNo}-delivery-note.pdf");
+    }
+
+    private static async Task<IResult> LinkOrderAsync(
+        Guid id,
+        LinkOrderRequest request,
+        LinkOrderHandler handler,
+        CancellationToken cancellationToken)
+    {
+        if (request.LinkedOrderId is not { } linkedOrderId)
+        {
+            return ProblemDetailsMapper.ToResult(new DomainError(
+                "VALIDATION_FAILED",
+                "Linked order id is required."));
+        }
+
+        var result = await handler.HandleAsync(new LinkOrderCommand(id, linkedOrderId), cancellationToken);
+        return result.IsSuccess
+            ? Results.Created($"/api/orders/{id}", result.Value)
+            : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
     public sealed record UpdateOrderRequest(
         Guid ClientId,
         string Title,
@@ -570,4 +709,7 @@ public static class OrdersEndpoints
     public sealed record CloseOrderRequest(
         string? Reason = null,
         int? RowVersion = null);
+
+    public sealed record LinkOrderRequest(
+        Guid? LinkedOrderId = null);
 }

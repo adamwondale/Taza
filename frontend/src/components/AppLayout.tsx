@@ -1,4 +1,4 @@
-import { AppstoreOutlined, ContactsOutlined, DatabaseOutlined, DollarOutlined, HighlightOutlined, InboxOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, ProfileOutlined, ShopOutlined, ShoppingOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, AuditOutlined, BarChartOutlined, ContactsOutlined, DatabaseOutlined, DollarOutlined, HighlightOutlined, InboxOutlined, MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined, ProfileOutlined, ShopOutlined, ShoppingOutlined, TeamOutlined, ToolOutlined } from '@ant-design/icons';
 import { Button, Drawer, Layout, Menu, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +20,8 @@ const navigation = [
   { resource: 'suppliers', icon: ShopOutlined },
   { resource: 'floor', icon: ToolOutlined },
   { resource: 'receivables', icon: DollarOutlined },
+  { resource: 'reports', icon: BarChartOutlined },
+  { resource: 'audit', icon: AuditOutlined },
   { resource: 'users', icon: TeamOutlined },
   { resource: 'profile', icon: ProfileOutlined },
 ] as const;

@@ -22,7 +22,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds (completed 2026-12-23)
 - [x] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup (completed 2026-12-23)
 - [x] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings (completed 2026-12-23)
-- [ ] **Phase 13: P12 - Dashboards, Reports & Audit** - Role dashboards, 11 XLSX/PDF/JSON reports gated by `prices.view`, bilingual Amharic/English Quotation & Delivery Note PDFs, linked orders, and `AuditLog` viewer
+- [x] **Phase 13: P12 - Dashboards, Reports & Audit** - Role dashboards, 11 XLSX/PDF/JSON reports gated by `prices.view`, bilingual Amharic/English Quotation & Delivery Note PDFs, linked orders, and `AuditLog` viewer (completed 2026-12-23)
 - [ ] **Phase 14: P13 - Hardening & Go-Live** - Excel opening data import, `vite-plugin-pwa` mobile shell, backup/restore rehearsal, security/Hangfire hardening, and full `AT-01`..`AT-14` 4-viewport acceptance suite
 
 ## Phase Details
@@ -257,7 +257,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. Authorized users can view and export all 11 reports (`json`, ClosedXML `xlsx`, QuestPDF `pdf`), with money reports hidden in UI and returning `403 AUTH_FORBIDDEN` for roles lacking `prices.view`, and stock reports scoped to the lead's own store.
   3. System generates bilingual (`am`/`en`) Quotation and Delivery Note PDFs with `Noto Sans Ethiopic` and dual calendar dates, links related orders bidirectionally, and captures EF Core `SaveChanges` history in a `SecondManager`-only `AuditLog` viewer.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [13-01 Domain: AuditLog, OrderLink & Report Calculators](phases/13-p12-dashboards-reports-audit/13-01-PLAN.md)
+- [x] [13-02 Audit Interceptor, Dashboards, Reports, PDFs, XLSX & API](phases/13-p12-dashboards-reports-audit/13-02-PLAN.md)
+- [x] [13-03 Role Dashboards, Reports, Audit Viewer, Links & E2E](phases/13-p12-dashboards-reports-audit/13-03-PLAN.md)
 
 ### Phase 14: P13 - Hardening & Go-Live
 
@@ -294,5 +297,5 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 10. P09 - Billing & Payments | 3/3 | Complete | 2026-12-23 |
 | 11. P10 - Delivery & Closure | 3/3 | Complete | 2026-12-23 |
 | 12. P11 - Notifications | 3/3 | Complete | 2026-12-23 |
-| 13. P12 - Dashboards, Reports & Audit | 0/0 | Not started | - |
+| 13. P12 - Dashboards, Reports & Audit | 3/3 | Complete | 2026-12-23 |
 | 14. P13 - Hardening & Go-Live | 0/0 | Not started | - |

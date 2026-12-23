@@ -63,6 +63,7 @@ public sealed class MasterDataSeedService(
             "order-sample-approved-mixed" => await SeedOrderSampleApprovedMixedAsync(cancellationToken),
             "order-production-completed-unpaid" => await SeedOrderProductionCompletedUnpaidAsync(cancellationToken),
             "order-ready-for-delivery" => await SeedOrderReadyForDeliveryAsync(cancellationToken),
+            "order-quotation-pdf" => await SeedOrderQuotationPdfAsync(cancellationToken),
             _ => null,
         };
     }
@@ -1060,6 +1061,53 @@ public sealed class MasterDataSeedService(
             clientId = client.Id,
             orderId = order.Id,
             orderNo = order.OrderNo,
+        };
+    }
+
+    private async Task<object> SeedOrderQuotationPdfAsync(CancellationToken cancellationToken)
+    {
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        var existing = await db.Orders
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == "Corporate Brochures (Quotation)", cancellationToken);
+
+        if (existing is not null)
+        {
+            return new { clientId = client.Id, orderId = existing.Id, orderNo = existing.OrderNo };
+        }
+
+        var actorId = await ResolveUserIdAsync("fm", cancellationToken);
+        var orderNo = await orderNumbers.NextAsync(cancellationToken);
+        var deadline = timeProvider.GetAddisAbabaToday().AddDays(10);
+        var created = Order.Create(
+            orderNo: orderNo,
+            clientId: client.Id,
+            title: "Corporate Brochures (Quotation)",
+            specifications: new OrderSpecifications("Tri-fold glossy A4 brochures"),
+            deadline: deadline,
+            paymentTerms: PaymentTerms.Deposit,
+            lines:
+            [
+                new OrderLineInput(OrderLineKind.Print, "Tri-fold brochure 150gsm", 2000m, "piece", 18.50m),
+                new OrderLineInput(OrderLineKind.Service, "Lamination & folding", 2000m, "piece", 2.00m),
+            ],
+            actorId: actorId,
+            createdAt: timeProvider.GetUtcNow(),
+            depositPercent: 50,
+            discount: 1000m);
+
+        if (!created.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to seed order-quotation-pdf: {created.Error?.Code}");
+        }
+
+        db.Orders.Add(created.Value);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = created.Value.Id,
+            orderNo = created.Value.OrderNo,
         };
     }
 }

@@ -185,6 +185,62 @@ namespace Taza.Infrastructure.Persistence.Migrations
                     b.ToTable("asp_net_user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Taza.Domain.Audit.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("entity_id");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("entity_name");
+
+                    b.Property<string>("NewValuesJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("new_values_json");
+
+                    b.Property<string>("OldValuesJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("old_values_json");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_logs");
+
+                    b.HasIndex("At")
+                        .IsDescending()
+                        .HasDatabaseName("ix_audit_logs_at");
+
+                    b.HasIndex("EntityName", "EntityId")
+                        .HasDatabaseName("ix_audit_logs_entity_name_entity_id");
+
+                    b.HasIndex("UserId", "At")
+                        .HasDatabaseName("ix_audit_logs_user_id_at");
+
+                    b.ToTable("audit_logs", (string)null);
+                });
+
             modelBuilder.Entity("Taza.Domain.Billing.ChequeEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1716,6 +1772,41 @@ namespace Taza.Infrastructure.Persistence.Migrations
                     b.ToTable("order_lines", (string)null);
                 });
 
+            modelBuilder.Entity("Taza.Domain.Orders.OrderLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("LinkedOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("linked_order_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_order_links");
+
+                    b.HasIndex("LinkedOrderId")
+                        .HasDatabaseName("ix_order_links_linked_order_id");
+
+                    b.HasIndex("OrderId", "LinkedOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_order_links_order_id_linked_order_id");
+
+                    b.ToTable("order_links", (string)null);
+                });
+
             modelBuilder.Entity("Taza.Domain.Orders.OrderStatusHistory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2486,6 +2577,23 @@ namespace Taza.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_lines_orders_order_id");
+                });
+
+            modelBuilder.Entity("Taza.Domain.Orders.OrderLink", b =>
+                {
+                    b.HasOne("Taza.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("LinkedOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_links_orders_linked_order_id");
+
+                    b.HasOne("Taza.Domain.Orders.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_order_links_orders_order_id");
                 });
 
             modelBuilder.Entity("Taza.Domain.Orders.OrderStatusHistory", b =>

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { checkSession, useSession } from './api/session';
 import { AppLayout } from './components/AppLayout';
+import { AuditPage } from './pages/audit';
 import { ClientsPage } from './pages/clients';
 import { ClientShowPage } from './pages/clients/show';
 import { DashboardPage } from './pages/dashboard';
@@ -20,6 +21,7 @@ import { OrderEditPage } from './pages/orders/edit';
 import { OrderShowPage } from './pages/orders/show';
 import { ProfilePage } from './pages/profile';
 import { ReceivablesPage } from './pages/receivables';
+import { ReportsPage } from './pages/reports';
 import { ShellTestPage } from './pages/shell-test';
 import { StockPage } from './pages/stock';
 import { SuppliersPage } from './pages/suppliers';
@@ -41,6 +43,8 @@ const resources = [
   { name: 'suppliers', list: '/suppliers' },
   { name: 'floor', list: '/floor' },
   { name: 'receivables', list: '/receivables' },
+  { name: 'reports', list: '/reports' },
+  { name: 'audit', list: '/audit' },
   { name: 'users', list: '/users' },
   { name: 'profile', list: '/profile' },
 ];
@@ -121,6 +125,12 @@ export function App() {
                   </Route>
                   <Route element={<RequireResource resource="receivables" />}>
                     <Route path="/receivables" element={<ReceivablesPage />} />
+                  </Route>
+                  <Route element={<RequireResource resource="reports" />}>
+                    <Route path="/reports" element={<ReportsPage />} />
+                  </Route>
+                  <Route element={<RequireResource resource="audit" />}>
+                    <Route path="/audit" element={<AuditPage />} />
                   </Route>
                   <Route element={<RequireResource resource="orders" />}>
                     <Route path="/orders" element={<OrdersPage />} />

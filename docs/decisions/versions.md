@@ -9,6 +9,8 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend (`Taza.Application`) | `FluentValidation.DependencyInjectionExtensions` | 12.2.0 | 2026-12-10 | Assembly validator DI registration |
 | Backend (`Taza.Infrastructure`) | `Npgsql.EntityFrameworkCore.PostgreSQL` | 10.0.4 | 2026-12-10 | PostgreSQL provider for EF Core 10 |
 | Backend (`Taza.Infrastructure`) | `AWSSDK.S3` | 4.1.100.1 | 2026-12-18 | Private MinIO/S3 object storage (`ForcePathStyle = true`, `RequestChecksumCalculation.WHEN_REQUIRED`) |
+| Backend (`Taza.Infrastructure`) | `ClosedXML` | 0.105.1 | 2026-12-23 | XLSX report exports (resolves `SixLabors.Fonts` `< 3.0.0` transitively; do not manually pin `SixLabors.Fonts` 3.x) |
+| Backend (`Taza.Infrastructure`) | `QuestPDF` | 2026.9.2 | 2026-12-23 | Quotation PDF, Delivery Note PDF, and tabular PDF report exports — **Community License** (see below) |
 | Backend (`Taza.Infrastructure`) | `SkiaSharp` | 4.159.0 | 2026-12-18 | 400 px PNG thumbnails for JPG/PNG uploads; PDFs use a generated 400 px PNG PDF-icon fallback |
 | Backend (`Taza.Infrastructure`) | `SkiaSharp.NativeAssets.Linux.NoDependencies` | 4.159.0 | 2026-12-18 | Linux container native Skia runtime with zero extra system dependencies |
 | Backend (`Taza.Infrastructure`) | `Telegram.Bot` | 22.5.0 | 2026-12-23 | Telegram Bot API client for deep-link notifications (`ITelegramSender`) |
@@ -29,6 +31,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend (`Tests`) | `Shouldly` | 4.3.0 | 2026-12-10 | Fluent test assertions |
 | Backend (`Tests`) | `coverlet.collector` | 6.0.4 | 2026-12-10 | Code coverage collector included by xUnit template |
 | Backend (`Taza.Application.Tests`) | `Microsoft.Extensions.TimeProvider.Testing` | 10.11.1 | 2026-12-10 | `FakeTimeProvider` deterministic clock testing |
+| Backend (`Taza.Application.Tests`) | `PdfPig` | 0.1.16 | 2026-12-23 | Test-only PDF text extraction for verifying `UT-12-10` (Ethiopic + Gregorian dates and order number) |
 | Frontend | Node.js | 24.x | 2026-12-10 | Node runtime for CI and Vite build |
 | Frontend | `@ant-design/icons` | 5.6.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `@fontsource/noto-sans-ethiopic` | 5.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
@@ -54,6 +57,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Frontend (dev) | `eslint` | 9.39.5 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend (dev) | `eslint-plugin-i18next` | 6.1.5 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend (dev) | `eslint-plugin-react-hooks` | 5.2.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `exceljs` | 4.4.0 | 2026-12-23 | Exact devDependency for `E2E-12-05` XLSX header verification (not bundled into production SPA) |
 | Frontend (dev) | `openapi-typescript` | 7.13.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend (dev) | `typescript` | 5.9.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend (dev) | `typescript-eslint` | 8.75.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
@@ -66,3 +70,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Docker | `nginx` | `1.27-alpine` | 2026-12-10 | SPA and reverse proxy |
 | Docker | `minio` | `RELEASE.2025-10-15T17-29-55Z` | 2026-12-10 | Built from the upstream Go module after the planned registry image became unavailable |
 | Docker | `golang / alpine` | `1.24.8-alpine / 3.23` | 2026-12-10 | MinIO build and runtime images |
+
+## License Decisions
+
+- **QuestPDF (`2026.9.2`) — Community License (2026-12-23):** Taza Printing and Advertising qualifies for the QuestPDF Community License (`LicenseType.Community`) under the published eligibility criteria: annual gross revenue under USD $1,000,000, non-publicly-traded entity, and non-government entity. Re-evaluate before upgrading or if annual revenue/status changes.

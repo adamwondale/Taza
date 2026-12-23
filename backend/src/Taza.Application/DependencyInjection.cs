@@ -1,14 +1,17 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using Taza.Application.Features.Audit;
 using Taza.Application.Features.Auth;
 using Taza.Application.Features.Billing;
 using Taza.Application.Features.Clients;
+using Taza.Application.Features.Dashboards;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
 using Taza.Application.Features.Orders;
 using Taza.Application.Features.Profile;
+using Taza.Application.Features.Reports;
 using Taza.Application.Features.Stock;
 using Taza.Application.Features.Suppliers;
 using Taza.Application.Features.Tickets;
@@ -115,6 +118,12 @@ public static class DependencyInjection
         services.AddScoped<AuthorizeCreditHandler>();
         services.AddScoped<RecordRefundDecisionHandler>();
         services.AddScoped<ListReceivablesHandler>();
+        services.AddScoped<ListAuditLogsHandler>();
+        services.AddScoped<GetManagerDashboardHandler>();
+        services.AddScoped<GetFloorDashboardHandler>();
+        services.AddScoped<GetDesignerDashboardHandler>();
+        services.AddScoped<GetReportHandler>();
+        services.AddScoped<LinkOrderHandler>();
         services.AddSingleton<IDepositPolicy, DefaultDepositPolicy>();
         return services;
     }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Taza.Application.Common.Behaviors;
+using Taza.Domain.Audit;
 using Taza.Domain.Billing;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
@@ -51,6 +52,8 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<RefundDecision> RefundDecisions => Set<RefundDecision>();
     public DbSet<Delivery> Deliveries => Set<Delivery>();
     public DbSet<DeliveryLine> DeliveryLines => Set<DeliveryLine>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<OrderLink> OrderLinks => Set<OrderLink>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -718,6 +721,37 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
                 .WithMany()
                 .HasForeignKey(x => x.OrderLineId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<AuditLog>(audit =>
+        {
+            audit.ToTable("audit_logs");
+            audit.HasKey(x => x.Id);
+            audit.Property(x => x.Id).ValueGeneratedNever();
+            audit.Property(x => x.EntityName).HasMaxLength(128).IsRequired();
+            audit.Property(x => x.EntityId).HasMaxLength(128).IsRequired();
+            audit.Property(x => x.Action).HasMaxLength(32).IsRequired();
+            audit.Property(x => x.OldValuesJson).HasColumnType("jsonb");
+            audit.Property(x => x.NewValuesJson).HasColumnType("jsonb");
+            audit.HasIndex(x => new { x.EntityName, x.EntityId });
+            audit.HasIndex(x => new { x.UserId, x.At });
+            audit.HasIndex(x => x.At).IsDescending();
+        });
+
+        builder.Entity<OrderLink>(link =>
+        {
+            link.ToTable("order_links");
+            link.HasKey(x => x.Id);
+            link.Property(x => x.Id).ValueGeneratedNever();
+            link.HasIndex(x => new { x.OrderId, x.LinkedOrderId }).IsUnique();
+            link.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            link.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.LinkedOrderId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 

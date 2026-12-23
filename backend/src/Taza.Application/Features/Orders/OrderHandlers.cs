@@ -91,7 +91,8 @@ internal static class OrderHandlerSupport
         TimeProvider timeProvider,
         CancellationToken cancellationToken,
         ITicketRepository? tickets = null,
-        IBillingRepository? billing = null)
+        IBillingRepository? billing = null,
+        IOrderLinkRepository? orderLinks = null)
     {
         var clientName = await orders.GetClientNameAsync(order.ClientId, cancellationToken) ?? string.Empty;
 
@@ -148,6 +149,12 @@ internal static class OrderHandlerSupport
             depositSatisfied = DepositPolicy.IsSatisfied(order, paidAmount);
         }
 
+        IReadOnlyList<LinkedOrderSummaryDto>? linkedOrders = null;
+        if (orderLinks is not null)
+        {
+            linkedOrders = await orderLinks.GetLinkedOrdersAsync(order.Id, cancellationToken);
+        }
+
         return OrderDtoMapper.ToDetailDto(
             order,
             clientName,
@@ -158,7 +165,8 @@ internal static class OrderHandlerSupport
             depositPolicy,
             filesById,
             sampleTickets,
-            depositSatisfied);
+            depositSatisfied,
+            linkedOrders);
     }
 
     public static async Task<Result<OrderDetailDto>> ExecuteActionAsync(
@@ -449,7 +457,8 @@ public sealed class GetOrderHandler(
     ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     IBillingRepository billing,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IOrderLinkRepository? orderLinks = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         GetOrderQuery query,
@@ -475,7 +484,8 @@ public sealed class GetOrderHandler(
             timeProvider,
             cancellationToken,
             tickets,
-            billing);
+            billing,
+            orderLinks);
         return Result.Success(dto);
     }
 }

@@ -355,8 +355,8 @@ test.describe('P11 notifications', () => {
     await seed(request, 'order-awaiting-design-approval');
     const smMe = await getMe(request, 'sm');
 
-    // Move clock forward +3 days (12:00 UTC safely exceeds 72h after seeded proof share) and run reminders job
-    const target = new Date(`${smMe.serverToday}T12:00:00Z`);
+    // Move clock forward to +3 days at 23:00 UTC (guaranteed > 72h after any EAT time on serverToday)
+    const target = new Date(`${smMe.serverToday}T23:00:00Z`);
     target.setUTCDate(target.getUTCDate() + 3);
     const clockRes = await request.post('/api/test/clock', {
       data: { utcNow: target.toISOString() },
