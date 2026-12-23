@@ -78,8 +78,8 @@ Add `POST /api/test/jobs/{name}` (Testing only) to trigger Hangfire jobs synchro
 
 ## Exit checklist
 
-- [ ] All UT-11, E2E-11 pass on 4 viewports + full regression
-- [ ] Telegram bot token only from environment/secret store; never committed
+- [x] All UT-11, E2E-11 pass on 4 viewports + full regression
+- [x] Telegram bot token only from environment/secret store; never committed
 
 ## Open questions
 

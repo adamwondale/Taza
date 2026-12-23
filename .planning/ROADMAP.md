@@ -21,7 +21,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 9: P08 - Mass Production** - Second Manager authorization gate, atomic bulk stock issue, daily good/waste output logging (per-size for garments), completion & SM override (completed 2026-12-22)
 - [x] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds (completed 2026-12-23)
 - [x] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup (completed 2026-12-23)
-- [ ] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings
+- [x] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings (completed 2026-12-23)
 - [ ] **Phase 13: P12 - Dashboards, Reports & Audit** - Role dashboards, 11 XLSX/PDF/JSON reports gated by `prices.view`, bilingual Amharic/English Quotation & Delivery Note PDFs, linked orders, and `AuditLog` viewer
 - [ ] **Phase 14: P13 - Hardening & Go-Live** - Excel opening data import, `vite-plugin-pwa` mobile shell, backup/restore rehearsal, security/Hangfire hardening, and full `AT-01`..`AT-14` 4-viewport acceptance suite
 
@@ -239,7 +239,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. Real-time alerts increment `notif-bell` and invalidate Refine queries within 5 seconds without page reload, and users can pair/unlink Telegram via 15-minute `t.me/` deep links (QR on desktop, link on mobile) and manage non-critical mute toggles while critical alerts remain locked.
   3. Hangfire runs daily `08:00 EAT` reminders (2-day/passed deadlines, 3-day stale client design approvals, daily Accountant overdue credit) and weekly Monday SM summaries, verifiable via `Testing`-only `POST /api/test/jobs/{name}` hooks.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [12-01 Domain: Outbox, Templates, Recipients, Mute & Telegram Tokens](phases/12-p11-notifications/12-01-PLAN.md)
+- [x] [12-02 Hangfire, SignalR Hub, Telegram, Reminders & API](phases/12-p11-notifications/12-02-PLAN.md)
+- [x] [12-03 SignalR Bell Drawer, Telegram QR, Mutes & 4-Viewport E2E](phases/12-p11-notifications/12-03-PLAN.md)
 
 ### Phase 13: P12 - Dashboards, Reports & Audit
 
@@ -290,6 +293,6 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 9. P08 - Mass Production | 3/3 | Complete | 2026-12-22 |
 | 10. P09 - Billing & Payments | 3/3 | Complete | 2026-12-23 |
 | 11. P10 - Delivery & Closure | 3/3 | Complete | 2026-12-23 |
-| 12. P11 - Notifications | 0/0 | Not started | - |
+| 12. P11 - Notifications | 3/3 | Complete | 2026-12-23 |
 | 13. P12 - Dashboards, Reports & Audit | 0/0 | Not started | - |
 | 14. P13 - Hardening & Go-Live | 0/0 | Not started | - |

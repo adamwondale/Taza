@@ -689,6 +689,7 @@
     "open": "Open notifications",
     "empty": "No notifications",
     "markRead": "Mark read",
+    "markAllRead": "Mark all read",
     "unread": "Unread"
   },
   "profile": {
@@ -700,7 +701,53 @@
     "amharic": "አማርኛ",
     "ethiopian": "Ethiopian",
     "gregorian": "Gregorian",
-    "updated": "Profile updated"
+    "updated": "Profile updated",
+    "telegram": {
+      "title": "Telegram notifications",
+      "description": "Link your Telegram account to receive instant alerts on your phone.",
+      "linked": "Telegram linked",
+      "notLinked": "Telegram not linked",
+      "generateLink": "Generate Telegram link",
+      "openLink": "Open in Telegram",
+      "expiresHint": "This one-time link expires in 15 minutes.",
+      "qrAlt": "Scan with your phone to link Telegram",
+      "unlink": "Unlink Telegram",
+      "unlinked": "Telegram account unlinked."
+    },
+    "notificationSettings": {
+      "title": "Notification preferences",
+      "description": "Mute optional alerts. Critical alerts cannot be muted.",
+      "criticalTooltip": "Critical notifications cannot be muted.",
+      "criticalTag": "Critical",
+      "muted": "Muted",
+      "active": "Active",
+      "saved": "Notification preferences saved.",
+      "save": "Save preferences",
+      "types": {
+        "order_created": "Order created",
+        "designer_assigned": "Designer assigned",
+        "design_changes_requested": "Design changes requested",
+        "proof_uploaded": "Proof uploaded",
+        "client_decision_logged": "Client decision logged",
+        "ticket_created": "Ticket created",
+        "ticket_assigned": "Ticket assigned",
+        "sample_ready": "Sample ready",
+        "sample_approved": "Sample approved",
+        "production_completed": "Production completed",
+        "ready_for_delivery": "Ready for delivery",
+        "stock.low": "Low stock",
+        "stock.out": "Out of stock",
+        "stock.recovered": "Stock recovered",
+        "material_shortage": "Material shortage",
+        "damage_request_pending": "Damage request pending",
+        "deadline_in_two_days": "Deadline in 2 days",
+        "deadline_passed": "Deadline passed",
+        "client_decision_pending": "Client decision pending",
+        "payment_received": "Payment received",
+        "cheque_bounced": "Cheque bounced",
+        "credit_overdue": "Credit overdue"
+      }
+    }
   },
   "users": {
     "title": "Users",

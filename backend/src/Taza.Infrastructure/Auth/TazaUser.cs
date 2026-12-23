@@ -25,4 +25,6 @@ public sealed class TazaUser : IdentityUser<Guid>
     public bool IsActive { get; set; } = true;
 
     public long? TelegramChatId { get; set; }
+
+    public string[] NotificationMutedTypes { get; set; } = [];
 }

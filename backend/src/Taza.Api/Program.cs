@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +12,13 @@ using Serilog;
 using Taza.Api.Auth;
 using Taza.Api.Endpoints;
 using Taza.Api.Errors;
+using Taza.Api.Hubs;
 using Taza.Api.Middleware;
 using Taza.Api.Serialization;
 using Taza.Api.Testing;
 using Taza.Application;
 using Taza.Application.Common.Auth;
+using Taza.Application.Features.Notifications;
 using Taza.Application.Files;
 using Taza.Domain.Common;
 using Taza.Infrastructure;
@@ -52,6 +56,19 @@ builder.Services.AddSingleton(serviceProvider =>
             .GetService<ICurrentUser>()));
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<INotificationPusher, SignalRNotificationPusher>();
+if (!builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("Hangfire:Enabled", true))
+{
+    var hangfireConnectionString = builder.Configuration.GetConnectionString("Default")
+        ?? "Host=localhost;Port=5432;Database=taza;Username=taza;Password=taza";
+    builder.Services.AddHangfire(config => config
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(hangfireConnectionString)));
+    builder.Services.AddHangfireServer();
+}
 builder.Services.AddTazaAuth();
 if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
 {
@@ -173,9 +190,35 @@ app.MapFilesEndpoints();
 app.MapStockEndpoints();
 app.MapBillingEndpoints();
 app.MapNotificationsEndpoints();
+app.MapTelegramWebhookEndpoints();
+app.MapHub<NotificationHub>("/hubs/notifications");
 app.MapDesignQueueEndpoints();
 app.MapProfileEndpoints();
 app.MapTestSupportEndpoints(app.Environment);
+
+if (!app.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("Hangfire:Enabled", true))
+{
+    TimeZoneInfo eatZone;
+    try
+    {
+        eatZone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Addis_Ababa");
+    }
+    catch (TimeZoneNotFoundException)
+    {
+        eatZone = TimeZoneInfo.CreateCustomTimeZone("EAT", TimeSpan.FromHours(3), "East Africa Time", "EAT");
+    }
+
+    var recurringJobs = app.Services.GetRequiredService<IRecurringJobManager>();
+    recurringJobs.AddOrUpdate<NotificationJobs>(
+        "daily-reminders",
+        job => job.RunDailyRemindersAsync(CancellationToken.None),
+        "0 8 * * *",
+        new RecurringJobOptions { TimeZone = eatZone });
+    recurringJobs.AddOrUpdate<NotificationOutboxProcessor>(
+        "notification-outbox",
+        processor => processor.ProcessDueAsync(100, CancellationToken.None),
+        "* * * * *");
+}
 
 app.Run();
 

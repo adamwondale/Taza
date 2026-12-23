@@ -21,6 +21,10 @@ public static class NotificationsEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("/read-all", MarkAllReadAsync)
+            .WithName("MarkAllNotificationsRead")
+            .Produces<object>();
+
         return endpoints;
     }
 
@@ -40,5 +44,15 @@ public static class NotificationsEndpoints
     {
         var result = await handler.HandleAsync(id, cancellationToken);
         return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> MarkAllReadAsync(
+        MarkAllNotificationsReadHandler handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(cancellationToken);
+        return result.IsSuccess
+            ? Results.Ok(new { updated = result.Value })
+            : ProblemDetailsMapper.ToResult(result.Error!);
     }
 }

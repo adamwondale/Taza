@@ -18,7 +18,16 @@ export type AuthUser = {
   permissions: readonly string[];
 };
 export type AuthResponse = { accessToken: string; user: AuthUser };
-export type Me = AuthUser & { serverToday: string };
+export type Me = AuthUser & {
+  serverToday: string;
+  telegramLinked?: boolean;
+  notificationMutedTypes?: string[];
+  criticalNotificationTypes?: string[];
+};
+export type TelegramLinkResponse = {
+  deepLink: string;
+  expiresAt: string;
+};
 export type Preferences = { language?: string; calendarPref?: string };
 export type User = Omit<AuthUser, 'permissions'> & { phone?: string | null; isActive: boolean };
 export type CreateUser = { userName: string; name: string; role: Role; floor: number; password: string; phone?: string | null };

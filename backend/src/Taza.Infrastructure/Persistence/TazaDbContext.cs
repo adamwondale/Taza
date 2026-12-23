@@ -38,6 +38,8 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<StockCount> StockCounts => Set<StockCount>();
     public DbSet<StockCountLine> StockCountLines => Set<StockCountLine>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationOutbox> NotificationOutbox => Set<NotificationOutbox>();
+    public DbSet<TelegramLinkToken> TelegramLinkTokens => Set<TelegramLinkToken>();
     public DbSet<MaterialRequirement> MaterialRequirements => Set<MaterialRequirement>();
     public DbSet<ClientMaterialReceipt> ClientMaterialReceipts => Set<ClientMaterialReceipt>();
     public DbSet<ProductionTicket> ProductionTickets => Set<ProductionTicket>();
@@ -97,6 +99,7 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             user.Property(x => x.Language).HasMaxLength(2);
             user.Property(x => x.CalendarPref).HasMaxLength(16);
             user.Property(x => x.SecurityStamp).IsRequired();
+            user.Property(x => x.NotificationMutedTypes).HasColumnType("text[]").HasDefaultValueSql("'{}'::text[]");
             user.HasIndex(x => x.NormalizedUserName).HasDatabaseName(UserRepository.UsernameIndex).IsUnique();
             user.HasIndex(x => x.NormalizedPhoneNumber).HasDatabaseName(UserRepository.PhoneIndex).IsUnique();
         });
@@ -451,6 +454,43 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             notification.Property(x => x.Body).HasMaxLength(2000).IsRequired();
             notification.Property(x => x.EntityType).HasMaxLength(64);
             notification.HasIndex(x => new { x.UserId, x.IsRead, x.CreatedAt });
+        });
+
+        builder.Entity<NotificationOutbox>(entry =>
+        {
+            entry.ToTable("notification_outbox");
+            entry.HasKey(x => x.Id);
+            entry.Property(x => x.Id).ValueGeneratedNever();
+            entry.Property(x => x.EventType).HasMaxLength(64).IsRequired();
+            entry.Property(x => x.Channel).HasMaxLength(32).IsRequired();
+            entry.Property(x => x.Title).HasMaxLength(256).IsRequired();
+            entry.Property(x => x.Body).HasMaxLength(2000).IsRequired();
+            entry.Property(x => x.EntityType).HasMaxLength(64);
+            entry.Property(x => x.DedupeKey).HasMaxLength(256);
+            entry.Property(x => x.Status).HasConversion<string>().HasMaxLength(32).IsRequired();
+            entry.Property(x => x.LastError).HasMaxLength(2000);
+            entry.HasIndex(x => new { x.Status, x.NextAttemptAt });
+            entry.HasIndex(x => x.DedupeKey)
+                .IsUnique()
+                .HasFilter("dedupe_key IS NOT NULL");
+            entry.HasOne<TazaUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<TelegramLinkToken>(token =>
+        {
+            token.ToTable("telegram_link_tokens");
+            token.HasKey(x => x.Id);
+            token.Property(x => x.Id).ValueGeneratedNever();
+            token.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            token.HasIndex(x => x.TokenHash).IsUnique();
+            token.HasIndex(x => new { x.UserId, x.ConsumedAt });
+            token.HasOne<TazaUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<MaterialRequirement>(req =>

@@ -11,6 +11,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend (`Taza.Infrastructure`) | `AWSSDK.S3` | 4.1.100.1 | 2026-12-18 | Private MinIO/S3 object storage (`ForcePathStyle = true`, `RequestChecksumCalculation.WHEN_REQUIRED`) |
 | Backend (`Taza.Infrastructure`) | `SkiaSharp` | 4.159.0 | 2026-12-18 | 400 px PNG thumbnails for JPG/PNG uploads; PDFs use a generated 400 px PNG PDF-icon fallback |
 | Backend (`Taza.Infrastructure`) | `SkiaSharp.NativeAssets.Linux.NoDependencies` | 4.159.0 | 2026-12-18 | Linux container native Skia runtime with zero extra system dependencies |
+| Backend (`Taza.Infrastructure`) | `Telegram.Bot` | 22.5.0 | 2026-12-23 | Telegram Bot API client for deep-link notifications (`ITelegramSender`) |
 | Backend (`Taza.Infrastructure`) | `EFCore.NamingConventions` | 10.0.1 | 2026-12-10 | `UseSnakeCaseNamingConvention()` |
 | Backend (`Taza.Infrastructure`, `Taza.Api`) | `Microsoft.EntityFrameworkCore.Design` | 10.0.16 | 2026-12-11 | Matches the EF Core version required by the Identity storage package |
 | Backend (`Taza.Infrastructure`) | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | 10.0.16 | 2026-12-11 | ASP.NET Core Identity persistence |
@@ -18,6 +19,9 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Backend (`Taza.Infrastructure`) | `Microsoft.Bcl.Cryptography` | 10.0.16 | 2026-12-11 | Pins the transitive dependency to the patched release from [GHSA-jhxf-6qff-p2jg](https://github.com/dotnet/runtime/security/advisories/GHSA-jhxf-6qff-p2jg) |
 | Backend (`Taza.Api`) | `Microsoft.AspNetCore.Authentication.JwtBearer` | 10.0.16 | 2026-12-11 | JWT validation and authorization challenges |
 | Backend (`Taza.Api`) | `Microsoft.AspNetCore.OpenApi` | 10.0.16 | 2026-12-10 | Native `/openapi/v1.json` |
+| Backend (`Taza.Api`) | `Hangfire.AspNetCore` | 1.8.25 | 2026-12-23 | Background outbox delivery and daily 08:00 EAT reminder scheduling |
+| Backend (`Taza.Api`) | `Hangfire.PostgreSql` | 1.21.1 | 2026-12-23 | PostgreSQL job storage for Hangfire |
+| Backend (`Taza.Api`) | `Newtonsoft.Json` | 13.0.4 | 2026-12-23 | Pins Hangfire transitive dependency to patched release ([GHSA-5crp-9r3c-p9vr](https://github.com/advisories/GHSA-5crp-9r3c-p9vr)) |
 | Backend (`Taza.Api`) | `Serilog.AspNetCore` | 10.0.0 | 2026-12-10 | Structured logging |
 | Backend (`Tests`) | `Microsoft.NET.Test.Sdk` | 18.13.0 | 2026-12-10 | xUnit test host (`Taza.Domain.Tests`, `Taza.Application.Tests`) |
 | Backend (`Tests`) | `xunit` | 2.9.3 | 2026-12-10 | xUnit v2 test framework |
@@ -28,6 +32,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Frontend | Node.js | 24.x | 2026-12-10 | Node runtime for CI and Vite build |
 | Frontend | `@ant-design/icons` | 5.6.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `@fontsource/noto-sans-ethiopic` | 5.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `@microsoft/signalr` | 10.0.0 | 2026-12-23 | Real-time notification hub client (`/hubs/notifications`) |
 | Frontend | `@refinedev/antd` | 6.0.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `@refinedev/core` | 5.0.12 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `@refinedev/react-router` | 2.0.4 | 2026-12-10 | Locked in `frontend/package-lock.json` |
@@ -35,6 +40,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Frontend | `antd` | 5.29.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `i18next` | 27.2.11 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `openapi-fetch` | 0.17.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend | `qrcode.react` | 4.2.0 | 2026-12-23 | Desktop-only QR code for Telegram bot deep-link |
 | Frontend | `react` | 18.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `react-dom` | 18.3.1 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend | `react-i18next` | 18.0.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |

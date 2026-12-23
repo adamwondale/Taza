@@ -31,6 +31,8 @@ public sealed class UserRecord
 
     public long? TelegramChatId { get; set; }
 
+    public string[] NotificationMutedTypes { get; set; } = [];
+
     public UserAuthSnapshot ToSnapshot() => new(
         Id,
         UserName,

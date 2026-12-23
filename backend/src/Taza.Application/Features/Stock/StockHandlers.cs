@@ -19,16 +19,17 @@ internal static class StockErrors
 
 internal static class StockAlertNotifier
 {
-    public static async Task PersistAlertAsync(
+    public static async Task<IReadOnlyList<(Guid UserId, NotificationPushDto Payload)>> PersistAlertAsync(
         StockAlert? alert,
         int locationFloor,
         DateTimeOffset now,
         INotificationRepository notifications,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        NotificationDispatcher? dispatcher = null)
     {
         if (alert is null)
         {
-            return;
+            return [];
         }
 
         var (type, title, body) = alert.NewState switch
@@ -47,10 +48,27 @@ internal static class StockAlertNotifier
                 $"{alert.ItemCode} at {alert.LocationCode} recovered to {alert.Available:0.###} available."),
         };
 
+        if (dispatcher is not null)
+        {
+            var dispatched = await dispatcher.EnqueueEventAsync(
+                new NotificationDispatchRequest(
+                    type,
+                    new RecipientContext(LocationFloor: locationFloor),
+                    new NotificationTemplateContext(
+                        ItemCode: alert.ItemCode,
+                        LocationName: alert.LocationCode,
+                        Detail: body),
+                    EntityType: "Item",
+                    EntityId: alert.ItemId,
+                    PersistInAppImmediately: true),
+                cancellationToken);
+            return dispatched.KeyedPushes;
+        }
+
         var recipientIds = await notifications.GetAlertRecipientIdsAsync(locationFloor, cancellationToken);
         if (recipientIds.Count == 0)
         {
-            return;
+            return [];
         }
 
         var records = recipientIds
@@ -66,6 +84,7 @@ internal static class StockAlertNotifier
             .ToList();
 
         await notifications.AddRangeAsync(records, cancellationToken);
+        return [];
     }
 }
 
@@ -319,7 +338,9 @@ public sealed class DecideDamageRequestHandler(
     IStockRepository stock,
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     private static readonly DecideDamageRequestValidator Validator = new();
 
@@ -361,6 +382,7 @@ public sealed class DecideDamageRequestHandler(
                 return Result.Failure<DamageRequestDto>(StockErrors.NotFound("Location was not found."));
             }
 
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> alertPushes = [];
             if (isApprove)
             {
                 var itemLocation = await stock.LockOrCreateItemLocationAsync(req.ItemId, req.LocationId, ct);
@@ -371,7 +393,13 @@ public sealed class DecideDamageRequestHandler(
                 }
 
                 await stock.AddMovementAsync(approved.Value.Movement, ct);
-                await StockAlertNotifier.PersistAlertAsync(approved.Value.Alert, location.Floor, now, notifications, ct);
+                alertPushes = await StockAlertNotifier.PersistAlertAsync(
+                    approved.Value.Alert,
+                    location.Floor,
+                    now,
+                    notifications,
+                    ct,
+                    notificationDispatcher);
             }
             else
             {
@@ -383,6 +411,7 @@ public sealed class DecideDamageRequestHandler(
             }
 
             await unitOfWork.SaveChangesAsync(ct);
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], alertPushes, ct);
 
             var ids = req.DecidedBy is { } d ? new[] { req.RequestedBy, d } : [req.RequestedBy];
             var userNames = await stock.GetUserNamesAsync(ids, ct);

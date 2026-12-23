@@ -189,6 +189,7 @@ internal sealed class UserRepository(
         IsActive = user.IsActive,
         SecurityStamp = user.SecurityStamp!,
         TelegramChatId = user.TelegramChatId,
+        NotificationMutedTypes = [.. user.NotificationMutedTypes],
     };
 
     private static void CopyEditableFields(UserRecord source, TazaUser target)
@@ -202,6 +203,7 @@ internal sealed class UserRepository(
         target.CalendarPref = source.CalendarPref;
         target.IsActive = source.IsActive;
         target.TelegramChatId = source.TelegramChatId;
+        target.NotificationMutedTypes = [.. source.NotificationMutedTypes];
         if (!string.IsNullOrEmpty(source.SecurityStamp))
         {
             target.SecurityStamp = source.SecurityStamp;

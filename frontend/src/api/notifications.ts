@@ -33,3 +33,8 @@ export async function markNotificationRead(id: string): Promise<AppNotification>
   const response = await request('/api/notifications/' + encodeURIComponent(id) + '/read', 'POST');
   return response.json() as Promise<AppNotification>;
 }
+
+export async function markAllNotificationsRead(): Promise<{ updated: number }> {
+  const response = await request('/api/notifications/read-all', 'POST');
+  return response.json() as Promise<{ updated: number }>;
+}

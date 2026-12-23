@@ -1,6 +1,6 @@
 ---
 id: SEED-261201-xbp
-status: dormant
+status: resolved
 planted: 2026-12-01
 planted_during: pre-project-exploration
 trigger_when: when starting P11 notifications and SignalR hubs

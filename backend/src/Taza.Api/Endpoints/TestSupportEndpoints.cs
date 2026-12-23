@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Taza.Api.Errors;
 using Taza.Api.Testing;
 using Taza.Application.Common.Auth;
+using Taza.Application.Features.Notifications;
 using Taza.Domain.Common;
 using Taza.Infrastructure.Auth;
 using Taza.Infrastructure.Persistence;
@@ -27,6 +28,8 @@ public static class TestSupportEndpoints
         group.MapPost("/reset", ResetAsync);
         group.MapPost("/seed/{scenario}", SeedAsync);
         group.MapPost("/clock", SetClock);
+        group.MapPost("/jobs/{name}", RunJobAsync);
+        group.MapGet("/outbox", ListOutboxAsync);
 
         return endpoints;
     }
@@ -72,6 +75,55 @@ public static class TestSupportEndpoints
         }
 
         return Results.Ok(new { ServerToday = clock.GetAddisAbabaToday() });
+    }
+
+    private static async Task<IResult> RunJobAsync(
+        string name,
+        [FromServices] NotificationJobs jobs,
+        [FromServices] NotificationOutboxProcessor outboxProcessor,
+        CancellationToken cancellationToken)
+    {
+        switch (name.Trim().ToLowerInvariant())
+        {
+            case "reminders":
+                var reminderResult = await jobs.RunDailyRemindersAsync(cancellationToken);
+                var processResult = await outboxProcessor.ProcessDueAsync(batchSize: 500, cancellationToken);
+                return Results.Ok(new { job = "reminders", reminders = reminderResult, outbox = processResult });
+            case "outbox":
+                var outboxResult = await outboxProcessor.ProcessDueAsync(batchSize: 500, cancellationToken);
+                return Results.Ok(new { job = "outbox", outbox = outboxResult });
+            default:
+                return ProblemDetailsMapper.ToResult(new DomainError("NOT_FOUND", $"Unknown job '{name}'."));
+        }
+    }
+
+    private static async Task<IResult> ListOutboxAsync(
+        [FromServices] INotificationOutboxRepository outbox,
+        CancellationToken cancellationToken,
+        string? channel = null,
+        Guid? userId = null,
+        string? eventType = null)
+    {
+        var items = await outbox.ListAllForTestingAsync(channel, userId, eventType, cancellationToken);
+        return Results.Ok(items.Select(x => new
+        {
+            x.Id,
+            x.UserId,
+            x.EventType,
+            x.Channel,
+            x.Title,
+            x.Body,
+            x.EntityType,
+            x.EntityId,
+            x.DedupeKey,
+            x.TelegramChatId,
+            x.Status,
+            x.AttemptCount,
+            x.NextAttemptAt,
+            x.LastError,
+            x.CreatedAt,
+            x.DeliveredAt,
+        }));
     }
 
     private sealed record ClockRequest(string? IsoDate = null, DateTimeOffset? UtcNow = null);

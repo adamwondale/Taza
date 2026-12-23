@@ -689,6 +689,7 @@
     "open": "ማሳወቂያዎችን ክፈት",
     "empty": "ምንም ማሳወቂያ የለም",
     "markRead": "እንደተነበበ ምልክት አድርግ",
+    "markAllRead": "ሁሉንም እንደተነበበ ምልክት አድርግ",
     "unread": "ያልተነበበ"
   },
   "profile": {
@@ -700,7 +701,53 @@
     "amharic": "አማርኛ",
     "ethiopian": "የኢትዮጵያ",
     "gregorian": "ግሪጎሪያን",
-    "updated": "መገለጫው ተዘምኗል"
+    "updated": "መገለጫው ተዘምኗል",
+    "telegram": {
+      "title": "የቴሌግራም ማሳወቂያዎች",
+      "description": "ፈጣን ማሳወቂያዎችን በስልክዎ ለመቀበል የቴሌግራም መለያዎን ያገናኙ።",
+      "linked": "ቴሌግራም ተገናኝቷል",
+      "notLinked": "ቴሌግራም አልተገናኘም",
+      "generateLink": "የቴሌግራም ማገናኛ ፍጠር",
+      "openLink": "በቴሌግራም ክፈት",
+      "expiresHint": "ይህ አንድ ጊዜ ብቻ የሚሰራ ማገናኛ በ15 ደቂቃ ውስጥ ጊዜው ያልፋል።",
+      "qrAlt": "ቴሌግራም ለማገናኘት በስልክዎ ስካን ያድርጉ",
+      "unlink": "ቴሌግራምን አቋርጥ",
+      "unlinked": "የቴሌግራም መለያ ተቋርጧል።"
+    },
+    "notificationSettings": {
+      "title": "የማሳወቂያ ምርጫዎች",
+      "description": "አማራጭ ማሳወቂያዎችን ዝም ማድረግ ይችላሉ። አስፈላጊ ማሳወቂያዎች ሊዘጉ አይችሉም።",
+      "criticalTooltip": "አስፈላጊ ማሳወቂያዎች ሊዘጉ አይችሉም።",
+      "criticalTag": "አስፈላጊ",
+      "muted": "ዝም ተብሏል",
+      "active": "ንቁ",
+      "saved": "የማሳወቂያ ምርጫዎች ተቀምጠዋል።",
+      "save": "ምርጫዎችን አስቀምጥ",
+      "types": {
+        "order_created": "ትዕዛዝ ተፈጥሯል",
+        "designer_assigned": "ዲዛይነር ተመድቧል",
+        "design_changes_requested": "የዲዛይን ለውጥ ተጠይቋል",
+        "proof_uploaded": "ፕሩፍ ተጭኗል",
+        "client_decision_logged": "የደንበኛ ውሳኔ ተመዝግቧል",
+        "ticket_created": "ትኬት ተፈጥሯል",
+        "ticket_assigned": "ትኬት ተመድቧል",
+        "sample_ready": "ናሙና ዝግጁ ነው",
+        "sample_approved": "ናሙና ጸድቋል",
+        "production_completed": "ምርት ተጠናቋል",
+        "ready_for_delivery": "ለርክክብ ዝግጁ ነው",
+        "stock.low": "ዝቅተኛ ክምችት",
+        "stock.out": "ክምችት አልቋል",
+        "stock.recovered": "ክምችት ተመልሷል",
+        "material_shortage": "የግብዓት እጥረት",
+        "damage_request_pending": "የብልሽት ጥያቄ በመጠባበቅ ላይ",
+        "deadline_in_two_days": "የመጨረሻ ቀን በ2 ቀናት ውስጥ",
+        "deadline_passed": "የመጨረሻ ቀን አልፏል",
+        "client_decision_pending": "የደንበኛ ውሳኔ በመጠባበቅ ላይ",
+        "payment_received": "ክፍያ ተቀብሏል",
+        "cheque_bounced": "ቼክ ተመልሷል",
+        "credit_overdue": "የብድር ጊዜ አልፏል"
+      }
+    }
   },
   "users": {
     "title": "ተጠቃሚዎች",

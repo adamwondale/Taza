@@ -35,6 +35,20 @@ internal sealed class NotificationRepository(TazaDbContext db) : INotificationRe
     public Task<Notification?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Notifications.SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
+    public async Task<int> MarkAllReadForUserAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var unread = await db.Notifications
+            .Where(x => x.UserId == userId && !x.IsRead)
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in unread)
+        {
+            item.MarkRead();
+        }
+
+        return unread.Count;
+    }
+
     public async Task<IReadOnlyList<Guid>> GetAlertRecipientIdsAsync(
         int locationFloor,
         CancellationToken cancellationToken = default) =>

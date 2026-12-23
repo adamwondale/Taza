@@ -408,7 +408,9 @@ public sealed class AddChequeEventHandler(
     IBillingRepository billing,
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     private static readonly AddChequeEventValidator Validator = new();
 
@@ -456,28 +458,50 @@ public sealed class AddChequeEventHandler(
             await unitOfWork.SaveChangesAsync(ct);
             await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(order, billing, role, actorId, now, today, ct);
 
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> chequePushes = [];
             if (command.Status == ChequeStatus.Bounced)
             {
-                var recipients = await notifications.GetChequeBouncedRecipientIdsAsync(ct);
-                if (recipients.Count > 0)
+                if (notificationDispatcher is not null)
                 {
-                    var body = $"Order {order.OrderNo}: cheque {payment.ChequeNo ?? payment.Reference} ({payment.Amount:0.00} ETB) bounced. Reason: {command.Reason!.Trim()}";
-                    var alerts = recipients
-                        .Distinct()
-                        .Select(userId => Notification.Create(
-                            userId,
-                            "cheque_bounced",
-                            "Cheque bounced",
-                            body,
-                            "order",
-                            order.Id,
-                            now))
-                        .ToList();
-                    await notifications.AddRangeAsync(alerts, ct);
+                    var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.ChequeBounced,
+                            new RecipientContext(),
+                            new NotificationTemplateContext(
+                                OrderId: order.Id,
+                                OrderNo: order.OrderNo,
+                                Amount: payment.Amount,
+                                Detail: command.Reason?.Trim()),
+                            EntityType: "order",
+                            EntityId: order.Id,
+                            PersistInAppImmediately: true),
+                        ct);
+                    chequePushes = dispatched.KeyedPushes;
+                }
+                else
+                {
+                    var recipients = await notifications.GetChequeBouncedRecipientIdsAsync(ct);
+                    if (recipients.Count > 0)
+                    {
+                        var body = $"Order {order.OrderNo}: cheque {payment.ChequeNo ?? payment.Reference} ({payment.Amount:0.00} ETB) bounced. Reason: {command.Reason!.Trim()}";
+                        var alerts = recipients
+                            .Distinct()
+                            .Select(userId => Notification.Create(
+                                userId,
+                                "cheque_bounced",
+                                "Cheque bounced",
+                                body,
+                                "order",
+                                order.Id,
+                                now))
+                            .ToList();
+                        await notifications.AddRangeAsync(alerts, ct);
+                    }
                 }
             }
 
             await unitOfWork.SaveChangesAsync(ct);
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], chequePushes, ct);
 
             var dto = await BillingSupport.BuildBillingDtoAsync(order, orders, billing, timeProvider, ct);
             return Result.Success(dto);

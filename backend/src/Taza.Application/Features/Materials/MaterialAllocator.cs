@@ -10,7 +10,8 @@ namespace Taza.Application.Features.Materials;
 public sealed class MaterialAllocator(
     IMaterialRepository materials,
     IStockRepository stock,
-    INotificationRepository notifications)
+    INotificationRepository notifications,
+    NotificationDispatcher? notificationDispatcher = null)
 {
     public async Task<Result<IReadOnlyList<MaterialRequirement>>> ReconcileOrderAsync(
         Order order,
@@ -686,6 +687,29 @@ public sealed class MaterialAllocator(
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
+        if (notificationDispatcher is not null)
+        {
+            foreach (var (itemCode, missing, unit) in shortages)
+            {
+                var body = $"Shortage on {order.OrderNo}: {itemCode} missing {missing:0.###} {unit}.";
+                await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.MaterialShortage,
+                        new RecipientContext(OrderFloor: order.Category == OrderCategory.Garment ? 6 : 2),
+                        new NotificationTemplateContext(
+                            OrderId: order.Id,
+                            OrderNo: order.OrderNo,
+                            ItemCode: itemCode,
+                            Detail: body),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        PersistInAppImmediately: true),
+                    cancellationToken);
+            }
+
+            return;
+        }
+
         var recipientIds = await notifications.GetManagerRecipientIdsAsync(cancellationToken);
         if (recipientIds.Count == 0)
         {

@@ -94,6 +94,14 @@ public static class DependencyInjection
         services.AddScoped<GetStockCountHandler>();
         services.AddScoped<ListNotificationsHandler>();
         services.AddScoped<MarkNotificationReadHandler>();
+        services.AddScoped<MarkAllNotificationsReadHandler>();
+        services.AddScoped<CreateTelegramLinkHandler>();
+        services.AddScoped<UnlinkTelegramHandler>();
+        services.AddScoped<ConsumeTelegramLinkHandler>();
+        services.AddScoped<UpdateNotificationSettingsHandler>();
+        services.AddScoped<NotificationDispatcher>();
+        services.AddScoped<NotificationOutboxProcessor>();
+        services.AddScoped<NotificationJobs>();
         services.AddScoped<MaterialAllocator>();
         services.AddScoped<GetOrderMaterialsHandler>();
         services.AddScoped<GetOrderMaterialUsageHandler>();

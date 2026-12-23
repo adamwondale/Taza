@@ -35,6 +35,10 @@ export function getCurrentUser() {
   return session.user;
 }
 
+export function getAccessToken() {
+  return accessToken;
+}
+
 export function updateCurrentUser(user: AuthUser) {
   if (session.user?.id === user.id) {
     publish({ user, status: 'authenticated' });

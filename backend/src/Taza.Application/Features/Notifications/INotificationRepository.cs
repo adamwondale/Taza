@@ -13,6 +13,8 @@ public interface INotificationRepository
 
     Task<Notification?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<int> MarkAllReadForUserAsync(Guid userId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<Guid>> GetAlertRecipientIdsAsync(
         int locationFloor,
         CancellationToken cancellationToken = default);

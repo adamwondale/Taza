@@ -267,7 +267,9 @@ public sealed class AssignTicketHandler(
     IFileRepository files,
     IMaterialRepository materials,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<TicketDto>> HandleAsync(
         AssignTicketCommand command,
@@ -340,6 +342,28 @@ public sealed class AssignTicketHandler(
             {
                 return Result.Failure<TicketDto>(OrderErrors.NotFound);
             }
+
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> assignedPushes = [];
+            if (notificationDispatcher is not null && requestedIds.Count > 0)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.TicketAssigned,
+                        new RecipientContext(
+                            OrderFloor: ticket.Floor,
+                            AssignedWorkerIds: requestedIds),
+                        new NotificationTemplateContext(
+                            OrderId: order.Id,
+                            OrderNo: order.OrderNo),
+                        EntityType: "ticket",
+                        EntityId: ticket.Id,
+                        PersistInAppImmediately: true),
+                    ct);
+                assignedPushes = dispatched.KeyedPushes;
+                await unitOfWork.SaveChangesAsync(ct);
+            }
+
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], assignedPushes, ct);
 
             var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
             return Result.Success(dto);
@@ -509,7 +533,9 @@ public sealed class MarkSampleReadyHandler(
     MaterialAllocator materialAllocator,
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<TicketDto>> HandleAsync(
         MarkSampleReadyCommand command,
@@ -618,22 +644,53 @@ public sealed class MarkSampleReadyHandler(
                     return Result.Failure<TicketDto>(wholeOrderIssue.Error!);
                 }
 
-                var managerIds = await notifications.GetManagerRecipientIdsAsync(ct);
-                if (managerIds.Count > 0)
+                IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> samplePushes = [];
+                if (notificationDispatcher is not null)
                 {
-                    var records = managerIds
-                        .Distinct()
-                        .Select(userId => Notification.Create(
-                            userId,
-                            "sample_ready",
-                            "Sample ready",
-                            $"Sample is ready for review on {order.OrderNo}.",
-                            entityType: "order",
-                            entityId: order.Id,
-                            createdAt: now))
-                        .ToList();
-                    await notifications.AddRangeAsync(records, ct);
+                    var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.SampleReady,
+                            new RecipientContext(),
+                            new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                            EntityType: "order",
+                            EntityId: order.Id,
+                            PersistInAppImmediately: true),
+                        ct);
+                    samplePushes = dispatched.KeyedPushes;
                 }
+                else
+                {
+                    var managerIds = await notifications.GetManagerRecipientIdsAsync(ct);
+                    if (managerIds.Count > 0)
+                    {
+                        var records = managerIds
+                            .Distinct()
+                            .Select(userId => Notification.Create(
+                                userId,
+                                "sample_ready",
+                                "Sample ready",
+                                $"Sample is ready for review on {order.OrderNo}.",
+                                entityType: "order",
+                                entityId: order.Id,
+                                createdAt: now))
+                            .ToList();
+                        await notifications.AddRangeAsync(records, ct);
+                    }
+                }
+
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(ct);
+                }
+                catch (ConcurrencyConflictException)
+                {
+                    return Result.Failure<TicketDto>(TicketErrors.ConcurrencyConflict);
+                }
+
+                await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], samplePushes, ct);
+
+                var readyDto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
+                return Result.Success(readyDto);
             }
 
             try
@@ -732,7 +789,9 @@ public sealed class ReportProductionCompleteHandler(
     MaterialAllocator materialAllocator,
     INotificationRepository notifications,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<TicketDto>> HandleAsync(
         ReportProductionCompleteCommand command,
@@ -822,23 +881,40 @@ public sealed class ReportProductionCompleteHandler(
                 return Result.Failure<TicketDto>(adjusted.Error!);
             }
 
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> completedPushes = [];
             if (applied.Value.OfType<ProductionCompletedEvent>().Any())
             {
-                var recipientIds = await notifications.GetProductionCompletedRecipientIdsAsync(ct);
-                if (recipientIds.Count > 0)
+                if (notificationDispatcher is not null)
                 {
-                    var records = recipientIds
-                        .Distinct()
-                        .Select(userId => Notification.Create(
-                            userId,
-                            "production_completed",
-                            "Production completed",
-                            $"Production completed for {order.OrderNo}.",
-                            entityType: "order",
-                            entityId: order.Id,
-                            createdAt: now))
-                        .ToList();
-                    await notifications.AddRangeAsync(records, ct);
+                    var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.ProductionCompleted,
+                            new RecipientContext(),
+                            new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                            EntityType: "order",
+                            EntityId: order.Id,
+                            PersistInAppImmediately: true),
+                        ct);
+                    completedPushes = dispatched.KeyedPushes;
+                }
+                else
+                {
+                    var recipientIds = await notifications.GetProductionCompletedRecipientIdsAsync(ct);
+                    if (recipientIds.Count > 0)
+                    {
+                        var records = recipientIds
+                            .Distinct()
+                            .Select(userId => Notification.Create(
+                                userId,
+                                "production_completed",
+                                "Production completed",
+                                $"Production completed for {order.OrderNo}.",
+                                entityType: "order",
+                                entityId: order.Id,
+                                createdAt: now))
+                            .ToList();
+                        await notifications.AddRangeAsync(records, ct);
+                    }
                 }
             }
 
@@ -850,6 +926,8 @@ public sealed class ReportProductionCompleteHandler(
             {
                 return Result.Failure<TicketDto>(TicketErrors.ConcurrencyConflict);
             }
+
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], completedPushes, ct);
 
             var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
             return Result.Success(dto);

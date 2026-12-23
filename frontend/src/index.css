@@ -136,11 +136,15 @@ body {
 .app-header-title {
   flex: 1;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-header-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 4px;
   min-width: 0;
 }
@@ -545,6 +549,28 @@ body {
 
 .notifications-drawer-content {
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notif-bell-wrapper {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.notif-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 .notification-item-body {
@@ -552,12 +578,56 @@ body {
   gap: 4px;
   width: 100%;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification-item-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .notification-item-unread {
   background: rgba(87, 112, 122, 0.06);
   padding-inline: 8px;
   border-radius: 6px;
+}
+
+.telegram-link-panel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.telegram-qr-box {
+  display: inline-flex;
+  padding: 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  width: fit-content;
+}
+
+.notification-settings-list {
+  display: grid;
+  gap: 10px;
+}
+
+.notification-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 6px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  min-width: 0;
+}
+
+.notification-setting-row:last-child {
+  border-bottom: none;
+}
+
+.mute-switch-tooltip-anchor {
+  display: inline-flex;
 }
 
 @media (max-width: 767px) {

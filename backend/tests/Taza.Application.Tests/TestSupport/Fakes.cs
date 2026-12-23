@@ -1095,6 +1095,18 @@ internal sealed class FakeNotificationRepository : INotificationRepository
     public Task<Notification?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(Notifications.FirstOrDefault(n => n.Id == id));
 
+    public Task<int> MarkAllReadForUserAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var count = 0;
+        foreach (var n in Notifications.Where(n => n.UserId == userId && !n.IsRead))
+        {
+            n.MarkRead();
+            count++;
+        }
+
+        return Task.FromResult(count);
+    }
+
     public Task<IReadOnlyList<Guid>> GetAlertRecipientIdsAsync(
         int locationFloor,
         CancellationToken cancellationToken = default) =>
