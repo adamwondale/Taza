@@ -47,6 +47,8 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<ChequeEvent> ChequeEvents => Set<ChequeEvent>();
     public DbSet<CreditAuthorization> CreditAuthorizations => Set<CreditAuthorization>();
     public DbSet<RefundDecision> RefundDecisions => Set<RefundDecision>();
+    public DbSet<Delivery> Deliveries => Set<Delivery>();
+    public DbSet<DeliveryLine> DeliveryLines => Set<DeliveryLine>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -639,6 +641,42 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
             refund.HasOne<Payment>()
                 .WithMany()
                 .HasForeignKey(x => x.RefundPaymentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Delivery>(delivery =>
+        {
+            delivery.ToTable("deliveries");
+            delivery.HasKey(x => x.Id);
+            delivery.Property(x => x.Id).ValueGeneratedNever();
+            delivery.Property(x => x.ReceiverName).HasMaxLength(256).IsRequired();
+            delivery.Property(x => x.ReceiverPhone).HasMaxLength(64).IsRequired();
+            delivery.Property(x => x.Notes).HasMaxLength(2000);
+            delivery.HasIndex(x => new { x.OrderId, x.DeliveredAt });
+            delivery.HasOne<Order>()
+                .WithMany(x => x.Deliveries)
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+            delivery.HasOne<StoredFile>()
+                .WithMany()
+                .HasForeignKey(x => x.PhotoId)
+                .OnDelete(DeleteBehavior.Restrict);
+            delivery.HasMany(x => x.Lines)
+                .WithOne()
+                .HasForeignKey(x => x.DeliveryId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<DeliveryLine>(line =>
+        {
+            line.ToTable("delivery_lines");
+            line.HasKey(x => x.Id);
+            line.Property(x => x.Id).ValueGeneratedNever();
+            line.Property(x => x.Quantity).HasPrecision(14, 3);
+            line.HasIndex(x => new { x.DeliveryId, x.OrderLineId });
+            line.HasOne<OrderLine>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderLineId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

@@ -277,7 +277,7 @@ public sealed class MaterialAllocatorTests
         var allocator = new MaterialAllocator(materialRepo, stockRepo, notificationRepo);
         var replaceHandler = new ReplaceOrderMaterialsHandler(sm, orderRepo, stockRepo, allocator, uow, timeProvider);
         var stockInHandler = new StockInHandler(sm, stockRepo, notificationRepo, allocator, uow, timeProvider);
-        var cancelHandler = new CancelOrderHandler(sm, orderRepo, fileRepo, new DefaultDepositPolicy(), new FakeBillingRepository(orderRepo), allocator, uow, timeProvider);
+        var cancelHandler = new CancelOrderHandler(sm, orderRepo, fileRepo, new FakeTicketRepository(), new DefaultDepositPolicy(), new FakeBillingRepository(orderRepo), allocator, uow, timeProvider);
 
         return new TestContext(smId, fmId, store2F, store6F, paper, fabric, stockRepo, notificationRepo, orderRepo, materialRepo, replaceHandler, stockInHandler, cancelHandler, timeProvider);
     }

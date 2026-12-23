@@ -34,6 +34,10 @@ internal sealed class TicketRepository(TazaDbContext db) : ITicketRepository
         {
             query = query.Where(t => t.Status == s);
         }
+        else
+        {
+            query = query.Where(t => t.Status != ProductionTicketStatus.Closed);
+        }
 
         return await query
             .OrderBy(t => t.CreatedAt)

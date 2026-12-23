@@ -108,6 +108,7 @@ public enum ProductionTicketStatus
     Paused,
     Ready,
     Completed,
+    Closed,
 }
 
 public enum SampleChangeScope

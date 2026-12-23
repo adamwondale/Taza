@@ -54,6 +54,8 @@ public static class DependencyInjection
         services.AddScoped<HoldOrderHandler>();
         services.AddScoped<ResumeOrderHandler>();
         services.AddScoped<CancelOrderHandler>();
+        services.AddScoped<RecordDeliveryHandler>();
+        services.AddScoped<CloseOrderHandler>();
         services.AddScoped<DuplicateOrderHandler>();
         services.AddScoped<StartDesignHandler>();
         services.AddScoped<UploadProofHandler>();

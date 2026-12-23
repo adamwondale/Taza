@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Descriptions,
+  Progress,
   Space,
   Spin,
   Steps,
@@ -113,6 +114,11 @@ export function OrderShowPage() {
     || order.assignedDesignerId !== null
     || order.designRevisions > 0;
   const showSampleSection = true;
+  const isReadOnlyOrder = order.status === 'deliveredAndClosed' || order.status === 'cancelled';
+  const showDeliveryProgress = order.status === 'readyForDelivery'
+    || order.status === 'deliveredAndClosed'
+    || (order.deliveries?.length ?? 0) > 0;
+  const productionLines = order.lines.filter((line) => line.kind === 'print' || line.kind === 'garment');
 
   async function handleDuplicate() {
     if (!order) {
@@ -261,9 +267,97 @@ export function OrderShowPage() {
         />
       </Card>
 
+      {isReadOnlyOrder && (
+        <Alert
+          type="info"
+          showIcon
+          data-testid="order-readonly-banner"
+          message={order.status === 'cancelled' ? t('orders.readonlyBannerCancelled') : t('orders.readonlyBanner')}
+        />
+      )}
+
       {(order.allowedActions.length > 0 || order.blockedActions.length > 0) && (
         <Card title={t('orders.actions.title')}>
           <AllowedActions order={order} onCompleted={() => { void query.refetch(); }} />
+        </Card>
+      )}
+
+      {showDeliveryProgress && (
+        <Card title={t('orders.delivery.title')} data-testid="delivery-progress">
+          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+            <Space direction="vertical" size={10} style={{ width: '100%' }}>
+              {productionLines.map((line) => {
+                const delivered = line.deliveredQty ?? 0;
+                const percent = line.quantity > 0
+                  ? Math.min(100, Math.round((delivered / line.quantity) * 100))
+                  : 0;
+                return (
+                  <div key={line.id}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 }}>
+                      <Typography.Text strong>{`${line.lineNo}. ${line.description}`}</Typography.Text>
+                      <Typography.Text>
+                        {t('orders.delivery.qtyHint', {
+                          delivered,
+                          ordered: line.quantity,
+                          unit: line.unit,
+                        })}
+                      </Typography.Text>
+                    </div>
+                    <Progress
+                      percent={percent}
+                      status={delivered >= line.quantity ? 'success' : 'active'}
+                      showInfo={false}
+                    />
+                  </div>
+                );
+              })}
+            </Space>
+
+            <div>
+              <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+                {t('orders.delivery.historyTitle')}
+              </Typography.Text>
+              {(order.deliveries?.length ?? 0) === 0 ? (
+                <Typography.Text type="secondary">{t('orders.delivery.noDeliveries')}</Typography.Text>
+              ) : (
+                <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                  {(order.deliveries ?? []).map((delivery) => (
+                    <Card key={delivery.id} size="small">
+                      <Space direction="vertical" size={4} style={{ width: '100%' }}>
+                        <Space wrap size={8} style={{ justifyContent: 'space-between', width: '100%' }}>
+                          <Typography.Text strong>
+                            {t('orders.delivery.receivedBy', { name: delivery.receiverName })}
+                            {` (${delivery.receiverPhone})`}
+                          </Typography.Text>
+                          <DualDate value={delivery.deliveredAt.slice(0, 10)} showBoth={false} />
+                        </Space>
+                        <Space wrap size={4}>
+                          {delivery.lines.map((dl) => (
+                            <Tag key={dl.id}>{`${dl.description}: ${dl.quantity} ${dl.unit}`}</Tag>
+                          ))}
+                        </Space>
+                        {delivery.notes && <Typography.Text>{delivery.notes}</Typography.Text>}
+                        <Space wrap size={8}>
+                          <Typography.Text type="secondary">
+                            {t('orders.delivery.recordedBy', { actor: delivery.recordedByName })}
+                          </Typography.Text>
+                          {delivery.photo && (
+                            <Button
+                              size="small"
+                              icon={<DownloadOutlined />}
+                              onClick={() => void downloadFile(delivery.photo!.id, delivery.photo!.name)}
+                            >
+                              {t('orders.delivery.downloadPhoto')}
+                            </Button>
+                          )}
+                        </Space>
+                      </Space>
+                    </Card>
+                  ))}
+                </Space>
+              )}
+            </div>
+          </Space>
         </Card>
       )}
 

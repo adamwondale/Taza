@@ -65,6 +65,8 @@ public sealed class Order
 
     public List<ApprovalLog> ApprovalLogs { get; private set; } = [];
 
+    public List<Delivery> Deliveries { get; private set; } = [];
+
     public static Result<Order> Create(
         string orderNo,
         Guid clientId,
@@ -418,7 +420,9 @@ public sealed class Order
         return fromStatus;
     }
 
-    public bool IsOverdue(DateOnly today) => IsOverdue(Deadline, Status, today);
+    public bool IsLocked => Status is OrderStatus.DeliveredAndClosed or OrderStatus.Cancelled;
+
+    public bool IsOverdue(DateOnly today) => Deadline < today && !IsLocked;
 
     public static bool IsOverdue(DateOnly deadline, OrderStatus status, DateOnly today) =>
         deadline < today && status is not (OrderStatus.DeliveredAndClosed or OrderStatus.Cancelled);
@@ -445,6 +449,110 @@ public sealed class Order
         {
             PaymentStatus = status;
         }
+    }
+
+    public decimal GetDeliveredQtyForLine(Guid orderLineId) =>
+        Deliveries
+            .SelectMany(d => d.Lines)
+            .Where(l => l.OrderLineId == orderLineId)
+            .Sum(l => l.Quantity);
+
+    public bool AreAllProductionLinesFullyDelivered()
+    {
+        var productionLines = Lines
+            .Where(l => l.Kind is OrderLineKind.Print or OrderLineKind.Garment)
+            .ToList();
+
+        return productionLines.Count > 0
+            && productionLines.All(line => GetDeliveredQtyForLine(line.Id) >= line.Quantity);
+    }
+
+    internal Result<Delivery> RecordDelivery(
+        IReadOnlyList<DeliveryLineInput>? lines,
+        string? receiverName,
+        string? receiverPhone,
+        DateTimeOffset deliveredAt,
+        Guid? photoId,
+        string? notes,
+        Guid recordedByUserId,
+        DateTimeOffset at)
+    {
+        if (PaymentStatus is not (PaymentStatus.Paid or PaymentStatus.CreditAuthorized))
+        {
+            return Result.Failure<Delivery>(new DomainError(
+                "ORDER_DELIVERY_NOT_ALLOWED",
+                "Delivery is only allowed when the order is paid or credit-authorized."));
+        }
+
+        if (string.IsNullOrWhiteSpace(receiverName) || string.IsNullOrWhiteSpace(receiverPhone))
+        {
+            return Result.Failure<Delivery>(new DomainError(
+                "ORDER_DELIVERY_DETAILS_REQUIRED",
+                "Receiver name and phone are required to record a delivery."));
+        }
+
+        if (lines is null || lines.Count == 0)
+        {
+            return Result.Failure<Delivery>(new DomainError(
+                "VALIDATION_FAILED",
+                "At least one delivery line is required."));
+        }
+
+        var totalsByLineId = new Dictionary<Guid, decimal>();
+        foreach (var input in lines)
+        {
+            var orderLine = Lines.FirstOrDefault(l => l.Id == input.OrderLineId);
+            if (orderLine is null)
+            {
+                return Result.Failure<Delivery>(new DomainError(
+                    "VALIDATION_FAILED",
+                    "Delivery references an order line that does not belong to this order."));
+            }
+
+            if (orderLine.Kind is not (OrderLineKind.Print or OrderLineKind.Garment))
+            {
+                return Result.Failure<Delivery>(new DomainError(
+                    "VALIDATION_FAILED",
+                    "Only Print and Garment production lines can be delivered."));
+            }
+
+            if (input.Quantity <= 0m)
+            {
+                return Result.Failure<Delivery>(new DomainError(
+                    "VALIDATION_FAILED",
+                    "Delivery quantity must be greater than zero."));
+            }
+
+            var requestedTotal = totalsByLineId.GetValueOrDefault(input.OrderLineId) + input.Quantity;
+            var remaining = orderLine.Quantity - GetDeliveredQtyForLine(orderLine.Id);
+            if (requestedTotal > remaining)
+            {
+                return Result.Failure<Delivery>(new DomainError(
+                    "VALIDATION_FAILED",
+                    "Delivery quantity exceeds the remaining undelivered quantity for the line."));
+            }
+
+            totalsByLineId[input.OrderLineId] = requestedTotal;
+        }
+
+        var deliveryResult = Delivery.Create(
+            Id,
+            lines,
+            receiverName,
+            receiverPhone,
+            deliveredAt,
+            photoId,
+            notes,
+            recordedByUserId,
+            at);
+
+        if (!deliveryResult.IsSuccess)
+        {
+            return Result.Failure<Delivery>(deliveryResult.Error!);
+        }
+
+        Deliveries.Add(deliveryResult.Value);
+        return deliveryResult;
     }
 
     private static Result<(List<OrderLine> Lines, OrderCategory Category, decimal Subtotal, int DepositPercent)> ValidateHeaderAndLines(

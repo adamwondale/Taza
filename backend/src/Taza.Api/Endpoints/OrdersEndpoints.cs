@@ -160,6 +160,24 @@ public static class OrdersEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        group.MapPost("/{id:guid}/actions/record-delivery", RecordDeliveryAsync)
+            .RequireAuthorization(Permissions.OrdersDeliver)
+            .WithName("RecordDelivery")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/actions/close-order", CloseOrderAsync)
+            .RequireAuthorization(Permissions.OrdersClose)
+            .WithName("CloseOrder")
+            .Produces<OrderDetailDto>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         group.MapPatch("/{id:guid}/sample-required", UpdateSampleRequiredAsync)
             .RequireAuthorization(Permissions.OrdersCreate)
             .WithName("UpdateSampleRequired")
@@ -447,6 +465,42 @@ public static class OrdersEndpoints
         return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
     }
 
+    private static async Task<IResult> RecordDeliveryAsync(
+        Guid id,
+        RecordDeliveryHandler handler,
+        CancellationToken cancellationToken,
+        RecordDeliveryRequest? request = null)
+    {
+        var lines = request?.Lines?
+            .Select(l => new DeliveryLineInput(l.OrderLineId, l.Quantity))
+            .ToList();
+
+        var result = await handler.HandleAsync(
+            new RecordDeliveryCommand(
+                id,
+                lines,
+                request?.ReceiverName,
+                request?.ReceiverPhone,
+                request?.DeliveredAt,
+                request?.PhotoId,
+                request?.Notes,
+                request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
+    private static async Task<IResult> CloseOrderAsync(
+        Guid id,
+        CloseOrderHandler handler,
+        CancellationToken cancellationToken,
+        CloseOrderRequest? request = null)
+    {
+        var result = await handler.HandleAsync(
+            new CloseOrderCommand(id, request?.Reason, request?.RowVersion),
+            cancellationToken);
+        return result.IsSuccess ? Results.Ok(result.Value) : ProblemDetailsMapper.ToResult(result.Error!);
+    }
+
     public sealed record UpdateOrderRequest(
         Guid ClientId,
         string Title,
@@ -498,5 +552,22 @@ public static class OrdersEndpoints
         string? Reason = null,
         IReadOnlyList<MaterialAdjustmentRequest>? ExtraIssued = null,
         IReadOnlyList<MaterialAdjustmentRequest>? Returned = null,
+        int? RowVersion = null);
+
+    public sealed record RecordDeliveryLineRequest(
+        Guid OrderLineId,
+        decimal Quantity = 0m);
+
+    public sealed record RecordDeliveryRequest(
+        IReadOnlyList<RecordDeliveryLineRequest>? Lines = null,
+        string? ReceiverName = null,
+        string? ReceiverPhone = null,
+        DateTimeOffset? DeliveredAt = null,
+        Guid? PhotoId = null,
+        string? Notes = null,
+        int? RowVersion = null);
+
+    public sealed record CloseOrderRequest(
+        string? Reason = null,
         int? RowVersion = null);
 }

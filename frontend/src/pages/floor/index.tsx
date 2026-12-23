@@ -55,6 +55,8 @@ function ticketStatusColor(status: ProductionTicketStatus): string {
       return 'success';
     case 'completed':
       return 'green';
+    case 'closed':
+      return 'default';
   }
 }
 
@@ -509,6 +511,7 @@ export function FloorPage() {
             { label: t('floor.status.paused'), value: 'paused' },
             { label: t('floor.status.ready'), value: 'ready' },
             { label: t('floor.status.completed'), value: 'completed' },
+            { label: t('floor.status.closed'), value: 'closed' },
           ]}
         />
       </div>
@@ -535,7 +538,7 @@ export function FloorPage() {
           ) : (
             tickets.map((ticket) => {
               const isBusy = busyTicketId === ticket.id;
-              const isTerminal = ticket.status === 'ready' || ticket.status === 'completed';
+              const isTerminal = ticket.status === 'ready' || ticket.status === 'completed' || ticket.status === 'closed';
               const errorText = ticketErrors[ticket.id];
 
               return (

@@ -55,7 +55,7 @@ public sealed class IdentitySeedService(
             TRUNCATE TABLE notifications, client_material_receipts, material_requirements,
                 stock_count_lines, stock_counts, stock_transfers, damage_requests, stock_movements,
                 approval_logs, proofs, stored_files, production_outputs, production_tickets, order_status_histories, order_lines,
-                refund_decisions, credit_authorizations, cheque_events, payments, invoices, orders,
+                refund_decisions, credit_authorizations, cheque_events, payments, invoices, delivery_lines, deliveries, orders,
                 clients, item_locations, items, locations, suppliers,
                 refresh_tokens, asp_net_users, asp_net_roles, asp_net_user_claims,
                 asp_net_user_logins, asp_net_user_tokens, asp_net_user_roles, asp_net_role_claims

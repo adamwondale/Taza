@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useInvalidate } from '@refinedev/core';
-import { Alert, App as AntApp, Button, Drawer, Form, Input, Modal, Radio, Select, Space, Spin, Tag, Typography } from 'antd';
+import { Alert, App as AntApp, Button, Divider, Drawer, Form, Input, Modal, Radio, Select, Space, Spin, Tag, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clientDecisions, designRejectOutcomes, shareChannels } from '../api/contracts';
@@ -14,7 +14,7 @@ import type {
   User,
 } from '../api/contracts';
 import { ApiError } from '../api/errors';
-import { downloadFile } from '../api/files';
+import { downloadFile, uploadFile } from '../api/files';
 import { getAuthorizationPreview } from '../api/materials';
 import type { AuthorizationPreviewDto } from '../api/materials';
 import { runOrderAction } from '../api/orders';
@@ -45,6 +45,14 @@ type LogDecisionValues = {
   outcome?: DesignRejectOutcome;
 };
 
+type DeliveryValues = {
+  quantities: Record<string, string>;
+  receiverName: string;
+  receiverPhone: string;
+  deliveredAt?: string;
+  notes?: string;
+};
+
 const modalActions = new Set([
   'hold',
   'cancel',
@@ -55,6 +63,8 @@ const modalActions = new Set([
   'log-design-decision',
   'log-sample-decision',
   'authorize-mass-production',
+  'record-delivery',
+  'close-order',
 ]);
 
 const forceModalActions = new Set([
@@ -79,6 +89,7 @@ export function AllowedActions({
   const [startDesignForm] = Form.useForm<StartDesignValues>();
   const [shareForm] = Form.useForm<ShareProofValues>();
   const [decisionForm] = Form.useForm<LogDecisionValues>();
+  const [deliveryForm] = Form.useForm<DeliveryValues>();
 
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
@@ -88,6 +99,8 @@ export function AllowedActions({
   const [loadingDesigners, setLoadingDesigners] = useState(false);
   const [proofFiles, setProofFiles] = useState<StoredFile[]>([]);
   const [evidenceFiles, setEvidenceFiles] = useState<StoredFile[]>([]);
+  const [deliveryPhoto, setDeliveryPhoto] = useState<StoredFile | null>(null);
+  const [uploadingDeliveryPhoto, setUploadingDeliveryPhoto] = useState(false);
   const [authPreview, setAuthPreview] = useState<AuthorizationPreviewDto | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
 
@@ -95,6 +108,13 @@ export function AllowedActions({
   const watchedScope = Form.useWatch('scope', decisionForm);
   const watchedOutcome = Form.useWatch('outcome', decisionForm);
   const productionLines = order.lines.filter((l) => l.kind === 'print' || l.kind === 'garment');
+  const undeliveredLines = productionLines
+    .map((line) => {
+      const delivered = line.deliveredQty ?? 0;
+      const remaining = Math.max(0, line.quantity - delivered);
+      return { line, delivered, remaining };
+    })
+    .filter((entry) => entry.remaining > 0);
   const canCancel = user?.permissions.includes('orders.cancel') ?? false;
   const availableOutcomes = canCancel
     ? designRejectOutcomes
@@ -164,8 +184,11 @@ export function AllowedActions({
     startDesignForm.resetFields();
     shareForm.resetFields();
     decisionForm.resetFields();
+    deliveryForm.resetFields();
     setProofFiles([]);
     setEvidenceFiles([]);
+    setDeliveryPhoto(null);
+    setUploadingDeliveryPhoto(false);
     setAuthPreview(null);
   }
 
@@ -191,6 +214,15 @@ export function AllowedActions({
         reasonForm.setFields([{ name: 'reason', errors: [failure.message] }]);
       } else if (
         failure instanceof ApiError
+        && failure.code === 'ORDER_DELIVERY_DETAILS_REQUIRED'
+        && pendingAction === 'record-delivery'
+      ) {
+        deliveryForm.setFields([
+          { name: 'receiverName', errors: [failure.message] },
+          { name: 'receiverPhone', errors: [failure.message] },
+        ]);
+      } else if (
+        failure instanceof ApiError
         && failure.code === 'ORDER_NOTES_REQUIRED'
         && (pendingAction === 'log-design-decision' || pendingAction === 'log-sample-decision')
       ) {
@@ -213,6 +245,19 @@ export function AllowedActions({
           lineIds: productionLines.map((l) => l.id),
         });
       }
+      if (action === 'record-delivery') {
+        const initialQuantities: Record<string, string> = {};
+        for (const entry of undeliveredLines) {
+          initialQuantities[entry.line.id] = String(entry.remaining);
+        }
+        deliveryForm.setFieldsValue({
+          quantities: initialQuantities,
+          receiverName: '',
+          receiverPhone: '',
+          deliveredAt: new Date().toISOString().slice(0, 10),
+          notes: '',
+        });
+      }
       setPendingAction(action);
       return;
     }
@@ -233,7 +278,12 @@ export function AllowedActions({
     : null;
 
   function renderDialogContent() {
-    if (pendingAction === 'hold' || pendingAction === 'cancel' || pendingAction === 'skip-sample') {
+    if (
+      pendingAction === 'hold'
+      || pendingAction === 'cancel'
+      || pendingAction === 'skip-sample'
+      || pendingAction === 'close-order'
+    ) {
       return (
         <Form<ReasonValues>
           form={reasonForm}
@@ -624,6 +674,158 @@ export function AllowedActions({
       );
     }
 
+    if (pendingAction === 'record-delivery') {
+      return (
+        <Form<DeliveryValues>
+          form={deliveryForm}
+          layout="vertical"
+          onFinish={(values) => {
+            const payloadLines: Array<{ orderLineId: string; quantity: number }> = [];
+            for (const { line, remaining } of undeliveredLines) {
+              const raw = values.quantities?.[line.id]?.trim() ?? '';
+              if (!raw) {
+                continue;
+              }
+              const parsed = Number(raw);
+              if (!Number.isFinite(parsed) || parsed < 0 || parsed > remaining) {
+                setError(t('orders.delivery.invalidQty', { max: remaining }));
+                return;
+              }
+              if (parsed > 0) {
+                payloadLines.push({ orderLineId: line.id, quantity: parsed });
+              }
+            }
+
+            if (payloadLines.length === 0) {
+              setError(t('orders.delivery.lineRequired'));
+              return;
+            }
+
+            const deliveredAtValue = values.deliveredAt?.trim();
+            const deliveredAtIso = deliveredAtValue
+              ? `${deliveredAtValue}T12:00:00Z`
+              : null;
+
+            void executeAction('record-delivery', {
+              lines: payloadLines,
+              receiverName: values.receiverName?.trim() ?? '',
+              receiverPhone: values.receiverPhone?.trim() ?? '',
+              deliveredAt: deliveredAtIso,
+              photoId: deliveryPhoto?.id ?? null,
+              notes: values.notes?.trim() || null,
+            });
+          }}
+        >
+          {error && <Alert className="form-notice" showIcon type="error" message={error} />}
+          <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+            {t('orders.delivery.linesTitle')}
+          </Typography.Text>
+          {undeliveredLines.length === 0 ? (
+            <Alert className="form-notice" type="info" showIcon message={t('orders.delivery.noLinesRemaining')} />
+          ) : (
+            undeliveredLines.map(({ line, remaining }) => (
+              <Form.Item
+                key={line.id}
+                name={['quantities', line.id]}
+                label={`${line.lineNo}. ${line.description}`}
+                extra={t('orders.delivery.remainingHint', { remaining, unit: line.unit })}
+              >
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={remaining}
+                  step="any"
+                  size="large"
+                  data-testid={`delivery-qty-${line.lineNo}`}
+                />
+              </Form.Item>
+            ))
+          )}
+          <Form.Item
+            name="receiverName"
+            label={t('orders.delivery.receiverName')}
+            rules={[{ required: true, whitespace: true, message: t('errors.ORDER_DELIVERY_DETAILS_REQUIRED') }]}
+          >
+            <Input
+              size="large"
+              data-testid="delivery-receiver"
+              placeholder={t('orders.delivery.receiverNamePlaceholder')}
+            />
+          </Form.Item>
+          <Form.Item
+            name="receiverPhone"
+            label={t('orders.delivery.receiverPhone')}
+            rules={[{ required: true, whitespace: true, message: t('errors.ORDER_DELIVERY_DETAILS_REQUIRED') }]}
+          >
+            <Input
+              size="large"
+              data-testid="delivery-phone"
+              placeholder={t('orders.delivery.receiverPhonePlaceholder')}
+            />
+          </Form.Item>
+          <Form.Item name="deliveredAt" label={t('orders.delivery.deliveredAt')}>
+            <Input type="date" size="large" />
+          </Form.Item>
+          <Form.Item name="notes" label={t('orders.delivery.notes')}>
+            <Input.TextArea
+              rows={2}
+              placeholder={t('orders.delivery.notesPlaceholder')}
+            />
+          </Form.Item>
+          <Form.Item label={t('orders.delivery.photo')}>
+            <Space direction="vertical" size={6} style={{ width: '100%' }}>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                data-testid="delivery-photo"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) {
+                    return;
+                  }
+                  setUploadingDeliveryPhoto(true);
+                  setError(null);
+                  uploadFile(file)
+                    .then((uploaded) => {
+                      setDeliveryPhoto(uploaded);
+                      void message.success(t('orders.delivery.photoUploaded'));
+                    })
+                    .catch((failure: unknown) => {
+                      setError(failure instanceof Error ? failure.message : t('errors.UNKNOWN'));
+                    })
+                    .finally(() => {
+                      setUploadingDeliveryPhoto(false);
+                    });
+                }}
+              />
+              {uploadingDeliveryPhoto && <Spin size="small" />}
+              {deliveryPhoto && (
+                <Typography.Text type="secondary">{deliveryPhoto.name}</Typography.Text>
+              )}
+            </Space>
+          </Form.Item>
+          <Divider style={{ margin: '12px 0' }} />
+          <Space style={{ width: '100%', justifyContent: 'flex-end' }} wrap>
+            <Button size="large" onClick={closeDialog} disabled={loadingAction === 'record-delivery'}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type="primary"
+              htmlType="submit"
+              size="large"
+              disabled={uploadingDeliveryPhoto || undeliveredLines.length === 0}
+              loading={loadingAction === 'record-delivery'}
+              data-testid="delivery-confirm"
+            >
+              {t('orders.actions.confirm')}
+            </Button>
+          </Space>
+        </Form>
+      );
+    }
+
     return null;
   }
 
@@ -652,6 +854,7 @@ export function AllowedActions({
               || action === 'mark-sample-presented'
               || action === 'log-sample-decision'
               || action === 'authorize-mass-production'
+              || action === 'record-delivery'
                 ? 'primary'
                 : 'default'
             }

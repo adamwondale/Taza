@@ -49,7 +49,8 @@
       "inProgress": "በሂደት ላይ",
       "paused": "ቆሟል",
       "ready": "ዝግጁ",
-      "completed": "ተጠናቋል"
+      "completed": "ተጠናቋል",
+      "closed": "ተዘግቷል"
     },
     "types": {
       "sample": "ናሙና",
@@ -276,6 +277,8 @@
       "mark-sample-ready": "ናሙና ዝግጁ ተብሎ ተመዝግቧል",
       "authorize-mass-production": "ጅምላ ምርት ፍቀድ",
       "report-production-complete": "ምርት አጠናቅ",
+      "record-delivery": "ርክክብ መዝግብ",
+      "close-order": "ትዕዛዝ ዝጋ",
       "scope": "የለውጥ ወሰን",
       "scopeSample": "ናሙና ብቻ (የናሙና ትኬት እንደገና ክፈት)",
       "scopeDesign": "ዲዛይን (ወደ ዲዛይን ደረጃ መልስ)",
@@ -434,7 +437,33 @@
     "attachmentsTitle": "አባሪዎች",
     "attachmentsUpload": "የማጣቀሻ ፋይሎችን ያክሉ",
     "attachmentsEmpty": "ምንም አባሪዎች የሉም",
-    "attachmentsStub": "አማራጭ የማጣቀሻ ፋይሎች (JPG, PNG, PDF, AI, PSD, CDR)።"
+    "attachmentsStub": "አማራጭ የማጣቀሻ ፋይሎች (JPG, PNG, PDF, AI, PSD, CDR)።",
+    "readonlyBanner": "ይህ ትዕዛዝ ተዘግቷል እና ለማንበብ ብቻ ነው። ማረም አይቻልም።",
+    "readonlyBannerCancelled": "ይህ ትዕዛዝ ተሰርዟል እና ለማንበብ ብቻ ነው። ማረም አይቻልም።",
+    "delivery": {
+      "title": "የርክክብ ሂደት",
+      "linesTitle": "የሚረከቡ መስመሮች",
+      "noLinesRemaining": "ሁሉም የምርት መስመሮች ተረክበዋል።",
+      "receiverName": "የተቀባይ ስም",
+      "receiverNamePlaceholder": "ዕቃውን የተቀበለው ሰው ሙሉ ስም",
+      "receiverPhone": "የተቀባይ ስልክ",
+      "receiverPhonePlaceholder": "ለምሳሌ 0911000000",
+      "deliveredAt": "የርክክብ ቀን",
+      "notes": "ማስታወሻ (አማራጭ)",
+      "notesPlaceholder": "የርክክብ ማስታወሻ",
+      "photo": "የተፈረመ የርክክብ ማስታወሻ ፎቶ (አማራጭ)",
+      "photoPrompt": "ፎቶ አንሳ ወይም ምረጥ",
+      "photoUploaded": "ፎቶ ተጫኗል",
+      "historyTitle": "የተመዘገቡ ርክክቦች",
+      "noDeliveries": "እስካሁን ምንም ርክክብ አልተመዘገበም።",
+      "receivedBy": "ተቀባይ፡ {{name}}",
+      "recordedBy": "የመዘገበው፡ {{actor}}",
+      "downloadPhoto": "ፎቶ አውርድ",
+      "qtyHint": "{{delivered}} / {{ordered}} {{unit}} ተረክቧል",
+      "remainingHint": "ቀሪ፡ {{remaining}} {{unit}}",
+      "invalidQty": "ከ0 እስከ {{max}} ያለ ብዛት ያስገቡ።",
+      "lineRequired": "ቢያንስ ለአንድ መስመር የርክክብ ብዛት ያስገቡ።"
+    }
   },
   "designQueue": {
     "title": "የዲዛይን ወረፋ",
@@ -743,6 +772,8 @@
     "ORDER_SAMPLE_PHOTO_REQUIRED": "ዝግጁ ከማለትዎ በፊት ቢያንስ አንድ የናሙና ፎቶ ይጫኑ።",
     "ORDER_MATERIALS_NOT_READY": "ጅምላ ምርት ከመፍቀድዎ በፊት ግብዓቶች ዝግጁ ወይም በደንበኛ የቀረቡ መሆን አለባቸው።",
     "ORDER_TARGET_NOT_REACHED": "ጥሩ ምርት ኢላማው ላይ አልደረሰም። የሁለተኛ ማናጀር ማለፊያ ምክንያት ያስፈልጋል።",
+    "ORDER_DELIVERY_DETAILS_REQUIRED": "ርክክብ ለመመዝገብ የተቀባይ ስም እና ስልክ ቁጥር ያስፈልጋሉ።",
+    "ORDER_DELIVERY_NOT_ALLOWED": "ትዕዛዙ ካልተከፈለ ወይም ብድር ካልተፈቀደ ርክክብ አይፈቀድም።",
     "STOCK_INSUFFICIENT": "ለዚህ ድርጊት በቂ ክምችት የለም።",
     "STOCK_NEGATIVE_NOT_ALLOWED": "የክምችት ቀሪ ከዜሮ በታች መውረድ አይችልም።",
     "STOCK_DAMAGE_NOT_PENDING": "ይህ የጉዳት ጥያቄ ቀድሞ ውሳኔ ተሰጥቶበታል።",

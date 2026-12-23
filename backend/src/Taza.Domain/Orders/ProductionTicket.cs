@@ -169,11 +169,11 @@ public sealed class ProductionTicket
 
     public Result Assign(IReadOnlyList<Guid> userIds, DateTimeOffset at)
     {
-        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
+        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed or ProductionTicketStatus.Closed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Cannot assign workers to a finished ticket."));
+                "Cannot assign workers to a finished or closed ticket."));
         }
 
         AssignedUserIds = userIds?
@@ -187,18 +187,18 @@ public sealed class ProductionTicket
 
     public Result ChangeStatus(ProductionTicketStatus newStatus, string? pauseReason, DateTimeOffset at)
     {
-        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
+        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed or ProductionTicketStatus.Closed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Cannot change status of a finished ticket."));
+                "Cannot change status of a finished or closed ticket."));
         }
 
-        if (newStatus is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
+        if (newStatus is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed or ProductionTicketStatus.Closed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Use MarkReady or MarkComplete to finish a production ticket."));
+                "Use MarkReady, MarkComplete, or CloseOnCancel to finish or close a production ticket."));
         }
 
         if (newStatus == ProductionTicketStatus.Paused)
@@ -233,11 +233,11 @@ public sealed class ProductionTicket
 
     public Result AddPhotos(IReadOnlyList<Guid> fileIds, DateTimeOffset at)
     {
-        if (Status == ProductionTicketStatus.Completed)
+        if (Status is ProductionTicketStatus.Completed or ProductionTicketStatus.Closed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Cannot add photos to a completed ticket."));
+                "Cannot add photos to a completed or closed ticket."));
         }
 
         var validIds = fileIds?
@@ -267,11 +267,11 @@ public sealed class ProductionTicket
 
     public Result MarkReady(DateTimeOffset at)
     {
-        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed)
+        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed or ProductionTicketStatus.Closed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
-                "Production ticket is already finished."));
+                "Production ticket is already finished or closed."));
         }
 
         if (PhotoFileIds.Count == 0)
@@ -291,7 +291,7 @@ public sealed class ProductionTicket
 
     public Result MarkComplete(DateTimeOffset at)
     {
-        if (Type != ProductionTicketType.Mass || Status == ProductionTicketStatus.Completed)
+        if (Type != ProductionTicketType.Mass || Status is ProductionTicketStatus.Completed or ProductionTicketStatus.Closed)
         {
             return Result.Failure(new DomainError(
                 "ORDER_INVALID_TRANSITION",
@@ -301,6 +301,20 @@ public sealed class ProductionTicket
         Status = ProductionTicketStatus.Completed;
         PauseReason = null;
         ReadyAt = at;
+        UpdatedAt = at;
+        RowVersion++;
+        return Result.Success();
+    }
+
+    public Result CloseOnCancel(DateTimeOffset at, string? reason = null)
+    {
+        if (Status is ProductionTicketStatus.Ready or ProductionTicketStatus.Completed or ProductionTicketStatus.Closed)
+        {
+            return Result.Success();
+        }
+
+        Status = ProductionTicketStatus.Closed;
+        PauseReason = string.IsNullOrWhiteSpace(reason) ? "Order cancelled" : reason.Trim();
         UpdatedAt = at;
         RowVersion++;
         return Result.Success();

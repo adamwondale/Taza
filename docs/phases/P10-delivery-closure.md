@@ -52,8 +52,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-10, E2E-10 pass on 4 viewports + full regression
-- [ ] Full happy path (create → delivered) runs green as one E2E smoke test `E2E-10-09 full order lifecycle printing @P10` (add it; uses only UI)
+- [x] All UT-10, E2E-10 pass on 4 viewports + full regression
+- [x] Full happy path (create → delivered) runs green as one E2E smoke test `E2E-10-09 full order lifecycle printing @P10` (add it; uses only UI)
 
 ## Open questions
 

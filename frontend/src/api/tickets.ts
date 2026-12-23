@@ -4,7 +4,7 @@ import { readProblem } from './errors';
 import { authenticatedFetch } from './session';
 
 export type ProductionTicketType = 'sample' | 'mass';
-export type ProductionTicketStatus = 'queued' | 'inProgress' | 'paused' | 'ready' | 'completed';
+export type ProductionTicketStatus = 'queued' | 'inProgress' | 'paused' | 'ready' | 'completed' | 'closed';
 export type SampleChangeScope = 'sample' | 'design';
 
 export interface ProductionOutputDto {

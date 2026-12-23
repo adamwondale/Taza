@@ -49,7 +49,8 @@
       "inProgress": "In progress",
       "paused": "Paused",
       "ready": "Ready",
-      "completed": "Completed"
+      "completed": "Completed",
+      "closed": "Closed"
     },
     "types": {
       "sample": "Sample",
@@ -276,6 +277,8 @@
       "mark-sample-ready": "Sample marked ready",
       "authorize-mass-production": "Authorize mass production",
       "report-production-complete": "Complete production",
+      "record-delivery": "Record delivery",
+      "close-order": "Close order",
       "scope": "Change scope",
       "scopeSample": "Sample only (reopen sample ticket)",
       "scopeDesign": "Design (return to design stage)",
@@ -434,7 +437,33 @@
     "attachmentsTitle": "Attachments",
     "attachmentsUpload": "Add reference files",
     "attachmentsEmpty": "No attachments",
-    "attachmentsStub": "Optional reference files (JPG, PNG, PDF, AI, PSD, CDR)."
+    "attachmentsStub": "Optional reference files (JPG, PNG, PDF, AI, PSD, CDR).",
+    "readonlyBanner": "This order is closed and read-only. Edits are locked.",
+    "readonlyBannerCancelled": "This order is cancelled and read-only. Edits are locked.",
+    "delivery": {
+      "title": "Delivery progress",
+      "linesTitle": "Lines to deliver",
+      "noLinesRemaining": "All production lines have been delivered.",
+      "receiverName": "Receiver name",
+      "receiverNamePlaceholder": "Full name of person receiving goods",
+      "receiverPhone": "Receiver phone",
+      "receiverPhonePlaceholder": "e.g. 0911000000",
+      "deliveredAt": "Delivery date",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Delivery remarks",
+      "photo": "Signed delivery note photo (optional)",
+      "photoPrompt": "Take or pick photo",
+      "photoUploaded": "Photo uploaded",
+      "historyTitle": "Recorded deliveries",
+      "noDeliveries": "No deliveries recorded yet.",
+      "receivedBy": "Received by {{name}}",
+      "recordedBy": "Recorded by {{actor}}",
+      "downloadPhoto": "Download photo",
+      "qtyHint": "{{delivered}} / {{ordered}} {{unit}} delivered",
+      "remainingHint": "Remaining: {{remaining}} {{unit}}",
+      "invalidQty": "Enter a quantity between 0 and {{max}}.",
+      "lineRequired": "Enter a delivery quantity for at least one line."
+    }
   },
   "designQueue": {
     "title": "Design queue",
@@ -743,6 +772,8 @@
     "ORDER_SAMPLE_PHOTO_REQUIRED": "Upload at least one sample photo before marking ready.",
     "ORDER_MATERIALS_NOT_READY": "Materials must be ready or client-supplied before authorizing mass production.",
     "ORDER_TARGET_NOT_REACHED": "Good output has not reached the target quantity. A Second Manager override reason is required.",
+    "ORDER_DELIVERY_DETAILS_REQUIRED": "Receiver name and phone number are required to record a delivery.",
+    "ORDER_DELIVERY_NOT_ALLOWED": "Delivery is not allowed until the order is paid or credit is authorized.",
     "STOCK_INSUFFICIENT": "Insufficient available stock for this operation.",
     "STOCK_NEGATIVE_NOT_ALLOWED": "Stock balance cannot go below zero.",
     "STOCK_DAMAGE_NOT_PENDING": "This damage request has already been decided.",

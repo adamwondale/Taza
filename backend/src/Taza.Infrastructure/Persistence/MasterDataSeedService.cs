@@ -62,6 +62,7 @@ public sealed class MasterDataSeedService(
             "order-sample-approved-ready" => await SeedOrderSampleApprovedReadyAsync(cancellationToken),
             "order-sample-approved-mixed" => await SeedOrderSampleApprovedMixedAsync(cancellationToken),
             "order-production-completed-unpaid" => await SeedOrderProductionCompletedUnpaidAsync(cancellationToken),
+            "order-ready-for-delivery" => await SeedOrderReadyForDeliveryAsync(cancellationToken),
             _ => null,
         };
     }
@@ -931,6 +932,127 @@ public sealed class MasterDataSeedService(
 
         db.Invoices.Add(depositInvoice);
         db.Payments.Add(depositPayment);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
+        };
+    }
+
+    private async Task<object> SeedOrderReadyForDeliveryAsync(CancellationToken cancellationToken)
+    {
+        var existing = await db.Orders
+            .FirstOrDefaultAsync(x => x.Title == "Ready For Delivery Flyers (P10)", cancellationToken);
+        if (existing is not null)
+        {
+            return new
+            {
+                clientId = existing.ClientId,
+                orderId = existing.Id,
+                orderNo = existing.OrderNo,
+            };
+        }
+
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        var fmId = await db.Users.Where(x => x.UserName == "fm").Select(x => x.Id).SingleAsync(cancellationToken);
+        var smId = await db.Users.Where(x => x.UserName == "sm").Select(x => x.Id).SingleAsync(cancellationToken);
+        var designerId = await db.Users.Where(x => x.UserName == "designer1").Select(x => x.Id).SingleAsync(cancellationToken);
+        var accountantId = await db.Users.Where(x => x.UserName == "accountant").Select(x => x.Id).SingleAsync(cancellationToken);
+
+        var now = timeProvider.GetUtcNow();
+        var today = timeProvider.GetAddisAbabaToday();
+        var orderNo = await orderNumbers.NextAsync(cancellationToken);
+
+        var order = Order.Create(
+            orderNo,
+            client.Id,
+            "Ready For Delivery Flyers (P10)",
+            new OrderSpecifications("1000 A4 flyers ready for delivery"),
+            today.AddDays(5),
+            PaymentTerms.OnDelivery,
+            [new OrderLineInput(OrderLineKind.Print, "A4 flyers", 1000m, "sheet", 50m)],
+            fmId,
+            now,
+            OrderPriority.Normal,
+            sampleRequired: true,
+            depositPercent: 50,
+            depositGate: DepositGate.BeforeProduction,
+            discount: 0m).Value;
+
+        var fileId = Guid.CreateVersion7();
+        var storedFile = StoredFile.Create(
+            "proof-p10.png",
+            "image/png",
+            100,
+            $"files/{now:yyyy/MM}/{fileId:N}.png",
+            null,
+            designerId,
+            now,
+            order.Id,
+            fileId).Value;
+
+        db.Orders.Add(order);
+        db.StoredFiles.Add(storedFile);
+
+        order.Apply("start-design", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(1), DesignerId: designerId, DepositSatisfied: true));
+        order.Apply("upload-proof", new OrderActionContext(Role.Designer, designerId, now.AddMinutes(2), FileIds: [storedFile.Id]));
+        order.Apply("mark-proof-shared", new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(3), ShareChannel: ShareChannel.Telegram));
+        order.Apply("log-design-decision", new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(4), Decision: ClientDecision.Approved, ClientContact: "Abebe"));
+        order.Apply("auto-start-sample", new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(4)));
+        order.Apply("mark-sample-ready", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(5), TicketFloor: 2, TicketHasPhoto: true, IsTicketAssignedToActor: true, AllSampleTicketsReady: true));
+        order.Apply("mark-sample-presented", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(6)));
+        order.Apply("log-sample-decision", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(7), Decision: ClientDecision.Approved));
+        order.SetMaterialStatus(MaterialStatus.External);
+        var authMass = order.Apply("authorize-mass-production", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(8), DepositSatisfied: true));
+        if (!authMass.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to authorize mass production for seed order-ready-for-delivery: {authMass.Error?.Code} (status={order.Status})");
+        }
+
+        var completed = order.Apply("report-production-complete", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(9), AllMassTicketsCompleted: true));
+        if (!completed.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to complete production for seed order-ready-for-delivery: {completed.Error?.Code} (status={order.Status})");
+        }
+
+        var fullInvoice = Invoice.Create(
+            order.Id,
+            order.Status,
+            order.TotalAmount,
+            [],
+            InvoiceType.Final,
+            order.TotalAmount,
+            0m,
+            0m,
+            "FS-P10-001",
+            accountantId,
+            now.AddMinutes(10)).Value;
+
+        var fullPayment = Payment.CreateReceipt(
+            order.Id,
+            order.TotalAmount,
+            order.TotalAmount,
+            PaymentMethod.BankTransfer,
+            "P10-SEED-001",
+            "CBE",
+            null,
+            now.AddMinutes(10),
+            null,
+            accountantId,
+            now.AddMinutes(10)).Value;
+
+        order.SetPaymentStatus(PaymentStatus.Paid);
+        var ready = order.Apply("auto-ready-for-delivery", new OrderActionContext(Role.Accountant, accountantId, now.AddMinutes(11)));
+        if (!ready.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to mark ready for delivery for seed order-ready-for-delivery: {ready.Error?.Code} (status={order.Status})");
+        }
+
+        db.Invoices.Add(fullInvoice);
+        db.Payments.Add(fullPayment);
         await db.SaveChangesAsync(cancellationToken);
 
         return new

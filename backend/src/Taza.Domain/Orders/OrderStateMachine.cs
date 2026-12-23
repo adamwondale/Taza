@@ -25,7 +25,12 @@ public sealed record OrderActionContext(
     bool AllSampleTicketsReady = true,
     decimal TicketGoodQty = 0m,
     decimal TicketTargetQty = 0m,
-    bool AllMassTicketsCompleted = true);
+    bool AllMassTicketsCompleted = true,
+    IReadOnlyList<DeliveryLineInput>? DeliveryLines = null,
+    string? ReceiverName = null,
+    string? ReceiverPhone = null,
+    DateTimeOffset? DeliveredAt = null,
+    Guid? DeliveryPhotoId = null);
 
 public sealed record BlockedAction(string Action, string Code);
 
@@ -633,6 +638,53 @@ public static class OrderStateMachine
                     null,
                     string.IsNullOrWhiteSpace(ctx.Notes) ? null : ctx.Notes.Trim()),
                 IsSystemAction: true),
+
+            new ActiveRule(
+                Action: "record-delivery",
+                CanApplyFrom: static order => order.Status == OrderStatus.ReadyForDelivery,
+                AllowedRoles: Transitions["record-delivery"].AllowedRoles,
+                EvaluateStateGuard: static (order, _) =>
+                    order.PaymentStatus is not (PaymentStatus.Paid or PaymentStatus.CreditAuthorized)
+                        ? new DomainError(
+                            "ORDER_DELIVERY_NOT_ALLOWED",
+                            "Delivery is only allowed when the order is paid or credit-authorized.")
+                        : null,
+                EvaluateInputGuard: static ctx =>
+                    string.IsNullOrWhiteSpace(ctx.ReceiverName) || string.IsNullOrWhiteSpace(ctx.ReceiverPhone)
+                        ? new DomainError(
+                            "ORDER_DELIVERY_DETAILS_REQUIRED",
+                            "Receiver name and phone are required to record a delivery.")
+                        : null,
+                ExecuteSideEffects: static (order, ctx) =>
+                    order.RecordDelivery(
+                        ctx.DeliveryLines,
+                        ctx.ReceiverName,
+                        ctx.ReceiverPhone,
+                        ctx.DeliveredAt ?? ctx.At,
+                        ctx.DeliveryPhotoId,
+                        ctx.Notes,
+                        ctx.UserId,
+                        ctx.At),
+                ComputeTarget: static (order, ctx) => (
+                    order.AreAllProductionLinesFullyDelivered()
+                        ? OrderStatus.DeliveredAndClosed
+                        : OrderStatus.ReadyForDelivery,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Notes) ? null : ctx.Notes.Trim())),
+
+            new ActiveRule(
+                Action: "close-order",
+                CanApplyFrom: static order => order.Status == OrderStatus.ReadyForDelivery,
+                AllowedRoles: Transitions["close-order"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: static ctx => string.IsNullOrWhiteSpace(ctx.Reason)
+                    ? new DomainError("ORDER_REASON_REQUIRED", "A reason is required to close an order early.")
+                    : null,
+                ExecuteSideEffects: null,
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.DeliveredAndClosed,
+                    null,
+                    ctx.Reason!.Trim())),
 
             new ActiveRule(
                 Action: "hold",

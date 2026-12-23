@@ -301,6 +301,13 @@ public sealed class RecordPaymentHandler(
                 return Result.Failure<OrderBillingDto>(BillingErrors.NotFound);
             }
 
+            if (order.Status == OrderStatus.Cancelled)
+            {
+                return Result.Failure<OrderBillingDto>(new DomainError(
+                    "ORDER_LOCKED",
+                    "Payments cannot be recorded on a cancelled order."));
+            }
+
             var payments = await billing.GetPaymentsByOrderAsync(order.Id, ct);
             var credit = await billing.GetCreditByOrderAsync(order.Id, ct);
             var refund = await billing.GetRefundDecisionByOrderAsync(order.Id, ct);

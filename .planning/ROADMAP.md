@@ -20,7 +20,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 8: P07 - Samples & Gate 2** - Floor-routed sample tickets (`2F`/`6F`), mobile floor queue (`360x640`), sample photo evidence, sample-stage stock issue, and Gate 2 client approval/loopback/skip (completed 2026-12-21)
 - [x] **Phase 9: P08 - Mass Production** - Second Manager authorization gate, atomic bulk stock issue, daily good/waste output logging (per-size for garments), completion & SM override (completed 2026-12-22)
 - [x] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds (completed 2026-12-23)
-- [ ] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup
+- [x] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup (completed 2026-12-23)
 - [ ] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings
 - [ ] **Phase 13: P12 - Dashboards, Reports & Audit** - Role dashboards, 11 XLSX/PDF/JSON reports gated by `prices.view`, bilingual Amharic/English Quotation & Delivery Note PDFs, linked orders, and `AuditLog` viewer
 - [ ] **Phase 14: P13 - Hardening & Go-Live** - Excel opening data import, `vite-plugin-pwa` mobile shell, backup/restore rehearsal, security/Hangfire hardening, and full `AT-01`..`AT-14` 4-viewport acceptance suite
@@ -221,7 +221,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. Orders in `DeliveredAndClosed` or `Cancelled` reject all edits (`409 ORDER_LOCKED`) except payments against an open credit balance.
   3. Cancelling any non-terminal order (`SecondManager`) releases all unissued stock reservations, closes/pauses open floor production tickets while preserving issued stock, and flags received money as `RefundDue`; the full UI-driven printing happy path (`E2E-10-09`) passes end-to-end.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [11-01 Domain: Delivery Entities, Close-on-Cancel & State Machine](phases/11-p10-delivery-closure/11-01-PLAN.md)
+- [x] [11-02 Delivery API, Ticket Closure, Lock Enforcement & Seed](phases/11-p10-delivery-closure/11-02-PLAN.md)
+- [x] [11-03 Delivery Drawer, Progress UI, Lifecycle Smoke & E2E](phases/11-p10-delivery-closure/11-03-PLAN.md)
 
 ### Phase 12: P11 - Notifications
 
@@ -286,7 +289,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 8. P07 - Samples & Gate 2 | 3/3 | Complete | 2026-12-21 |
 | 9. P08 - Mass Production | 3/3 | Complete | 2026-12-22 |
 | 10. P09 - Billing & Payments | 3/3 | Complete | 2026-12-23 |
-| 11. P10 - Delivery & Closure | 0/0 | Not started | - |
+| 11. P10 - Delivery & Closure | 3/3 | Complete | 2026-12-23 |
 | 12. P11 - Notifications | 0/0 | Not started | - |
 | 13. P12 - Dashboards, Reports & Audit | 0/0 | Not started | - |
 | 14. P13 - Hardening & Go-Live | 0/0 | Not started | - |

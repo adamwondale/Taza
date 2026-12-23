@@ -126,3 +126,18 @@ public sealed record UpdateSampleRequiredCommand(
 public sealed record AuthorizeMassProductionCommand(Guid Id, int? RowVersion = null);
 
 public sealed record GetAuthorizationPreviewQuery(Guid Id);
+
+public sealed record RecordDeliveryCommand(
+    Guid Id,
+    IReadOnlyList<DeliveryLineInput>? Lines = null,
+    string? ReceiverName = null,
+    string? ReceiverPhone = null,
+    DateTimeOffset? DeliveredAt = null,
+    Guid? PhotoId = null,
+    string? Notes = null,
+    int? RowVersion = null);
+
+public sealed record CloseOrderCommand(
+    Guid Id,
+    string? Reason = null,
+    int? RowVersion = null);

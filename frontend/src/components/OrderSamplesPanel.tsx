@@ -41,6 +41,8 @@ function ticketStatusColor(status: ProductionTicketStatus): string {
       return 'success';
     case 'completed':
       return 'green';
+    case 'closed':
+      return 'default';
   }
 }
 

@@ -15,7 +15,30 @@ public sealed record OrderLineDto(
     string Unit,
     IReadOnlyDictionary<string, decimal>? SizeBreakdown,
     [property: PriceField] decimal UnitPrice,
-    [property: PriceField] decimal LineTotal);
+    [property: PriceField] decimal LineTotal,
+    decimal DeliveredQty = 0m);
+
+public sealed record DeliveryLineDto(
+    Guid Id,
+    Guid OrderLineId,
+    int LineNo,
+    string Description,
+    decimal Quantity,
+    string Unit);
+
+public sealed record DeliveryDto(
+    Guid Id,
+    Guid OrderId,
+    string ReceiverName,
+    string ReceiverPhone,
+    DateTimeOffset DeliveredAt,
+    Guid? PhotoId,
+    StoredFileSummaryDto? Photo,
+    string? Notes,
+    Guid RecordedByUserId,
+    string RecordedByName,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<DeliveryLineDto> Lines);
 
 public sealed record OrderStatusHistoryDto(
     Guid Id,
@@ -154,7 +177,8 @@ public sealed record OrderDetailDto(
     IReadOnlyList<ApprovalLogDto> ApprovalLogs,
     IReadOnlyList<string> AllowedActions,
     IReadOnlyList<BlockedActionDto> BlockedActions,
-    IReadOnlyList<TicketSummaryDto>? SampleTickets = null);
+    IReadOnlyList<TicketSummaryDto>? SampleTickets = null,
+    IReadOnlyList<DeliveryDto>? Deliveries = null);
 
 public static class OrderDtoMapper
 {
@@ -209,6 +233,7 @@ public static class OrderDtoMapper
                 : OrderStateMachine.Actions(order, currentRole, currentUserId, depositPolicy)
             : new OrderActionsResult([], []);
 
+        var linesById = order.Lines.ToDictionary(l => l.Id);
         var lines = order.Lines
             .OrderBy(l => l.LineNo)
             .Select(l => new OrderLineDto(
@@ -220,7 +245,41 @@ public static class OrderDtoMapper
                 l.Unit,
                 l.SizeBreakdown,
                 l.UnitPrice,
-                l.LineTotal))
+                l.LineTotal,
+                order.GetDeliveredQtyForLine(l.Id)))
+            .ToList();
+
+        var deliveries = order.Deliveries
+            .OrderBy(d => d.DeliveredAt)
+            .ThenBy(d => d.CreatedAt)
+            .Select(d => new DeliveryDto(
+                d.Id,
+                d.OrderId,
+                d.ReceiverName,
+                d.ReceiverPhone,
+                d.DeliveredAt,
+                d.PhotoId,
+                d.PhotoId is { } photoId && filesById is not null && filesById.TryGetValue(photoId, out var photoFile)
+                    ? photoFile
+                    : null,
+                d.Notes,
+                d.RecordedByUserId,
+                ResolveActorName(actorNames, d.RecordedByUserId),
+                d.CreatedAt,
+                d.Lines
+                    .Select(dl =>
+                    {
+                        linesById.TryGetValue(dl.OrderLineId, out var orderLine);
+                        return new DeliveryLineDto(
+                            dl.Id,
+                            dl.OrderLineId,
+                            orderLine?.LineNo ?? 0,
+                            orderLine?.Description ?? string.Empty,
+                            dl.Quantity,
+                            orderLine?.Unit ?? string.Empty);
+                    })
+                    .OrderBy(dl => dl.LineNo)
+                    .ToList()))
             .ToList();
 
         var history = order.History
@@ -310,7 +369,8 @@ public static class OrderDtoMapper
             approvalLogs,
             actions.AllowedActions,
             actions.BlockedActions.Select(b => new BlockedActionDto(b.Action, b.Code)).ToList(),
-            sampleTickets);
+            sampleTickets,
+            deliveries);
     }
 
     public static DesignQueueItemDto ToDesignQueueItemDto(

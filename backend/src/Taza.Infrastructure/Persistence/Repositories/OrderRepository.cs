@@ -12,6 +12,8 @@ internal sealed class OrderRepository(TazaDbContext db) : IOrderRepository
             .Include(x => x.History.OrderBy(h => h.At))
             .Include(x => x.Proofs.OrderBy(p => p.Version))
             .Include(x => x.ApprovalLogs.OrderBy(a => a.At))
+            .Include(x => x.Deliveries.OrderBy(d => d.DeliveredAt))
+                .ThenInclude(d => d.Lines)
             .AsSplitQuery()
             .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 

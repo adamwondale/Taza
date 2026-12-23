@@ -298,6 +298,36 @@ export type OrderLine = {
   sizeBreakdown: Record<string, number> | null;
   unitPrice?: number;
   lineTotal?: number;
+  deliveredQty?: number;
+};
+
+export type DeliveryLineInput = {
+  orderLineId: string;
+  quantity: number;
+};
+
+export type DeliveryLineDto = {
+  id: string;
+  orderLineId: string;
+  lineNo: number;
+  description: string;
+  quantity: number;
+  unit: string;
+};
+
+export type DeliveryDto = {
+  id: string;
+  orderId: string;
+  receiverName: string;
+  receiverPhone: string;
+  deliveredAt: string;
+  photoId?: string | null;
+  photo?: StoredFile | null;
+  notes?: string | null;
+  recordedByUserId: string;
+  recordedByName: string;
+  createdAt: string;
+  lines: DeliveryLineDto[];
 };
 
 export type OrderStatusHistory = {
@@ -359,6 +389,7 @@ export type OrderDetail = Order & {
   allowedActions: string[];
   blockedActions: BlockedAction[];
   sampleTickets?: import('./tickets').TicketSummaryDto[] | null;
+  deliveries?: DeliveryDto[] | null;
 };
 
 export type CreateOrder = {
@@ -391,6 +422,11 @@ export type OrderActionRequest = {
   notes?: string | null;
   evidenceFileId?: string | null;
   outcome?: DesignRejectOutcome | null;
+  lines?: DeliveryLineInput[] | null;
+  receiverName?: string | null;
+  receiverPhone?: string | null;
+  deliveredAt?: string | null;
+  photoId?: string | null;
   rowVersion?: number;
 };
 
