@@ -66,4 +66,14 @@ internal sealed class NotificationRepository(TazaDbContext db) : INotificationRe
                 || u.Role == Role.Accountant))
             .Select(u => u.Id)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> GetChequeBouncedRecipientIdsAsync(
+        CancellationToken cancellationToken = default) =>
+        await db.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive && (
+                u.Role == Role.Accountant
+                || u.Role == Role.SecondManager))
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken);
 }

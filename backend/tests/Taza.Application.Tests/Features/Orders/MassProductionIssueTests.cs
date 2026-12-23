@@ -100,6 +100,7 @@ public sealed class MassProductionIssueTests
             stockRepo,
             allocator,
             new DefaultDepositPolicy(),
+            new FakeBillingRepository(orderRepo),
             uow,
             timeProvider);
 
@@ -170,6 +171,7 @@ public sealed class MassProductionIssueTests
             stockRepo,
             allocator,
             new DefaultDepositPolicy(),
+            new FakeBillingRepository(orderRepo),
             uow,
             timeProvider);
 
@@ -240,6 +242,7 @@ public sealed class MassProductionIssueTests
             stockRepo,
             allocator,
             new DefaultDepositPolicy(),
+            new FakeBillingRepository(orderRepo),
             uow,
             timeProvider);
 

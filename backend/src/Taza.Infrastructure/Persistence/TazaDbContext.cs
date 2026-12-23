@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Taza.Application.Common.Behaviors;
+using Taza.Domain.Billing;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
 using Taza.Domain.Files;
@@ -41,6 +42,11 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
     public DbSet<ClientMaterialReceipt> ClientMaterialReceipts => Set<ClientMaterialReceipt>();
     public DbSet<ProductionTicket> ProductionTickets => Set<ProductionTicket>();
     public DbSet<ProductionOutput> ProductionOutputs => Set<ProductionOutput>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<ChequeEvent> ChequeEvents => Set<ChequeEvent>();
+    public DbSet<CreditAuthorization> CreditAuthorizations => Set<CreditAuthorization>();
+    public DbSet<RefundDecision> RefundDecisions => Set<RefundDecision>();
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -543,6 +549,97 @@ public sealed class TazaDbContext(DbContextOptions<TazaDbContext> options)
                 .WithMany()
                 .HasForeignKey(x => x.TicketId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Invoice>(invoice =>
+        {
+            invoice.ToTable("invoices");
+            invoice.HasKey(x => x.Id);
+            invoice.Property(x => x.Id).ValueGeneratedNever();
+            invoice.Property(x => x.Type).HasConversion<string>().HasMaxLength(32);
+            invoice.Property(x => x.Amount).HasPrecision(14, 2);
+            invoice.Property(x => x.VatAmount).HasPrecision(14, 2);
+            invoice.Property(x => x.WithholdingAmount).HasPrecision(14, 2);
+            invoice.Property(x => x.FiscalReceiptNo).HasMaxLength(100);
+            invoice.HasIndex(x => x.OrderId);
+            invoice.HasIndex(x => x.OrderId)
+                .IsUnique()
+                .HasFilter("type = 'Final'")
+                .HasDatabaseName("ix_invoices_order_id_final_unique");
+            invoice.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<Payment>(payment =>
+        {
+            payment.ToTable("payments");
+            payment.HasKey(x => x.Id);
+            payment.Property(x => x.Id).ValueGeneratedNever();
+            payment.Property(x => x.Amount).HasPrecision(14, 2);
+            payment.Property(x => x.Method).HasConversion<string>().HasMaxLength(32);
+            payment.Property(x => x.Reference).HasMaxLength(120);
+            payment.Property(x => x.BankName).HasMaxLength(120);
+            payment.Property(x => x.ChequeNo).HasMaxLength(80);
+            payment.Property(x => x.Reason).HasMaxLength(500);
+            payment.HasIndex(x => new { x.OrderId, x.CreatedAt });
+            payment.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+            payment.HasOne<Payment>()
+                .WithMany()
+                .HasForeignKey(x => x.ReversalOfPaymentId)
+                .OnDelete(DeleteBehavior.Restrict);
+            payment.HasMany(x => x.ChequeEvents)
+                .WithOne()
+                .HasForeignKey(x => x.PaymentId)
+                .OnDelete(DeleteBehavior.Restrict);
+            payment.Navigation(x => x.ChequeEvents)
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        builder.Entity<ChequeEvent>(chequeEvent =>
+        {
+            chequeEvent.ToTable("cheque_events");
+            chequeEvent.HasKey(x => x.Id);
+            chequeEvent.Property(x => x.Id).ValueGeneratedNever();
+            chequeEvent.Property(x => x.Status).HasConversion<string>().HasMaxLength(32);
+            chequeEvent.Property(x => x.Reason).HasMaxLength(500);
+            chequeEvent.HasIndex(x => new { x.PaymentId, x.RecordedAt });
+        });
+
+        builder.Entity<CreditAuthorization>(credit =>
+        {
+            credit.ToTable("credit_authorizations");
+            credit.HasKey(x => x.Id);
+            credit.Property(x => x.Id).ValueGeneratedNever();
+            credit.Property(x => x.Amount).HasPrecision(14, 2);
+            credit.Property(x => x.Note).HasMaxLength(500);
+            credit.HasIndex(x => x.OrderId).IsUnique();
+            credit.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<RefundDecision>(refund =>
+        {
+            refund.ToTable("refund_decisions");
+            refund.HasKey(x => x.Id);
+            refund.Property(x => x.Id).ValueGeneratedNever();
+            refund.Property(x => x.Decision).HasConversion<string>().HasMaxLength(32);
+            refund.Property(x => x.Reason).HasMaxLength(500);
+            refund.HasIndex(x => x.OrderId).IsUnique();
+            refund.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
+            refund.HasOne<Payment>()
+                .WithMany()
+                .HasForeignKey(x => x.RefundPaymentId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 

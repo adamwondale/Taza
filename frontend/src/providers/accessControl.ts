@@ -11,6 +11,7 @@ const resources = {
   stock: 'stock.view',
   suppliers: 'suppliers.manage',
   floor: 'tickets.view-own',
+  receivables: 'prices.view',
   users: 'users.manage',
   profile: null,
 } as const;

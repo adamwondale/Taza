@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Taza.Application.Features.Auth;
+using Taza.Application.Features.Billing;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Items;
@@ -96,6 +97,14 @@ public static class DependencyInjection
         services.AddScoped<GetOrderMaterialUsageHandler>();
         services.AddScoped<ReplaceOrderMaterialsHandler>();
         services.AddScoped<RecordClientMaterialReceiptHandler>();
+        services.AddScoped<GetOrderBillingHandler>();
+        services.AddScoped<CreateInvoiceHandler>();
+        services.AddScoped<RecordPaymentHandler>();
+        services.AddScoped<ReversePaymentHandler>();
+        services.AddScoped<AddChequeEventHandler>();
+        services.AddScoped<AuthorizeCreditHandler>();
+        services.AddScoped<RecordRefundDecisionHandler>();
+        services.AddScoped<ListReceivablesHandler>();
         services.AddSingleton<IDepositPolicy, DefaultDepositPolicy>();
         return services;
     }

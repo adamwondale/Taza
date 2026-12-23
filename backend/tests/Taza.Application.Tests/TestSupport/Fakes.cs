@@ -1,5 +1,6 @@
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
+using Taza.Application.Features.Billing;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Materials;
@@ -9,6 +10,7 @@ using Taza.Application.Features.Stock;
 using Taza.Application.Features.Suppliers;
 using Taza.Application.Features.Tickets;
 using Taza.Application.Files;
+using Taza.Domain.Billing;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
 using Taza.Domain.Files;
@@ -1070,6 +1072,8 @@ internal sealed class FakeNotificationRepository : INotificationRepository
 
     public List<Guid> ProductionCompletedRecipientIds { get; } = [];
 
+    public List<Guid> ChequeBouncedRecipientIds { get; } = [];
+
     public Task AddRangeAsync(IEnumerable<Notification> notifications, CancellationToken cancellationToken = default)
     {
         Notifications.AddRange(notifications);
@@ -1103,6 +1107,10 @@ internal sealed class FakeNotificationRepository : INotificationRepository
     public Task<IReadOnlyList<Guid>> GetProductionCompletedRecipientIdsAsync(
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Guid>>(ProductionCompletedRecipientIds);
+
+    public Task<IReadOnlyList<Guid>> GetChequeBouncedRecipientIdsAsync(
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>(ChequeBouncedRecipientIds);
 }
 
 internal sealed class FakeMaterialRepository(FakeOrderRepository orderRepo) : IMaterialRepository
@@ -1238,5 +1246,199 @@ internal sealed class FakeTicketRepository : ITicketRepository
             .ThenByDescending(o => o.CreatedAt)
             .ToList();
         return Task.FromResult(list);
+    }
+}
+
+internal sealed class FakeBillingRepository(FakeOrderRepository orderRepo) : IBillingRepository
+{
+    public List<Invoice> Invoices { get; } = [];
+
+    public List<Payment> Payments { get; } = [];
+
+    public List<ChequeEvent> ChequeEvents { get; } = [];
+
+    public List<CreditAuthorization> CreditAuthorizations { get; } = [];
+
+    public List<RefundDecision> RefundDecisions { get; } = [];
+
+    public Task<IReadOnlyList<Invoice>> GetInvoicesByOrderAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Invoice> list = Invoices
+            .Where(i => i.OrderId == orderId)
+            .OrderBy(i => i.CreatedAt)
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task<IReadOnlyList<Payment>> GetPaymentsByOrderAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<Payment> list = Payments
+            .Where(p => p.OrderId == orderId)
+            .OrderBy(p => p.CreatedAt)
+            .ToList();
+        return Task.FromResult(list);
+    }
+
+    public Task<Payment?> GetPaymentByIdAsync(
+        Guid paymentId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(Payments.FirstOrDefault(p => p.Id == paymentId));
+
+    public Task<CreditAuthorization?> GetCreditByOrderAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(CreditAuthorizations.FirstOrDefault(c => c.OrderId == orderId));
+
+    public Task<RefundDecision?> GetRefundDecisionByOrderAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(RefundDecisions.FirstOrDefault(r => r.OrderId == orderId));
+
+    public Task<decimal> GetPaidAmountByOrderAsync(
+        Guid orderId,
+        CancellationToken cancellationToken = default)
+    {
+        var paid = Payments
+            .Where(p => p.OrderId == orderId && PaymentRules.IsCountedPaid(p))
+            .Sum(p => p.Amount);
+        return Task.FromResult(paid);
+    }
+
+    public Task AddInvoiceAsync(Invoice invoice, CancellationToken cancellationToken = default)
+    {
+        Invoices.Add(invoice);
+        return Task.CompletedTask;
+    }
+
+    public Task AddPaymentAsync(Payment payment, CancellationToken cancellationToken = default)
+    {
+        Payments.Add(payment);
+        ChequeEvents.AddRange(payment.ChequeEvents);
+        return Task.CompletedTask;
+    }
+
+    public Task AddChequeEventAsync(ChequeEvent chequeEvent, CancellationToken cancellationToken = default)
+    {
+        ChequeEvents.Add(chequeEvent);
+        return Task.CompletedTask;
+    }
+
+    public Task AddCreditAsync(CreditAuthorization credit, CancellationToken cancellationToken = default)
+    {
+        CreditAuthorizations.Add(credit);
+        return Task.CompletedTask;
+    }
+
+    public Task AddRefundDecisionAsync(RefundDecision decision, CancellationToken cancellationToken = default)
+    {
+        RefundDecisions.Add(decision);
+        return Task.CompletedTask;
+    }
+
+    public Task<decimal> GetClientCreditExposureAsync(
+        Guid clientId,
+        Guid? excludeOrderId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var exposure = 0m;
+        foreach (var order in orderRepo.Orders.Where(o =>
+                     o.ClientId == clientId
+                     && o.Id != excludeOrderId
+                     && o.PaymentStatus is PaymentStatus.CreditAuthorized or PaymentStatus.Overdue))
+        {
+            var paid = Payments
+                .Where(p => p.OrderId == order.Id && PaymentRules.IsCountedPaid(p))
+                .Sum(p => p.Amount);
+            exposure += Math.Max(0m, order.TotalAmount - paid);
+        }
+
+        return Task.FromResult(exposure);
+    }
+
+    public Task<ClientBalanceSummary> GetClientBalanceSummaryAsync(
+        Guid clientId,
+        CancellationToken cancellationToken = default)
+    {
+        var clientOrders = orderRepo.Orders.Where(o => o.ClientId == clientId).ToList();
+        var clientOrderIds = clientOrders.Select(o => o.Id).ToHashSet();
+
+        var totalBilled = Invoices
+            .Where(i => clientOrderIds.Contains(i.OrderId))
+            .Sum(i => i.Amount);
+
+        var totalPaid = Payments
+            .Where(p => clientOrderIds.Contains(p.OrderId) && PaymentRules.IsCountedPaid(p))
+            .Sum(p => p.Amount);
+
+        var creditExposure = 0m;
+        foreach (var order in clientOrders.Where(o =>
+                     o.PaymentStatus is PaymentStatus.CreditAuthorized or PaymentStatus.Overdue))
+        {
+            var paid = Payments
+                .Where(p => p.OrderId == order.Id && PaymentRules.IsCountedPaid(p))
+                .Sum(p => p.Amount);
+            creditExposure += Math.Max(0m, order.TotalAmount - paid);
+        }
+
+        return Task.FromResult(new ClientBalanceSummary(
+            totalBilled,
+            totalPaid,
+            totalBilled - totalPaid,
+            creditExposure));
+    }
+
+    public Task<IReadOnlyList<ReceivableRecord>> ListReceivablesAsync(
+        DateOnly today,
+        CancellationToken cancellationToken = default)
+    {
+        var list = new List<ReceivableRecord>();
+        foreach (var credit in CreditAuthorizations)
+        {
+            var order = orderRepo.Orders.FirstOrDefault(o => o.Id == credit.OrderId);
+            if (order is null)
+            {
+                continue;
+            }
+
+            var payments = Payments.Where(p => p.OrderId == order.Id).ToList();
+            var refund = RefundDecisions.FirstOrDefault(r => r.OrderId == order.Id);
+            var summary = PaymentRules.Calculate(
+                order.TotalAmount,
+                order.Status,
+                payments,
+                credit,
+                refund,
+                today);
+
+            if (summary.Balance <= 0m)
+            {
+                continue;
+            }
+
+            var clientName = orderRepo.ClientNames.GetValueOrDefault(order.ClientId, string.Empty);
+            var isOverdue = credit.DueDate < today;
+
+            list.Add(new ReceivableRecord(
+                order.Id,
+                order.OrderNo,
+                order.ClientId,
+                clientName,
+                order.Status,
+                isOverdue ? PaymentStatus.Overdue : summary.Status,
+                credit.Amount,
+                summary.Balance,
+                credit.DueDate,
+                isOverdue));
+        }
+
+        IReadOnlyList<ReceivableRecord> ordered = list
+            .OrderBy(r => r.DueDate)
+            .ThenBy(r => r.OrderNo, StringComparer.Ordinal)
+            .ToList();
+        return Task.FromResult(ordered);
     }
 }

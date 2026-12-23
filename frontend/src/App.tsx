@@ -19,6 +19,7 @@ import { OrderCreatePage } from './pages/orders/create';
 import { OrderEditPage } from './pages/orders/edit';
 import { OrderShowPage } from './pages/orders/show';
 import { ProfilePage } from './pages/profile';
+import { ReceivablesPage } from './pages/receivables';
 import { ShellTestPage } from './pages/shell-test';
 import { StockPage } from './pages/stock';
 import { SuppliersPage } from './pages/suppliers';
@@ -39,6 +40,7 @@ const resources = [
   { name: 'stock', list: '/stock' },
   { name: 'suppliers', list: '/suppliers' },
   { name: 'floor', list: '/floor' },
+  { name: 'receivables', list: '/receivables' },
   { name: 'users', list: '/users' },
   { name: 'profile', list: '/profile' },
 ];
@@ -116,6 +118,9 @@ export function App() {
                   </Route>
                   <Route element={<RequireResource resource="floor" />}>
                     <Route path="/floor" element={<FloorPage />} />
+                  </Route>
+                  <Route element={<RequireResource resource="receivables" />}>
+                    <Route path="/receivables" element={<ReceivablesPage />} />
                   </Route>
                   <Route element={<RequireResource resource="orders" />}>
                     <Route path="/orders" element={<OrdersPage />} />

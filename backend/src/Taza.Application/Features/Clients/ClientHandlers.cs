@@ -1,6 +1,7 @@
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Common.Models;
+using Taza.Application.Features.Billing;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
 
@@ -140,7 +141,10 @@ public sealed class ListClientsHandler(ICurrentUser currentUser, IClientReposito
     }
 }
 
-public sealed class GetClientHandler(ICurrentUser currentUser, IClientRepository clients)
+public sealed class GetClientHandler(
+    ICurrentUser currentUser,
+    IClientRepository clients,
+    IBillingRepository billing)
 {
     public async Task<Result<ClientDetailDto>> HandleAsync(
         GetClientQuery query,
@@ -157,7 +161,13 @@ public sealed class GetClientHandler(ICurrentUser currentUser, IClientRepository
             return Result.Failure<ClientDetailDto>(ClientErrors.NotFound);
         }
 
-        return Result.Success(ClientDetailDto.From(client));
+        var summary = await billing.GetClientBalanceSummaryAsync(client.Id, cancellationToken);
+        return Result.Success(ClientDetailDto.From(
+            client,
+            totalBilled: summary.TotalBilled,
+            totalPaid: summary.TotalPaid,
+            outstanding: summary.Outstanding,
+            creditExposure: summary.CreditExposure));
     }
 }
 

@@ -54,6 +54,10 @@ export type ClientOrderSummary = {
 
 export type ClientDetail = Client & {
   orders: ClientOrderSummary[];
+  totalBilled?: number | null;
+  totalPaid?: number | null;
+  outstanding?: number | null;
+  creditExposure?: number | null;
 };
 
 export type CreateClient = {
@@ -391,3 +395,106 @@ export type OrderActionRequest = {
 };
 
 export type OrdersPage = { items: Order[]; total: number };
+
+export const invoiceTypes = ['deposit', 'final'] as const;
+export type InvoiceType = typeof invoiceTypes[number];
+
+export const paymentMethods = ['cash', 'bankTransfer', 'cheque'] as const;
+export type PaymentMethod = typeof paymentMethods[number];
+
+export const chequeStatuses = ['received', 'deposited', 'cleared', 'bounced'] as const;
+export type ChequeStatus = typeof chequeStatuses[number];
+
+export const refundDecisionTypes = ['refund', 'retain'] as const;
+export type RefundDecisionType = typeof refundDecisionTypes[number];
+
+export type InvoiceDto = {
+  id: string;
+  orderId: string;
+  type: InvoiceType;
+  amount: number;
+  vatAmount: number;
+  withholdingAmount: number;
+  fiscalReceiptNo: string;
+  createdByUserId: string;
+  createdByName: string;
+  createdAt: string;
+};
+
+export type ChequeEventDto = {
+  id: string;
+  paymentId: string;
+  status: ChequeStatus;
+  reason?: string | null;
+  recordedByUserId: string;
+  recordedByName: string;
+  recordedAt: string;
+};
+
+export type PaymentDto = {
+  id: string;
+  orderId: string;
+  amount: number;
+  method: PaymentMethod;
+  reference: string;
+  bankName?: string | null;
+  chequeNo?: string | null;
+  receivedAt: string;
+  attachmentId?: string | null;
+  reversalOfPaymentId?: string | null;
+  reason?: string | null;
+  recordedByUserId: string;
+  recordedByName: string;
+  createdAt: string;
+  currentChequeStatus?: ChequeStatus | null;
+  chequeEvents: ChequeEventDto[];
+};
+
+export type CreditAuthorizationDto = {
+  id: string;
+  orderId: string;
+  amount: number;
+  dueDate: string;
+  note?: string | null;
+  authorizedByUserId: string;
+  authorizedByName: string;
+  authorizedAt: string;
+};
+
+export type RefundDecisionDto = {
+  id: string;
+  orderId: string;
+  decision: RefundDecisionType;
+  reason: string;
+  refundPaymentId?: string | null;
+  decidedByUserId: string;
+  decidedByName: string;
+  decidedAt: string;
+};
+
+export type OrderBillingDto = {
+  orderId: string;
+  orderTotal: number;
+  paid: number;
+  pending: number;
+  balance: number;
+  collectable: number;
+  paymentStatus: PaymentStatus;
+  invoices: InvoiceDto[];
+  payments: PaymentDto[];
+  credit?: CreditAuthorizationDto | null;
+  refundDecision?: RefundDecisionDto | null;
+};
+
+export type ReceivableItemDto = {
+  orderId: string;
+  orderNo: string;
+  clientId: string;
+  clientName: string;
+  orderStatus: OrderStatus;
+  paymentStatus: PaymentStatus;
+  creditAmount: number;
+  balance: number;
+  dueDate: string;
+  isOverdue: boolean;
+};

@@ -22,4 +22,7 @@ public interface INotificationRepository
 
     Task<IReadOnlyList<Guid>> GetProductionCompletedRecipientIdsAsync(
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Guid>> GetChequeBouncedRecipientIdsAsync(
+        CancellationToken cancellationToken = default);
 }

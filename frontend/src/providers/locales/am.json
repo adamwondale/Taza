@@ -27,6 +27,7 @@
     "stock": "ክምችት",
     "suppliers": "አቅራቢዎች",
     "floor": "የወለል ሥራዎች",
+    "receivables": "ተቀባይ ሂሳቦች",
     "users": "ተጠቃሚዎች",
     "profile": "መገለጫ"
   },
@@ -376,7 +377,8 @@
     "quotation": "የዋጋ ግምት",
     "tabs": {
       "overview": "አጠቃላይ እይታ",
-      "materials": "ቁሳቁሶች"
+      "materials": "ቁሳቁሶች",
+      "billing": "ሂሳብ እና ክፍያ"
     },
     "materials": {
       "title": "የቁሳቁስ ፍላጎቶች",
@@ -745,6 +747,114 @@
     "STOCK_NEGATIVE_NOT_ALLOWED": "የክምችት ቀሪ ከዜሮ በታች መውረድ አይችልም።",
     "STOCK_DAMAGE_NOT_PENDING": "ይህ የጉዳት ጥያቄ ቀድሞ ውሳኔ ተሰጥቶበታል።",
     "STOCK_TRANSFER_NOT_PENDING": "ይህ ዝውውር ቀድሞ ተረክቧል።",
-    "CONCURRENCY_CONFLICT": "ይህ ትዕዛዝ በሌላ ተጠቃሚ ተዘምኗል። እባክዎ ገጹን አድሰው እንደገና ይሞክሩ።"
+    "CONCURRENCY_CONFLICT": "ይህ ትዕዛዝ በሌላ ተጠቃሚ ተዘምኗል። እባክዎ ገጹን አድሰው እንደገና ይሞክሩ።",
+    "PAYMENT_FINAL_INVOICE_LOCKED": "የመጨረሻ ደረሰኝ መፍጠር የሚቻለው ምርቱ ከተጠናቀቀ በኋላ ብቻ ነው።",
+    "PAYMENT_FINAL_INVOICE_EXISTS": "ለዚህ ትዕዛዝ የመጨረሻ ደረሰኝ ቀድሞ ተፈጥሯል።",
+    "PAYMENT_INVOICE_TOTAL_EXCEEDED": "ጠቅላላ የደረሰኝ መጠን ከትዕዛዙ ጠቅላላ ዋጋ መብለጥ አይችልም።",
+    "PAYMENT_EXCEEDS_BALANCE": "የክፍያ መጠኑ ከሚሰበሰበው ቀሪ ሂሳብ ይበልጣል።",
+    "PAYMENT_REASON_REQUIRED": "ለዚህ ድርጊት ምክንያት ማስገባት ግዴታ ነው።",
+    "PAYMENT_CHEQUE_INVALID_STATUS": "ይህ የቼክ ሁኔታ ለውጥ አይፈቀድም።",
+    "PAYMENT_CREDIT_EXCEEDS_BALANCE": "የተፈቀደው ብድር ከቀሪው የትዕዛዝ ሂሳብ መብለጥ አይችልም።",
+    "PAYMENT_CREDIT_LIMIT_EXCEEDED": "ይህ የብድር መጠን የደንበኛውን የብድር ገደብ ያልፋል።",
+    "PAYMENT_IMMUTABLE": "ክፍያዎችን ማረም ወይም መሰረዝ አይቻልም። በምትኩ ተገላቢጦሽ ክፍያ ይመዝግቡ።"
+  },
+  "billing": {
+    "title": "ሂሳብ እና ክፍያዎች",
+    "summary": "የክፍያ ማጠቃለያ",
+    "orderTotal": "የትዕዛዝ ጠቅላላ",
+    "paid": "የተከፈለ",
+    "pendingCheques": "በመጠባበቅ ላይ ያሉ ቼኮች",
+    "balance": "ቀሪ ሂሳብ",
+    "collectable": "የሚሰበሰብ",
+    "paymentStatus": "የክፍያ ሁኔታ",
+    "invoices": "ደረሰኞች",
+    "noInvoices": "እስካሁን የተፈጠረ ደረሰኝ የለም።",
+    "createInvoice": "ደረሰኝ ፍጠር",
+    "invoiceCreated": "ደረሰኝ ተፈጥሯል",
+    "invoiceType": "የደረሰኝ ዓይነት",
+    "invoiceTypes": {
+      "deposit": "ቅድመ ክፍያ",
+      "final": "የመጨረሻ"
+    },
+    "amount": "መጠን",
+    "vatAmount": "የተጨማሪ እሴት ታክስ",
+    "withholdingAmount": "የቅድመ ግብር ተቀናሽ",
+    "fiscalReceiptNo": "የፊስካል ደረሰኝ ቁጥር",
+    "createdBy": "የፈጠረው",
+    "createdAt": "የተፈጠረበት ቀን",
+    "payments": "ክፍያዎች",
+    "noPayments": "እስካሁን የተመዘገበ ክፍያ የለም።",
+    "recordPayment": "ክፍያ መዝግብ",
+    "paymentRecorded": "ክፍያ ተመዝግቧል",
+    "method": "የክፍያ ዘዴ",
+    "methods": {
+      "cash": "ጥሬ ገንዘብ",
+      "bankTransfer": "የባንክ ዝውውር",
+      "cheque": "ቼክ"
+    },
+    "reference": "ማጣቀሻ ቁጥር",
+    "bankName": "የባንክ ስም",
+    "chequeNo": "የቼክ ቁጥር",
+    "receivedAt": "የተቀበለበት ቀን",
+    "reversal": "ተገላቢጦሽ",
+    "reversePayment": "ክፍያ ሰርዝ",
+    "paymentReversed": "ክፍያው ተገልብጧል",
+    "reverseReason": "የመሰረዝ ምክንያት",
+    "reverseReasonPlaceholder": "ክፍያው የሚገለበጥበትን ምክንያት ያስገቡ",
+    "chequeStatus": "የቼክ ሁኔታ",
+    "chequeStatuses": {
+      "received": "ተረክቧል",
+      "deposited": "ገቢ ሆኗል",
+      "cleared": "ተወራርዷል",
+      "bounced": "ተመልሷል"
+    },
+    "chequeHistory": "የቼክ ታሪክ",
+    "updateChequeStatus": "የቼክ ሁኔታ አዘምን",
+    "chequeStatusUpdated": "የቼክ ሁኔታ ተዘምኗል",
+    "chequeBounceReason": "የተመለሰበት ምክንያት",
+    "chequeBounceReasonPlaceholder": "ምክንያቱን ያስገቡ (ለምሳሌ፡ በቂ ገንዘብ የለም)",
+    "chequeNextStatus": "ቀጣይ ሁኔታ",
+    "credit": "የብድር ፈቃድ",
+    "authorizeCredit": "ብድር ፍቀድ",
+    "creditAuthorized": "ብድር ተፈቅዷል",
+    "creditAmount": "የብድር መጠን",
+    "creditDueDate": "የመክፈያ ቀን",
+    "creditNote": "ማስታወሻ",
+    "authorizedBy": "የፈቀደው",
+    "refundDecision": "የተመላሽ ገንዘብ ውሳኔ",
+    "refundDecisionTitle": "የተሰረዘ ትዕዛዝ የተመላሽ ገንዘብ ውሳኔ",
+    "refundDecisionSaved": "የተመላሽ ገንዘብ ውሳኔ ተመዝግቧል",
+    "refundDecisions": {
+      "refund": "ይመለስ",
+      "retain": "ይያዝ"
+    },
+    "decision": "ውሳኔ",
+    "reason": "ምክንያት",
+    "refundPayment": "የተመላሽ ክፍያ (አማራጭ)",
+    "noRefundPayment": "የለም",
+    "decidedBy": "የወሰነው",
+    "clientSummary": "የሂሳብ ማጠቃለያ",
+    "clientBilled": "ጠቅላላ የተከፈለበት",
+    "clientPaid": "ጠቅላላ የተከፈለ",
+    "clientOutstanding": "ቀሪ ሂሳብ",
+    "clientCreditExposure": "የብድር ተጋላጭነት",
+    "validation": {
+      "amountPositive": "ከ0 በላይ የሆነ መጠን ያስገቡ።",
+      "referenceRequired": "ማጣቀሻ ቁጥር ያስፈልጋል።",
+      "fiscalReceiptRequired": "የፊስካል ደረሰኝ ቁጥር ያስፈልጋል።",
+      "reasonRequired": "ምክንያት ያስፈልጋል።",
+      "dueDateRequired": "የመክፈያ ቀን ያስፈልጋል።"
+    }
+  },
+  "receivables": {
+    "title": "ተቀባይ ሂሳቦች",
+    "empty": "ምንም የብድር ተቀባይ ሂሳቦች አልተገኙም።",
+    "order": "ትዕዛዝ",
+    "client": "ደንበኛ",
+    "creditAmount": "የብድር መጠን",
+    "balance": "ቀሪ ሂሳብ",
+    "dueDate": "የመክፈያ ቀን",
+    "status": "ሁኔታ",
+    "overdue": "ጊዜው ያለፈበት"
   }
 }

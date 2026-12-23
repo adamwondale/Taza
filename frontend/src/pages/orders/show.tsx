@@ -26,6 +26,7 @@ import { useSession } from '../../api/session';
 import { AllowedActions } from '../../components/AllowedActions';
 import { DualDate } from '../../components/DualDate';
 import { Money } from '../../components/Money';
+import { OrderBillingTab } from '../../components/OrderBillingTab';
 import { OrderMaterialsTab } from '../../components/OrderMaterialsTab';
 import { OrderSamplesPanel } from '../../components/OrderSamplesPanel';
 import { ProofGallery } from '../../components/ProofGallery';
@@ -102,6 +103,7 @@ export function OrderShowPage() {
   }
 
   const showPrices = order.totalAmount !== undefined;
+  const canViewBilling = user?.permissions.includes('prices.view') ?? false;
   const { current, stepStatus } = getOrderStep(order.status);
   const showSelfAssign = order.status === 'designInProgress'
     && !order.assignedDesignerId
@@ -496,6 +498,23 @@ export function OrderShowPage() {
               />
             ),
           },
+          ...(canViewBilling
+            ? [
+                {
+                  key: 'billing',
+                  label: <span data-testid="tab-billing">{t('orders.tabs.billing')}</span>,
+                  children: (
+                    <OrderBillingTab
+                      orderId={order.id}
+                      orderStatus={order.status}
+                      onOrderUpdated={() => {
+                        void query.refetch();
+                      }}
+                    />
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </section>

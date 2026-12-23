@@ -81,8 +81,8 @@
 
 ## Exit checklist
 
-- [ ] All UT-09, E2E-09 pass on 4 viewports + full regression
-- [ ] Deposit guard from P04/P08 now driven by real payments (re-run E2E-04-08 and E2E-08-02: still pass)
+- [x] All UT-09, E2E-09 pass on 4 viewports + full regression
+- [x] Deposit guard from P04/P08 now driven by real payments (re-run E2E-04-08 and E2E-08-02: still pass)
 
 ## Open questions
 

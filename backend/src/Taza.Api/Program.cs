@@ -171,6 +171,7 @@ app.MapMaterialsEndpoints();
 app.MapTicketsEndpoints();
 app.MapFilesEndpoints();
 app.MapStockEndpoints();
+app.MapBillingEndpoints();
 app.MapNotificationsEndpoints();
 app.MapDesignQueueEndpoints();
 app.MapProfileEndpoints();

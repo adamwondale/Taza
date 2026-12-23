@@ -200,10 +200,13 @@ public static class OrderDtoMapper
         Guid? currentUserId = null,
         IDepositPolicy? depositPolicy = null,
         IReadOnlyDictionary<Guid, StoredFileSummaryDto>? filesById = null,
-        IReadOnlyList<TicketSummaryDto>? sampleTickets = null)
+        IReadOnlyList<TicketSummaryDto>? sampleTickets = null,
+        bool? depositSatisfied = null)
     {
         var actions = role is { } currentRole
-            ? OrderStateMachine.Actions(order, currentRole, currentUserId, depositPolicy)
+            ? depositSatisfied is { } satisfied
+                ? OrderStateMachine.Actions(order, currentRole, currentUserId, satisfied)
+                : OrderStateMachine.Actions(order, currentRole, currentUserId, depositPolicy)
             : new OrderActionsResult([], []);
 
         var lines = order.Lines

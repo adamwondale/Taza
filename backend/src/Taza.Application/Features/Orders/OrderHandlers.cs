@@ -1,11 +1,13 @@
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
 using Taza.Application.Common.Models;
+using Taza.Application.Features.Billing;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Materials;
 using Taza.Application.Features.Stock;
 using Taza.Application.Features.Tickets;
 using Taza.Application.Files;
+using Taza.Domain.Billing;
 using Taza.Domain.Common;
 using Taza.Domain.Inventory;
 using Taza.Domain.Orders;
@@ -88,7 +90,8 @@ internal static class OrderHandlerSupport
         IDepositPolicy depositPolicy,
         TimeProvider timeProvider,
         CancellationToken cancellationToken,
-        ITicketRepository? tickets = null)
+        ITicketRepository? tickets = null,
+        IBillingRepository? billing = null)
     {
         var clientName = await orders.GetClientNameAsync(order.ClientId, cancellationToken) ?? string.Empty;
 
@@ -136,6 +139,13 @@ internal static class OrderHandlerSupport
                 .ToList()
             : null;
 
+        bool? depositSatisfied = null;
+        if (billing is not null)
+        {
+            var paidAmount = await billing.GetPaidAmountByOrderAsync(order.Id, cancellationToken);
+            depositSatisfied = DepositPolicy.IsSatisfied(order, paidAmount);
+        }
+
         return OrderDtoMapper.ToDetailDto(
             order,
             clientName,
@@ -145,7 +155,8 @@ internal static class OrderHandlerSupport
             currentUser.UserId,
             depositPolicy,
             filesById,
-            sampleTickets);
+            sampleTickets,
+            depositSatisfied);
     }
 
     public static async Task<Result<OrderDetailDto>> ExecuteActionAsync(
@@ -435,6 +446,7 @@ public sealed class GetOrderHandler(
     IFileRepository files,
     ITicketRepository tickets,
     IDepositPolicy depositPolicy,
+    IBillingRepository billing,
     TimeProvider timeProvider)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
@@ -460,7 +472,8 @@ public sealed class GetOrderHandler(
             depositPolicy,
             timeProvider,
             cancellationToken,
-            tickets);
+            tickets,
+            billing);
         return Result.Success(dto);
     }
 }
@@ -522,6 +535,7 @@ public sealed class CancelOrderHandler(
     IOrderRepository orders,
     IFileRepository files,
     IDepositPolicy depositPolicy,
+    IBillingRepository billing,
     MaterialAllocator materialAllocator,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
@@ -538,6 +552,7 @@ public sealed class CancelOrderHandler(
         }
 
         var now = timeProvider.GetUtcNow();
+        var today = timeProvider.GetAddisAbabaToday();
 
         return await unitOfWork.WithTransactionAsync(async ct =>
         {
@@ -561,6 +576,12 @@ public sealed class CancelOrderHandler(
                 return Result.Failure<OrderDetailDto>(applied.Error!);
             }
 
+            var payments = await billing.GetPaymentsByOrderAsync(order.Id, ct);
+            var credit = await billing.GetCreditByOrderAsync(order.Id, ct);
+            var refund = await billing.GetRefundDecisionByOrderAsync(order.Id, ct);
+            var summary = PaymentRules.Calculate(order.TotalAmount, order.Status, payments, credit, refund, today);
+            order.SetPaymentStatus(summary.Status);
+
             await materialAllocator.ReleaseAllForOrderAsync(order, actorId, now, ct);
             await unitOfWork.SaveChangesAsync(ct);
 
@@ -571,7 +592,8 @@ public sealed class CancelOrderHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -660,6 +682,7 @@ public sealed class StartDesignHandler(
     IUserRepository users,
     IFileRepository files,
     IDepositPolicy depositPolicy,
+    IBillingRepository billing,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -703,7 +726,8 @@ public sealed class StartDesignHandler(
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
-            var depositSatisfied = depositPolicy.IsSatisfied(order);
+            var paidAmount = await billing.GetPaidAmountByOrderAsync(order.Id, ct);
+            var depositSatisfied = DepositPolicy.IsSatisfied(order, paidAmount);
             var applied = order.Apply(
                 "start-design",
                 new OrderActionContext(
@@ -734,7 +758,8 @@ public sealed class StartDesignHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1468,6 +1493,7 @@ public sealed class AuthorizeMassProductionHandler(
     IStockRepository stock,
     MaterialAllocator materialAllocator,
     IDepositPolicy depositPolicy,
+    IBillingRepository billing,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider)
 {
@@ -1496,13 +1522,14 @@ public sealed class AuthorizeMassProductionHandler(
             }
 
             var now = timeProvider.GetUtcNow();
+            var paidAmount = await billing.GetPaidAmountByOrderAsync(order.Id, ct);
             var applied = order.Apply(
                 "authorize-mass-production",
                 new OrderActionContext(
                     role,
                     actorId,
                     now,
-                    DepositSatisfied: depositPolicy.IsSatisfied(order)));
+                    DepositSatisfied: DepositPolicy.IsSatisfied(order, paidAmount)));
             if (!applied.IsSuccess)
             {
                 return Result.Failure<OrderDetailDto>(applied.Error!);
@@ -1557,7 +1584,8 @@ public sealed class AuthorizeMassProductionHandler(
                 depositPolicy,
                 timeProvider,
                 ct,
-                tickets);
+                tickets,
+                billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1569,6 +1597,7 @@ public sealed class GetAuthorizationPreviewHandler(
     IMaterialRepository materials,
     IStockRepository stock,
     IDepositPolicy depositPolicy,
+    IBillingRepository billing,
     TimeProvider timeProvider)
 {
     public async Task<Result<AuthorizationPreviewDto>> HandleAsync(
@@ -1588,7 +1617,10 @@ public sealed class GetAuthorizationPreviewHandler(
             return Result.Failure<AuthorizationPreviewDto>(OrderErrors.NotFound);
         }
 
-        var actions = OrderStateMachine.Actions(order, role, actorId, depositPolicy);
+        var paidAmount = await billing.GetPaidAmountByOrderAsync(order.Id, cancellationToken);
+        var depositSatisfied = DepositPolicy.IsSatisfied(order, paidAmount);
+        var actions = OrderStateMachine.Actions(order, role, actorId, depositSatisfied);
+        _ = depositPolicy;
         _ = timeProvider;
 
         var canAuthorize = actions.AllowedActions.Contains("authorize-mass-production", StringComparer.Ordinal);

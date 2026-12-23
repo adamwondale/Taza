@@ -439,6 +439,14 @@ public sealed class Order
         }
     }
 
+    public void SetPaymentStatus(PaymentStatus status)
+    {
+        if (PaymentStatus != status)
+        {
+            PaymentStatus = status;
+        }
+    }
+
     private static Result<(List<OrderLine> Lines, OrderCategory Category, decimal Subtotal, int DepositPercent)> ValidateHeaderAndLines(
         Guid orderId,
         Guid clientId,

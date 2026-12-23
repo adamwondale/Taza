@@ -71,6 +71,39 @@ export function ClientShowPage() {
         </Descriptions>
       </Card>
 
+      {client.totalBilled !== undefined && client.totalBilled !== null && (
+        <Card title={t('billing.clientSummary')}>
+          <Descriptions column={{ xs: 1, sm: 2, md: 4 }}>
+            <Descriptions.Item label={t('billing.clientBilled')}>
+              <Typography.Text strong data-testid="client-billed">
+                <Money value={client.totalBilled} />
+              </Typography.Text>
+            </Descriptions.Item>
+            <Descriptions.Item label={t('billing.clientPaid')}>
+              <Typography.Text strong data-testid="client-paid">
+                <Money value={client.totalPaid ?? 0} />
+              </Typography.Text>
+            </Descriptions.Item>
+            <Descriptions.Item label={t('billing.clientOutstanding')}>
+              <Typography.Text strong data-testid="client-outstanding">
+                <Money value={client.outstanding ?? 0} />
+              </Typography.Text>
+            </Descriptions.Item>
+            <Descriptions.Item label={t('billing.clientCreditExposure')}>
+              <Typography.Text strong data-testid="client-credit-exposure">
+                <Money value={client.creditExposure ?? 0} />
+                {client.creditLimit !== null && client.creditLimit !== undefined && (
+                  <>
+                    {' / '}
+                    <Money value={client.creditLimit} />
+                  </>
+                )}
+              </Typography.Text>
+            </Descriptions.Item>
+          </Descriptions>
+        </Card>
+      )}
+
       <Card title={t('clients.orders')}>
         {client.orders.length === 0 ? (
           <Empty description={t('clients.noOrders')} />

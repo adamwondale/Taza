@@ -19,7 +19,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 7: P06 - Materials & Allocation** - Order `MaterialRequirement` lines, deadlock-free atomic reservations, derived `MaterialStatus`, oldest-deadline-first auto-allocation, and client material receipts (completed 2026-12-21)
 - [x] **Phase 8: P07 - Samples & Gate 2** - Floor-routed sample tickets (`2F`/`6F`), mobile floor queue (`360x640`), sample photo evidence, sample-stage stock issue, and Gate 2 client approval/loopback/skip (completed 2026-12-21)
 - [x] **Phase 9: P08 - Mass Production** - Second Manager authorization gate, atomic bulk stock issue, daily good/waste output logging (per-size for garments), completion & SM override (completed 2026-12-22)
-- [ ] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds
+- [x] **Phase 10: P09 - Billing & Payments** - Deposit/final invoices, immutable `Payment` rows + reversals, cheque clearing lifecycle, credit authorization, real `IDepositPolicy`, auto-ready-for-delivery, and refunds (completed 2026-12-23)
 - [ ] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup
 - [ ] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings
 - [ ] **Phase 13: P12 - Dashboards, Reports & Audit** - Role dashboards, 11 XLSX/PDF/JSON reports gated by `prices.view`, bilingual Amharic/English Quotation & Delivery Note PDFs, linked orders, and `AuditLog` viewer
@@ -203,7 +203,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   2. Cheque status transitions (`Received` → `Deposited` → `Cleared` or `Bounced`) ensure only `Cleared` cheques count toward `Paid` (bounced cheques reopen balance and notify Accountant/SM), while real `IDepositPolicy` gates `start-design` and `authorize-mass-production`.
   3. `SecondManager` can authorize credit (`CreditAuthorization`) with overdue ageing tracked on the Receivables view; `ProductionCompleted` + (`Paid` or `CreditAuthorized`) triggers `auto-ready-for-delivery`; client balances and `RefundDue` decisions update accurately; and designers/floor roles remain completely blocked from all money data (`AT-12`).
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [10-01 Domain: Billing Entities, PaymentRules, DepositPolicy & Gates](phases/10-p09-billing-payments/10-01-PLAN.md)
+- [x] [10-02 Billing API, Real DepositPolicy Wiring, Alerts & Seed](phases/10-p09-billing-payments/10-02-PLAN.md)
+- [x] [10-03 Billing Tab, Receivables, Client Balances & 4-Viewport E2E](phases/10-p09-billing-payments/10-03-PLAN.md)
 
 ### Phase 11: P10 - Delivery & Closure
 
@@ -282,7 +285,7 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 7. P06 - Materials & Allocation | 3/3 | Complete | 2026-12-21 |
 | 8. P07 - Samples & Gate 2 | 3/3 | Complete | 2026-12-21 |
 | 9. P08 - Mass Production | 3/3 | Complete | 2026-12-22 |
-| 10. P09 - Billing & Payments | 0/0 | Not started | - |
+| 10. P09 - Billing & Payments | 3/3 | Complete | 2026-12-23 |
 | 11. P10 - Delivery & Closure | 0/0 | Not started | - |
 | 12. P11 - Notifications | 0/0 | Not started | - |
 | 13. P12 - Dashboards, Reports & Audit | 0/0 | Not started | - |

@@ -37,7 +37,10 @@ public sealed class ClientsHandlersTests
         var repo = new FakeClientRepository();
         var client = Client.Create("Abebe Printing Buyer", ClientType.Company, ["0911000001"]).Value;
         await repo.AddAsync(client);
-        var handler = new GetClientHandler(TestCurrentUser.For(Role.FirstManager), repo);
+        var handler = new GetClientHandler(
+            TestCurrentUser.For(Role.FirstManager),
+            repo,
+            new FakeBillingRepository(new FakeOrderRepository()));
 
         var result = await handler.HandleAsync(new GetClientQuery(client.Id));
 

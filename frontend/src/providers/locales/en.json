@@ -27,6 +27,7 @@
     "stock": "Stock",
     "suppliers": "Suppliers",
     "floor": "Floor queue",
+    "receivables": "Receivables",
     "users": "Users",
     "profile": "Profile"
   },
@@ -376,7 +377,8 @@
     "quotation": "Quotation",
     "tabs": {
       "overview": "Overview",
-      "materials": "Materials"
+      "materials": "Materials",
+      "billing": "Billing"
     },
     "materials": {
       "title": "Material requirements",
@@ -745,6 +747,114 @@
     "STOCK_NEGATIVE_NOT_ALLOWED": "Stock balance cannot go below zero.",
     "STOCK_DAMAGE_NOT_PENDING": "This damage request has already been decided.",
     "STOCK_TRANSFER_NOT_PENDING": "This transfer has already been received.",
-    "CONCURRENCY_CONFLICT": "This order was updated by someone else. Reload and try again."
+    "CONCURRENCY_CONFLICT": "This order was updated by someone else. Reload and try again.",
+    "PAYMENT_FINAL_INVOICE_LOCKED": "Final invoice can only be created once production is completed.",
+    "PAYMENT_FINAL_INVOICE_EXISTS": "A final invoice already exists for this order.",
+    "PAYMENT_INVOICE_TOTAL_EXCEEDED": "Total invoiced amount cannot exceed the order total.",
+    "PAYMENT_EXCEEDS_BALANCE": "Payment amount exceeds the collectable balance.",
+    "PAYMENT_REASON_REQUIRED": "A reason is required for this action.",
+    "PAYMENT_CHEQUE_INVALID_STATUS": "This cheque status transition is not allowed.",
+    "PAYMENT_CREDIT_EXCEEDS_BALANCE": "Authorized credit cannot exceed the remaining order balance.",
+    "PAYMENT_CREDIT_LIMIT_EXCEEDED": "This credit amount exceeds the client's credit limit.",
+    "PAYMENT_IMMUTABLE": "Payments cannot be edited or deleted. Record a reversal instead."
+  },
+  "billing": {
+    "title": "Billing and payments",
+    "summary": "Payment summary",
+    "orderTotal": "Order total",
+    "paid": "Paid",
+    "pendingCheques": "Pending cheques",
+    "balance": "Balance",
+    "collectable": "Collectable",
+    "paymentStatus": "Payment status",
+    "invoices": "Invoices",
+    "noInvoices": "No invoices created yet.",
+    "createInvoice": "Create invoice",
+    "invoiceCreated": "Invoice created",
+    "invoiceType": "Invoice type",
+    "invoiceTypes": {
+      "deposit": "Deposit",
+      "final": "Final"
+    },
+    "amount": "Amount",
+    "vatAmount": "VAT amount",
+    "withholdingAmount": "Withholding amount",
+    "fiscalReceiptNo": "Fiscal receipt no.",
+    "createdBy": "Created by",
+    "createdAt": "Created at",
+    "payments": "Payments",
+    "noPayments": "No payments recorded yet.",
+    "recordPayment": "Record payment",
+    "paymentRecorded": "Payment recorded",
+    "method": "Method",
+    "methods": {
+      "cash": "Cash",
+      "bankTransfer": "Bank transfer",
+      "cheque": "Cheque"
+    },
+    "reference": "Reference",
+    "bankName": "Bank name",
+    "chequeNo": "Cheque number",
+    "receivedAt": "Received at",
+    "reversal": "Reversal",
+    "reversePayment": "Reverse payment",
+    "paymentReversed": "Payment reversed",
+    "reverseReason": "Reason for reversal",
+    "reverseReasonPlaceholder": "Enter why this payment is being reversed",
+    "chequeStatus": "Cheque status",
+    "chequeStatuses": {
+      "received": "Received",
+      "deposited": "Deposited",
+      "cleared": "Cleared",
+      "bounced": "Bounced"
+    },
+    "chequeHistory": "Cheque history",
+    "updateChequeStatus": "Update cheque status",
+    "chequeStatusUpdated": "Cheque status updated",
+    "chequeBounceReason": "Bounce reason",
+    "chequeBounceReasonPlaceholder": "Enter reason (e.g. Insufficient funds)",
+    "chequeNextStatus": "Next status",
+    "credit": "Credit authorization",
+    "authorizeCredit": "Authorize credit",
+    "creditAuthorized": "Credit authorized",
+    "creditAmount": "Credit amount",
+    "creditDueDate": "Due date",
+    "creditNote": "Note",
+    "authorizedBy": "Authorized by",
+    "refundDecision": "Refund decision",
+    "refundDecisionTitle": "Cancelled order refund decision",
+    "refundDecisionSaved": "Refund decision recorded",
+    "refundDecisions": {
+      "refund": "Refund",
+      "retain": "Retain"
+    },
+    "decision": "Decision",
+    "reason": "Reason",
+    "refundPayment": "Refund payment (optional)",
+    "noRefundPayment": "None",
+    "decidedBy": "Decided by",
+    "clientSummary": "Billing summary",
+    "clientBilled": "Total billed",
+    "clientPaid": "Total paid",
+    "clientOutstanding": "Outstanding",
+    "clientCreditExposure": "Credit exposure",
+    "validation": {
+      "amountPositive": "Enter an amount greater than 0.",
+      "referenceRequired": "Reference is required.",
+      "fiscalReceiptRequired": "Fiscal receipt number is required.",
+      "reasonRequired": "Reason is required.",
+      "dueDateRequired": "Due date is required."
+    }
+  },
+  "receivables": {
+    "title": "Receivables",
+    "empty": "No credit receivables found.",
+    "order": "Order",
+    "client": "Client",
+    "creditAmount": "Credit amount",
+    "balance": "Balance",
+    "dueDate": "Due date",
+    "status": "Status",
+    "overdue": "Overdue"
   }
 }

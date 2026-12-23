@@ -55,9 +55,19 @@ public sealed record ClientDetailDto(
     [property: PriceField] decimal? CreditLimit,
     string? Notes,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<ClientOrderSummaryDto> Orders)
+    IReadOnlyList<ClientOrderSummaryDto> Orders,
+    [property: PriceField] decimal? TotalBilled = null,
+    [property: PriceField] decimal? TotalPaid = null,
+    [property: PriceField] decimal? Outstanding = null,
+    [property: PriceField] decimal? CreditExposure = null)
 {
-    public static ClientDetailDto From(Client client, IReadOnlyList<ClientOrderSummaryDto>? orders = null) => new(
+    public static ClientDetailDto From(
+        Client client,
+        IReadOnlyList<ClientOrderSummaryDto>? orders = null,
+        decimal? totalBilled = null,
+        decimal? totalPaid = null,
+        decimal? outstanding = null,
+        decimal? creditExposure = null) => new(
         client.Id,
         client.Name,
         client.Type,
@@ -71,7 +81,11 @@ public sealed record ClientDetailDto(
         client.CreditLimit,
         client.Notes,
         client.CreatedAt,
-        orders ?? []);
+        orders ?? [],
+        totalBilled,
+        totalPaid,
+        outstanding,
+        creditExposure);
 }
 
 public sealed record DuplicateClientMatch(Guid Id, string Name, string MatchedOn);

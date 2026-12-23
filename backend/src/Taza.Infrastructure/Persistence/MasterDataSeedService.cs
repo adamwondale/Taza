@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SkiaSharp;
 using Taza.Application.Features.Orders;
 using Taza.Application.Files;
+using Taza.Domain.Billing;
 using Taza.Domain.Clients;
 using Taza.Domain.Common;
 using Taza.Domain.Files;
@@ -60,6 +61,7 @@ public sealed class MasterDataSeedService(
             "order-design-approved-mixed" => await SeedOrderDesignApprovedMixedAsync(cancellationToken),
             "order-sample-approved-ready" => await SeedOrderSampleApprovedReadyAsync(cancellationToken),
             "order-sample-approved-mixed" => await SeedOrderSampleApprovedMixedAsync(cancellationToken),
+            "order-production-completed-unpaid" => await SeedOrderProductionCompletedUnpaidAsync(cancellationToken),
             _ => null,
         };
     }
@@ -822,5 +824,120 @@ public sealed class MasterDataSeedService(
         item.SetReorderLevel(locationId, reorderLevel);
         db.Items.Add(item);
         return item;
+    }
+
+    private async Task<object> SeedOrderProductionCompletedUnpaidAsync(CancellationToken cancellationToken)
+    {
+        const string title = "Production Completed Unpaid Seed";
+        var client = await EnsureClientBasicAsync(cancellationToken);
+        var existing = await db.Orders
+            .FirstOrDefaultAsync(x => x.ClientId == client.Id && x.Title == title, cancellationToken);
+        if (existing is not null)
+        {
+            return new
+            {
+                clientId = client.Id,
+                orderId = existing.Id,
+                orderNo = existing.OrderNo,
+            };
+        }
+
+        var fmId = await ResolveUserIdAsync("fm", cancellationToken);
+        var smId = await ResolveUserIdAsync("sm", cancellationToken);
+        var designerId = await ResolveUserIdAsync("designer1", cancellationToken);
+        var accountantId = await ResolveUserIdAsync("accountant", cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var today = timeProvider.GetAddisAbabaToday();
+
+        var orderNo = await orderNumbers.NextAsync(cancellationToken);
+        var order = Order.Create(
+            orderNo,
+            client.Id,
+            title,
+            new OrderSpecifications("1000 brochures A4 matte", null),
+            today.AddDays(7),
+            PaymentTerms.Deposit,
+            [new OrderLineInput(OrderLineKind.Print, "A4 Brochure", 1000m, "piece", 50.00m)],
+            smId,
+            now,
+            OrderPriority.Normal,
+            sampleRequired: true,
+            depositPercent: 50,
+            depositGate: DepositGate.BeforeProduction,
+            discount: 0m).Value;
+
+        var fileId = Guid.CreateVersion7();
+        var storedFile = StoredFile.Create(
+            "proof-p09.png",
+            "image/png",
+            100,
+            $"files/{now:yyyy/MM}/{fileId:N}.png",
+            null,
+            designerId,
+            now,
+            order.Id,
+            fileId).Value;
+
+        db.Orders.Add(order);
+        db.StoredFiles.Add(storedFile);
+
+        order.Apply("start-design", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(1), DesignerId: designerId, DepositSatisfied: true));
+        order.Apply("upload-proof", new OrderActionContext(Role.Designer, designerId, now.AddMinutes(2), FileIds: [storedFile.Id]));
+        order.Apply("mark-proof-shared", new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(3), ShareChannel: ShareChannel.Telegram));
+        order.Apply("log-design-decision", new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(4), Decision: ClientDecision.Approved, ClientContact: "Abebe"));
+        order.Apply("auto-start-sample", new OrderActionContext(Role.FirstManager, fmId, now.AddMinutes(4)));
+        order.Apply("mark-sample-ready", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(5), TicketFloor: 2, TicketHasPhoto: true, IsTicketAssignedToActor: true, AllSampleTicketsReady: true));
+        order.Apply("mark-sample-presented", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(6)));
+        order.Apply("log-sample-decision", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(7), Decision: ClientDecision.Approved));
+        order.SetMaterialStatus(MaterialStatus.External);
+        var authMass = order.Apply("authorize-mass-production", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(8), DepositSatisfied: true));
+        if (!authMass.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to authorize mass production for seed order-production-completed-unpaid: {authMass.Error?.Code} (status={order.Status})");
+        }
+        var completed = order.Apply("report-production-complete", new OrderActionContext(Role.SecondManager, smId, now.AddMinutes(9), AllMassTicketsCompleted: true));
+        if (!completed.IsSuccess)
+        {
+            throw new InvalidOperationException($"Failed to seed order-production-completed-unpaid: {completed.Error?.Code} (status={order.Status})");
+        }
+
+        var depositInvoice = Invoice.Create(
+            order.Id,
+            order.Status,
+            order.TotalAmount,
+            [],
+            InvoiceType.Deposit,
+            25_000.00m,
+            0m,
+            0m,
+            "FS-DEP-001",
+            accountantId,
+            now.AddMinutes(10)).Value;
+
+        var depositPayment = Payment.CreateReceipt(
+            order.Id,
+            25_000.00m,
+            order.TotalAmount,
+            PaymentMethod.Cash,
+            "DEP-SEED-001",
+            null,
+            null,
+            now.AddMinutes(10),
+            null,
+            accountantId,
+            now.AddMinutes(10)).Value;
+
+        order.SetPaymentStatus(PaymentStatus.Partial);
+
+        db.Invoices.Add(depositInvoice);
+        db.Payments.Add(depositPayment);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return new
+        {
+            clientId = client.Id,
+            orderId = order.Id,
+            orderNo = order.OrderNo,
+        };
     }
 }

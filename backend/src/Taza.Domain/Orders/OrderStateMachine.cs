@@ -542,7 +542,7 @@ public static class OrderStateMachine
                     }
 
                     if (!guard.DepositSatisfied
-                        && order.PaymentTerms == PaymentTerms.Deposit
+                        && order.PaymentTerms is not (PaymentTerms.OnDelivery or PaymentTerms.Credit)
                         && order.DepositGate == DepositGate.BeforeProduction)
                     {
                         return new DomainError(
@@ -618,6 +618,21 @@ public static class OrderStateMachine
                 EmitEvents: static (order, ctx) => ctx.AllMassTicketsCompleted
                     ? [new ProductionCompletedEvent(order.Id, ctx.UserId, ctx.At)]
                     : []),
+
+            new ActiveRule(
+                Action: "auto-ready-for-delivery",
+                CanApplyFrom: static order =>
+                    order.Status == OrderStatus.ProductionCompleted
+                    && order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.CreditAuthorized,
+                AllowedRoles: Transitions["auto-ready-for-delivery"].AllowedRoles,
+                EvaluateStateGuard: null,
+                EvaluateInputGuard: null,
+                ExecuteSideEffects: null,
+                ComputeTarget: static (_, ctx) => (
+                    OrderStatus.ReadyForDelivery,
+                    null,
+                    string.IsNullOrWhiteSpace(ctx.Notes) ? null : ctx.Notes.Trim()),
+                IsSystemAction: true),
 
             new ActiveRule(
                 Action: "hold",

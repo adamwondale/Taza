@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
+using Taza.Application.Features.Billing;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Materials;
@@ -73,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IMaterialRepository, MaterialRepository>();
         services.AddScoped<ITicketRepository, TicketRepository>();
+        services.AddScoped<IBillingRepository, BillingRepository>();
         services.AddScoped<IOrderYearSequence, PostgresOrderYearSequence>();
         services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
