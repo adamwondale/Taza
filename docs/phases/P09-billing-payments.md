@@ -14,7 +14,7 @@
 | T09-04 | PaymentRules | Pure domain: `Paid = Σ counted payments` (cash, transfer, cleared cheques, minus reversals); `Pending = Σ cheques Received or Deposited`; `Balance = Total − Paid`; `Collectable = Balance − Pending` (a pending cheque holds its amount so it cannot be collected twice; a bounce releases it); status Unpaid/Partial/Paid; CreditAuthorized when credit exists and not paid; Overdue when credit due date passed and balance > 0; RefundDue on cancelled with money received and no decision |
 | T09-05 | Deposit policy (real) | `IDepositPolicy`: FullUpfront needs 100%, Deposit needs `DepositPercent` of total, counted payments only |
 | T09-06 | Credit | `POST /api/orders/{id}/credit {amount, dueDate, note}` (SM). Amount ≤ order Balance (`PAYMENT_CREDIT_EXCEEDS_BALANCE`). Client credit exposure = Σ Balance of the client's other orders that are CreditAuthorized or Overdue (open or closed); if the client has a CreditLimit, exposure + amount ≤ CreditLimit (`PAYMENT_CREDIT_LIMIT_EXCEEDED`). No CreditLimit set = no limit check (see open questions) |
-| T09-07 | Ready for delivery | After any payment/credit change, if order is ProductionCompleted and status Paid or CreditAuthorized → system `auto-ready-for-delivery` |
+| T09-07 | Ready for delivery | After any payment/credit change or production completion, if order is ProductionCompleted and status Paid or CreditAuthorized → system `auto-ready-for-delivery` |
 | T09-08 | Cancel money decision | `POST /api/orders/{id}/refund-decision {refund|retain, reason, refundPaymentId?}` (Accountant) |
 | T09-09 | Client balances | Client show: total billed, total paid, outstanding, credit exposure vs credit limit |
 | T09-10 | Seed | `order-production-completed-unpaid` |

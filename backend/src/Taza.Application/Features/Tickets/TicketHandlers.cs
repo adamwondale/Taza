@@ -1,5 +1,6 @@
 using Taza.Application.Common.Auth;
 using Taza.Application.Common.Behaviors;
+using Taza.Application.Features.Billing;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
@@ -791,7 +792,8 @@ public sealed class ReportProductionCompleteHandler(
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider,
     NotificationDispatcher? notificationDispatcher = null,
-    INotificationPusher? notificationPusher = null)
+    INotificationPusher? notificationPusher = null,
+    IBillingRepository? billing = null)
 {
     public async Task<Result<TicketDto>> HandleAsync(
         ReportProductionCompleteCommand command,
@@ -882,6 +884,7 @@ public sealed class ReportProductionCompleteHandler(
             }
 
             IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> completedPushes = [];
+            var readyPushes = new List<(Guid UserId, NotificationPushDto Payload)>();
             if (applied.Value.OfType<ProductionCompletedEvent>().Any())
             {
                 if (notificationDispatcher is not null)
@@ -916,6 +919,20 @@ public sealed class ReportProductionCompleteHandler(
                         await notifications.AddRangeAsync(records, ct);
                     }
                 }
+
+                if (billing is not null)
+                {
+                    await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(
+                        order,
+                        billing,
+                        role,
+                        actorId,
+                        now,
+                        timeProvider.GetAddisAbabaToday(),
+                        ct,
+                        notificationDispatcher,
+                        readyPushes);
+                }
             }
 
             try
@@ -928,6 +945,10 @@ public sealed class ReportProductionCompleteHandler(
             }
 
             await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], completedPushes, ct);
+            if (readyPushes.Count > 0)
+            {
+                await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], readyPushes, ct);
+            }
 
             var dto = await TicketHandlerSupport.BuildDtoAsync(ticket, order, orders, files, materials, ct, tickets);
             return Result.Success(dto);

@@ -784,4 +784,108 @@ test.describe('P09 Billing and Payments', () => {
     });
     await expectProblem(excess, 409, 'PAYMENT_INVOICE_TOTAL_EXCEEDED');
   });
+
+  test('E2E-09-16 fullUpfront order paid before production goes to delivered and closed @P09', async ({ request }) => {
+    const clientSeed = (await seed(request, 'client-basic')) as { clientId: string };
+    const smHeaders = await apiAs(request, 'sm');
+    const fmHeaders = await apiAs(request, 'fm');
+    const accHeaders = await apiAs(request, 'accountant');
+    const printLeadHeaders = await apiAs(request, 'printlead');
+
+    const order = await createOrderApi(request, {
+      clientId: clientSeed.clientId,
+      title: 'Full Upfront Auto-Ready Test',
+      paymentTerms: 'fullUpfront',
+      depositGate: 'beforeDesign',
+      unitPrice: 200,
+      quantity: 100, // total 20,000
+      sampleRequired: true,
+    });
+
+    // Accountant records full upfront payment BEFORE production starts.
+    const payRes = await request.post(`/api/orders/${order.id}/payments`, {
+      headers: accHeaders,
+      data: { amount: 20000, method: 'cash', reference: 'FULL-UPFRONT-1' },
+    });
+    expect(payRes.status()).toBe(200);
+
+    // Advance order through design approval and skip sample.
+    await advanceOrderToSampleApproved(request, order.id);
+
+    // Set client-supplied material and mark received so authorization is unblocked.
+    const matRes = await request.put(`/api/orders/${order.id}/materials`, {
+      headers: smHeaders,
+      data: {
+        lines: [
+          {
+            orderLineId: order.lines[0].id,
+            description: 'Client supplied paper',
+            quantity: 10,
+            unit: 'pack',
+            source: 'client',
+            stage: 'production',
+          },
+        ],
+      },
+    });
+    expect(matRes.status()).toBe(200);
+    const matBody = (await matRes.json()) as { lines: Array<{ id: string }> };
+    const rcptRes = await request.post(`/api/orders/${order.id}/materials/${matBody.lines[0].id}/receipts`, {
+      headers: smHeaders,
+      data: { qtyReceived: 10, conditionNote: 'Good' },
+    });
+    expect(rcptRes.status()).toBe(200);
+
+    const readyToAuth = await getOrder(request, order.id, 'sm');
+    const authRes = await request.post(`/api/orders/${order.id}/actions/authorize-mass-production`, {
+      headers: smHeaders,
+      data: { rowVersion: readyToAuth.rowVersion },
+    });
+    expect(authRes.status()).toBe(200);
+
+    const ticketsRes = await request.get(`/api/tickets?orderId=${order.id}`, { headers: printLeadHeaders });
+    expect(ticketsRes.status()).toBe(200);
+    const tickets = (await ticketsRes.json()) as { items?: Array<{ id: string; type: string; status: string }>; } | Array<{ id: string; type: string; status: string }>;
+    const ticketList = Array.isArray(tickets) ? tickets : (tickets.items ?? []);
+    const massTicket = ticketList.find((t) => t.type.toLowerCase() === 'mass');
+    expect(massTicket).toBeDefined();
+
+    const startRes = await request.post(`/api/tickets/${massTicket!.id}/status`, {
+      headers: printLeadHeaders,
+      data: { status: 'inProgress' },
+    });
+    expect(startRes.status()).toBe(200);
+
+    const outRes = await request.post(`/api/tickets/${massTicket!.id}/outputs`, {
+      headers: printLeadHeaders,
+      data: { goodQty: 100, wasteQty: 0 },
+    });
+    expect(outRes.status()).toBe(200);
+
+    const completeRes = await request.post(`/api/tickets/${massTicket!.id}/complete`, {
+      headers: printLeadHeaders,
+      data: { extraIssued: [], returned: [] },
+    });
+    expect(completeRes.status()).toBe(200);
+
+    // Must auto-advance straight to readyForDelivery (not stay stuck in productionCompleted).
+    const afterComplete = await getOrder(request, order.id, 'fm');
+    expect(afterComplete.status).toBe('readyForDelivery');
+    expect(afterComplete.paymentStatus).toBe('paid');
+
+    const lineId = afterComplete.lines[0]!.id;
+    const deliveryRes = await request.post(`/api/orders/${order.id}/actions/record-delivery`, {
+      headers: fmHeaders,
+      data: {
+        receiverName: 'Abebe Bekele',
+        receiverPhone: '0911223344',
+        lines: [{ orderLineId: lineId, quantity: 100 }],
+        rowVersion: afterComplete.rowVersion,
+      },
+    });
+    expect(deliveryRes.status()).toBe(200);
+
+    const closed = await getOrder(request, order.id, 'fm');
+    expect(closed.status).toBe('deliveredAndClosed');
+  });
 });
