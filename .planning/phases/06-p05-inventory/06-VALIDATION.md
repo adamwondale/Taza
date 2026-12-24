@@ -1,10 +1,11 @@
 ---
 phase: "6"
 slug: "p05-inventory"
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: "2026-12-19"
+validated: "2026-12-24"
 ---
 
 # Phase 6 — Validation Strategy
@@ -140,10 +141,10 @@ created: "2026-12-19"
 
 ## Validation Sign-Off
 
-- [ ] All tasks have `<automated>` verify and TDD Wave 0 test files defined
-- [ ] Sampling continuity: every task ends with an automated verify command
-- [ ] All 10 spec tasks (`T05-01`..`10`), 21 backend unit tests (`UT-05-01`..`21`), 11 E2E tests (`E2E-05-01`..`11`), and 12 `data-testid`s mapped explicitly
-- [ ] No watch-mode flags
-- [ ] `nyquist_compliant: true` set after execution verification passes
+- [x] All tasks have `<automated>` verify and TDD Wave 0 test files defined
+- [x] Sampling continuity: every task ends with an automated verify command
+- [x] All 10 spec tasks (`T05-01`..`10`), 21 backend unit tests (`UT-05-01`..`21`), 11 E2E tests (`E2E-05-01`..`11`), and 12 `data-testid`s mapped explicitly
+- [x] No watch-mode flags
+- [x] `nyquist_compliant: true` set after execution verification passes
 
-**Approval:** draft
+**Approval:** validated (2026-12-24 — `Phase=P05` `21/21` unit tests passing, `38/38` `p05-inventory.spec.ts` E2E passing across all 4 viewports inside `task-1799`)
