@@ -9,6 +9,7 @@ using Taza.Application.Common.Behaviors;
 using Taza.Application.Common.Interfaces;
 using Taza.Application.Features.Billing;
 using Taza.Application.Features.Clients;
+using Taza.Application.Features.Import;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
@@ -101,6 +102,7 @@ public static class DependencyInjection
         services.AddSingleton<IDeliveryNotePdfGenerator, DeliveryNotePdfGenerator>();
         services.AddSingleton<IXlsxReportExporter, XlsxReportExporter>();
         services.AddSingleton<IPdfReportExporter, PdfReportExporter>();
+        services.AddScoped<IImportSpreadsheetReader, ClosedXmlImportReader>();
         services.AddScoped<IMaterialRepository, MaterialRepository>();
         services.AddScoped<ITicketRepository, TicketRepository>();
         services.AddScoped<IBillingRepository, BillingRepository>();

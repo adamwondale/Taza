@@ -70,6 +70,20 @@ if (!builder.Environment.IsEnvironment("Testing") && builder.Configuration.GetVa
     builder.Services.AddHangfireServer();
 }
 builder.Services.AddTazaAuth();
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        if (allowedOrigins.Length > 0)
+        {
+            policy.WithOrigins(allowedOrigins)
+                .AllowCredentials()
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        }
+    });
+});
 if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
 {
     builder.Services.PostConfigure<JwtOptions>(options =>
@@ -100,6 +114,10 @@ builder.Services.AddOptions<JsonOptions>()
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+var enableHsts = builder.Configuration.GetValue(
+    "Security:EnableHsts",
+    !app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"));
+app.UseMiddleware<SecurityHeadersMiddleware>(enableHsts);
 
 app.UseStatusCodePages(async statusCodeContext =>
 {
@@ -173,6 +191,7 @@ if (builder.Configuration.GetValue("Database:MigrateOnStartup", true))
     }
 }
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -187,6 +206,7 @@ app.MapOrdersEndpoints();
 app.MapMaterialsEndpoints();
 app.MapTicketsEndpoints();
 app.MapFilesEndpoints();
+app.MapImportEndpoints();
 app.MapStockEndpoints();
 app.MapBillingEndpoints();
 app.MapNotificationsEndpoints();
@@ -201,6 +221,11 @@ app.MapTestSupportEndpoints(app.Environment);
 
 if (!app.Environment.IsEnvironment("Testing") && builder.Configuration.GetValue("Hangfire:Enabled", true))
 {
+    app.UseHangfireDashboard("/hangfire", new DashboardOptions
+    {
+        Authorization = [new SecondManagerHangfireAuthFilter()],
+    });
+
     TimeZoneInfo eatZone;
     try
     {

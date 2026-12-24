@@ -71,13 +71,13 @@
     {
       "number": "14",
       "name": "P13 - Hardening & Go-Live",
-      "status": "pending"
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-plan-phase 14",
-    "label": "Plan Phase 14 (P13 - Hardening & Go-Live)",
-    "reason": "Phase 13 (P12 - Dashboards, Reports & Audit) is complete and verified"
+    "command": "/gsd-audit-milestone",
+    "label": "Audit Milestone / Go-Live Sign-Off",
+    "reason": "All 14 phases (P00–P13) are complete and verified"
   },
-  "updated_at": "2026-12-23T14:02:00.000Z"
+  "updated_at": "2026-12-24T03:45:00.000Z"
 }

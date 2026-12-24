@@ -9,6 +9,12 @@ internal sealed class StockRepository(TazaDbContext db) : IStockRepository
     public Task<Item?> FindItemByIdAsync(Guid itemId, CancellationToken cancellationToken = default) =>
         db.Items.AsNoTracking().SingleOrDefaultAsync(x => x.Id == itemId, cancellationToken);
 
+    public Task<Item?> FindItemByCodeAsync(string itemCode, CancellationToken cancellationToken = default)
+    {
+        var normalized = itemCode.Trim().ToUpperInvariant();
+        return db.Items.AsNoTracking().SingleOrDefaultAsync(x => x.Code == normalized, cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, Item>> GetItemsByIdsAsync(
         IReadOnlyCollection<Guid> itemIds,
         CancellationToken cancellationToken = default)

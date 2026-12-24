@@ -23,7 +23,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 11: P10 - Delivery & Closure** - Partial/full delivery logging with signed-note photo, early SM closure, `ORDER_LOCKED` immutability, and full cancellation cleanup (completed 2026-12-23)
 - [x] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings (completed 2026-12-23)
 - [x] **Phase 13: P12 - Dashboards, Reports & Audit** - Role dashboards, 11 XLSX/PDF/JSON reports gated by `prices.view`, bilingual Amharic/English Quotation & Delivery Note PDFs, linked orders, and `AuditLog` viewer (completed 2026-12-23)
-- [ ] **Phase 14: P13 - Hardening & Go-Live** - Excel opening data import, `vite-plugin-pwa` mobile shell, backup/restore rehearsal, security/Hangfire hardening, and full `AT-01`..`AT-14` 4-viewport acceptance suite
+- [x] **Phase 14: P13 - Hardening & Go-Live** - Excel opening data import, `vite-plugin-pwa` mobile shell, backup/restore rehearsal, security/Hangfire hardening, and full `AT-01`..`AT-14` 4-viewport acceptance suite (completed 2026-12-24)
 
 ## Phase Details
 
@@ -276,7 +276,10 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
   3. Production Docker Compose enforces HTTPS/HSTS, CSP/nosniff/frame-ancestors security headers, SM-gated Hangfire dashboard, clean dependency vulnerability audits, p95 < 2s performance at 50k-order scale, and a timed/verified `pg_dump` + MinIO restore rehearsal.
   4. Full `AT-01`..`AT-14` acceptance tests and complete `P00`–`P13` route-crawl horizontal-scroll checks pass across all 4 viewports (`desktop`, `tablet`, `mobile`, `small`) with role manuals in Amharic and English ready for manager sign-off.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+- [x] [14-01 Backend Import, Security Headers, CORS & Hangfire Auth](phases/14-p13-hardening-golive/14-01-PLAN.md)
+- [x] [14-02 PWA, Nginx, Prod Compose, Backups, Perf & Manuals](phases/14-p13-hardening-golive/14-02-PLAN.md)
+- [x] [14-03 Acceptance Suite, Excel Fixtures & Go-Live E2E](phases/14-p13-hardening-golive/14-03-PLAN.md)
 
 ## Progress
 
@@ -298,4 +301,4 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 11. P10 - Delivery & Closure | 3/3 | Complete | 2026-12-23 |
 | 12. P11 - Notifications | 3/3 | Complete | 2026-12-23 |
 | 13. P12 - Dashboards, Reports & Audit | 3/3 | Complete | 2026-12-23 |
-| 14. P13 - Hardening & Go-Live | 0/0 | Not started | - |
+| 14. P13 - Hardening & Go-Live | 3/3 | Complete | 2026-12-24 |

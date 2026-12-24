@@ -804,6 +804,13 @@ internal sealed class FakeStockRepository : IStockRepository
     public Task<Item?> FindItemByIdAsync(Guid itemId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Items.FirstOrDefault(i => i.Id == itemId));
 
+    public Task<Item?> FindItemByCodeAsync(string itemCode, CancellationToken cancellationToken = default)
+    {
+        var normalized = itemCode.Trim();
+        return Task.FromResult(Items.FirstOrDefault(i =>
+            string.Equals(i.Code, normalized, StringComparison.OrdinalIgnoreCase)));
+    }
+
     public Task<IReadOnlyDictionary<Guid, Item>> GetItemsByIdsAsync(
         IReadOnlyCollection<Guid> itemIds,
         CancellationToken cancellationToken = default)

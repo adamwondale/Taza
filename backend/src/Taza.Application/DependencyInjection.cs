@@ -6,6 +6,7 @@ using Taza.Application.Features.Billing;
 using Taza.Application.Features.Clients;
 using Taza.Application.Features.Dashboards;
 using Taza.Application.Features.Files;
+using Taza.Application.Features.Import;
 using Taza.Application.Features.Items;
 using Taza.Application.Features.Materials;
 using Taza.Application.Features.Notifications;
@@ -124,6 +125,8 @@ public static class DependencyInjection
         services.AddScoped<GetDesignerDashboardHandler>();
         services.AddScoped<GetReportHandler>();
         services.AddScoped<LinkOrderHandler>();
+        services.AddScoped<ClientImportHandler>();
+        services.AddScoped<OpeningStockImportHandler>();
         services.AddSingleton<IDepositPolicy, DefaultDepositPolicy>();
         return services;
     }

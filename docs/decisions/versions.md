@@ -62,6 +62,7 @@ Filled in during P00 (task T00-01). Record every package with its exact version 
 | Frontend (dev) | `typescript` | 5.9.3 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend (dev) | `typescript-eslint` | 8.75.0 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend (dev) | `vite` | 8.4.2 | 2026-12-10 | Locked in `frontend/package-lock.json` |
+| Frontend (dev) | `vite-plugin-pwa` | 2.0.0 | 2026-12-23 | Exact pin; app-shell-only PWA with explicit `NetworkOnly` runtimeCaching for `/api/*`, `/hubs/*`, and `/openapi/*` |
 | Frontend (dev) | `vitest` | 5.1.2 | 2026-12-10 | Locked in `frontend/package-lock.json` |
 | Frontend (transitive) | `path-to-regexp` | 8.4.2 | 2026-12-10 | Override for `@ant-design/pro-layout` to use the patched 8.x release |
 | Docker | `.NET SDK / ASP.NET Core` | `10.0` | 2026-12-10 | Official MCR images; API runtime includes Linux fonts and Addis Ababa timezone data |

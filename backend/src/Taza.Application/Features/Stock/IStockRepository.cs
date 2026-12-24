@@ -6,6 +6,8 @@ public interface IStockRepository
 {
     Task<Item?> FindItemByIdAsync(Guid itemId, CancellationToken cancellationToken = default);
 
+    Task<Item?> FindItemByCodeAsync(string itemCode, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyDictionary<Guid, Item>> GetItemsByIdsAsync(
         IReadOnlyCollection<Guid> itemIds,
         CancellationToken cancellationToken = default);
