@@ -244,7 +244,9 @@ public sealed class CreateDamageRequestHandler(
     ICurrentUser currentUser,
     IStockRepository stock,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     private static readonly CreateDamageRequestValidator Validator = new();
 
@@ -296,12 +298,33 @@ public sealed class CreateDamageRequestHandler(
             return Result.Failure<DamageRequestDto>(created.Error!);
         }
 
-        await unitOfWork.WithTransactionAsync(async ct =>
+        var pendingPushes = await unitOfWork.WithTransactionAsync(async ct =>
         {
             await stock.AddDamageRequestAsync(created.Value, ct);
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> pushes = [];
+            if (notificationDispatcher is not null)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.DamageRequestPending,
+                        new RecipientContext(LocationFloor: location.Floor),
+                        new NotificationTemplateContext(
+                            ItemCode: item.Code,
+                            LocationName: location.Code,
+                            Detail: $"Damage request for {item.Code} at {location.Code} ({command.Quantity:0.###} {item.Unit}) is awaiting approval."),
+                        EntityType: "DamageRequest",
+                        EntityId: created.Value.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.DamageRequestPending}:{created.Value.Id}",
+                        PersistInAppImmediately: true),
+                    ct);
+                pushes = dispatched.KeyedPushes;
+            }
+
             await unitOfWork.SaveChangesAsync(ct);
-            return true;
+            return pushes;
         }, cancellationToken);
+
+        await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], pendingPushes, cancellationToken);
 
         var userNames = await stock.GetUserNamesAsync([actorId], cancellationToken);
         return Result.Success(ToDto(created.Value, item, location, userNames));

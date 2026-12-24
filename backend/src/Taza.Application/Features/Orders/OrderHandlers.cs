@@ -4,12 +4,14 @@ using Taza.Application.Common.Models;
 using Taza.Application.Features.Billing;
 using Taza.Application.Features.Files;
 using Taza.Application.Features.Materials;
+using Taza.Application.Features.Notifications;
 using Taza.Application.Features.Stock;
 using Taza.Application.Features.Tickets;
 using Taza.Application.Files;
 using Taza.Domain.Billing;
 using Taza.Domain.Common;
 using Taza.Domain.Inventory;
+using Taza.Domain.Notifications;
 using Taza.Domain.Orders;
 
 namespace Taza.Application.Features.Orders;
@@ -181,7 +183,8 @@ internal static class OrderHandlerSupport
         IDepositPolicy depositPolicy,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IBillingRepository? billing = null)
     {
         if (!currentUser.HasPermission(permission)
             || currentUser.UserId is not { } actorId
@@ -228,7 +231,8 @@ internal static class OrderHandlerSupport
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -241,7 +245,10 @@ public sealed class CreateOrderHandler(
     IDepositPolicy depositPolicy,
     IOrderNumberGenerator orderNumbers,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         CreateOrderCommand command,
@@ -299,7 +306,24 @@ public sealed class CreateOrderHandler(
             }
 
             await orders.AddAsync(created.Value, ct);
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> createdPushes = [];
+            if (notificationDispatcher is not null)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.OrderCreated,
+                        new RecipientContext(),
+                        new NotificationTemplateContext(OrderId: created.Value.Id, OrderNo: created.Value.OrderNo),
+                        EntityType: "order",
+                        EntityId: created.Value.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.OrderCreated}:{created.Value.Id}",
+                        PersistInAppImmediately: true),
+                    ct);
+                createdPushes = dispatched.KeyedPushes;
+            }
+
             await unitOfWork.SaveChangesAsync(ct);
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], createdPushes, ct);
 
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 created.Value,
@@ -308,7 +332,8 @@ public sealed class CreateOrderHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -320,7 +345,8 @@ public sealed class UpdateOrderHandler(
     IFileRepository files,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         UpdateOrderCommand command,
@@ -400,7 +426,8 @@ public sealed class UpdateOrderHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -496,7 +523,8 @@ public sealed class HoldOrderHandler(
     IFileRepository files,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null)
 {
     public Task<Result<OrderDetailDto>> HandleAsync(
         HoldOrderCommand command,
@@ -513,7 +541,8 @@ public sealed class HoldOrderHandler(
             depositPolicy,
             unitOfWork,
             timeProvider,
-            cancellationToken);
+            cancellationToken,
+            billing);
 }
 
 public sealed class ResumeOrderHandler(
@@ -522,7 +551,8 @@ public sealed class ResumeOrderHandler(
     IFileRepository files,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null)
 {
     public Task<Result<OrderDetailDto>> HandleAsync(
         ResumeOrderCommand command,
@@ -539,7 +569,8 @@ public sealed class ResumeOrderHandler(
             depositPolicy,
             unitOfWork,
             timeProvider,
-            cancellationToken);
+            cancellationToken,
+            billing);
 }
 
 public sealed class CancelOrderHandler(
@@ -626,7 +657,10 @@ public sealed class DuplicateOrderHandler(
     IDepositPolicy depositPolicy,
     IOrderNumberGenerator orderNumbers,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         DuplicateOrderCommand command,
@@ -681,7 +715,24 @@ public sealed class DuplicateOrderHandler(
             }
 
             await orders.AddAsync(created.Value, ct);
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> createdPushes = [];
+            if (notificationDispatcher is not null)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.OrderCreated,
+                        new RecipientContext(),
+                        new NotificationTemplateContext(OrderId: created.Value.Id, OrderNo: created.Value.OrderNo),
+                        EntityType: "order",
+                        EntityId: created.Value.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.OrderCreated}:{created.Value.Id}",
+                        PersistInAppImmediately: true),
+                    ct);
+                createdPushes = dispatched.KeyedPushes;
+            }
+
             await unitOfWork.SaveChangesAsync(ct);
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], createdPushes, ct);
 
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 created.Value,
@@ -690,7 +741,8 @@ public sealed class DuplicateOrderHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -704,7 +756,9 @@ public sealed class StartDesignHandler(
     IDepositPolicy depositPolicy,
     IBillingRepository billing,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         StartDesignCommand command,
@@ -762,6 +816,22 @@ public sealed class StartDesignHandler(
                 return Result.Failure<OrderDetailDto>(applied.Error!);
             }
 
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> assignedPushes = [];
+            if (notificationDispatcher is not null && command.DesignerId is { } assignedDesignerId)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.DesignerAssigned,
+                        new RecipientContext(AssignedDesignerId: assignedDesignerId),
+                        new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.DesignerAssigned}:{order.Id}:{assignedDesignerId}",
+                        PersistInAppImmediately: true),
+                    ct);
+                assignedPushes = dispatched.KeyedPushes;
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -770,6 +840,8 @@ public sealed class StartDesignHandler(
             {
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
+
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], assignedPushes, ct);
 
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 order,
@@ -791,7 +863,10 @@ public sealed class UploadProofHandler(
     IFileRepository files,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         UploadProofCommand command,
@@ -846,6 +921,23 @@ public sealed class UploadProofHandler(
                 return Result.Failure<OrderDetailDto>(attachResult.Error!);
             }
 
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> proofPushes = [];
+            if (notificationDispatcher is not null)
+            {
+                var proofNo = order.Proofs.Count;
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.ProofUploaded,
+                        new RecipientContext(),
+                        new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.ProofUploaded}:{order.Id}:v{proofNo}",
+                        PersistInAppImmediately: true),
+                    ct);
+                proofPushes = dispatched.KeyedPushes;
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -855,6 +947,8 @@ public sealed class UploadProofHandler(
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], proofPushes, ct);
+
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 order,
                 orders,
@@ -862,7 +956,8 @@ public sealed class UploadProofHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -874,7 +969,8 @@ public sealed class MarkProofSharedHandler(
     IFileRepository files,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         MarkProofSharedCommand command,
@@ -935,7 +1031,8 @@ public sealed class MarkProofSharedHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -948,7 +1045,10 @@ public sealed class LogDesignDecisionHandler(
     ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         LogDesignDecisionCommand command,
@@ -1019,6 +1119,7 @@ public sealed class LogDesignDecisionHandler(
                 }
             }
 
+            var newTickets = new List<ProductionTicket>();
             if (command.Decision == ClientDecision.Approved && order.SampleRequired)
             {
                 var autoStarted = order.Apply(
@@ -1029,7 +1130,6 @@ public sealed class LogDesignDecisionHandler(
                     return Result.Failure<OrderDetailDto>(autoStarted.Error!);
                 }
 
-                var newTickets = new List<ProductionTicket>();
                 foreach (var evt in autoStarted.Value.OfType<SampleTicketCreatedEvent>())
                 {
                     var created = ProductionTicket.CreateSample(
@@ -1053,6 +1153,61 @@ public sealed class LogDesignDecisionHandler(
                 }
             }
 
+            var pushesToSend = new List<(Guid UserId, NotificationPushDto Payload)>();
+            if (notificationDispatcher is not null)
+            {
+                var logCount = order.ApprovalLogs.Count;
+                var decisionDispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.ClientDecisionLogged,
+                        new RecipientContext(
+                            AssignedDesignerId: order.AssignedDesignerId,
+                            GateType: NotificationGateType.Design),
+                        new NotificationTemplateContext(
+                            OrderId: order.Id,
+                            OrderNo: order.OrderNo,
+                            Detail: command.Decision?.ToString()),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.ClientDecisionLogged}:{order.Id}:design:{logCount}",
+                        PersistInAppImmediately: true),
+                    ct);
+                pushesToSend.AddRange(decisionDispatched.KeyedPushes);
+
+                if (command.Decision == ClientDecision.ChangesRequested && order.AssignedDesignerId is { } designerId)
+                {
+                    var changesDispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.DesignChangesRequested,
+                            new RecipientContext(AssignedDesignerId: designerId),
+                            new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                            EntityType: "order",
+                            EntityId: order.Id,
+                            DedupeKeyPrefix: $"{NotificationTypes.DesignChangesRequested}:{order.Id}:{logCount}",
+                            PersistInAppImmediately: true),
+                        ct);
+                    pushesToSend.AddRange(changesDispatched.KeyedPushes);
+                }
+
+                foreach (var ticket in newTickets)
+                {
+                    var ticketDispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.TicketCreated,
+                            new RecipientContext(TicketFloor: ticket.Floor, OrderFloor: ticket.Floor),
+                            new NotificationTemplateContext(
+                                OrderId: order.Id,
+                                OrderNo: order.OrderNo,
+                                TicketId: ticket.Id),
+                            EntityType: "ticket",
+                            EntityId: ticket.Id,
+                            DedupeKeyPrefix: $"{NotificationTypes.TicketCreated}:{ticket.Id}",
+                            PersistInAppImmediately: true),
+                        ct);
+                    pushesToSend.AddRange(ticketDispatched.KeyedPushes);
+                }
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -1062,6 +1217,8 @@ public sealed class LogDesignDecisionHandler(
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], pushesToSend, ct);
+
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 order,
                 orders,
@@ -1070,7 +1227,8 @@ public sealed class LogDesignDecisionHandler(
                 depositPolicy,
                 timeProvider,
                 ct,
-                tickets);
+                tickets,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1082,7 +1240,10 @@ public sealed class SelfAssignOrderHandler(
     IFileRepository files,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         SelfAssignOrderCommand command,
@@ -1114,6 +1275,23 @@ public sealed class SelfAssignOrderHandler(
                 return Result.Failure<OrderDetailDto>(assigned.Error!);
             }
 
+            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> assignedPushes = [];
+            if (notificationDispatcher is not null)
+            {
+                var assignedId = order.AssignedDesignerId ?? actorId;
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.DesignerAssigned,
+                        new RecipientContext(AssignedDesignerId: assignedId),
+                        new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.DesignerAssigned}:{order.Id}:{assignedId}",
+                        PersistInAppImmediately: true),
+                    ct);
+                assignedPushes = dispatched.KeyedPushes;
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -1123,6 +1301,8 @@ public sealed class SelfAssignOrderHandler(
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], assignedPushes, ct);
+
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 order,
                 orders,
@@ -1130,7 +1310,8 @@ public sealed class SelfAssignOrderHandler(
                 currentUser,
                 depositPolicy,
                 timeProvider,
-                ct);
+                ct,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1195,7 +1376,8 @@ public sealed class SkipSampleHandler(
     ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         SkipSampleCommand command,
@@ -1247,7 +1429,8 @@ public sealed class SkipSampleHandler(
                 depositPolicy,
                 timeProvider,
                 ct,
-                tickets);
+                tickets,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1260,7 +1443,8 @@ public sealed class MarkSamplePresentedHandler(
     ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         MarkSamplePresentedCommand command,
@@ -1312,7 +1496,8 @@ public sealed class MarkSamplePresentedHandler(
                 depositPolicy,
                 timeProvider,
                 ct,
-                tickets);
+                tickets,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1325,7 +1510,10 @@ public sealed class LogSampleDecisionHandler(
     ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         LogSampleDecisionCommand command,
@@ -1421,6 +1609,62 @@ public sealed class LogSampleDecisionHandler(
                 await tickets.AddRangeAsync(reopenedTickets, ct);
             }
 
+            var pushesToSend = new List<(Guid UserId, NotificationPushDto Payload)>();
+            if (notificationDispatcher is not null)
+            {
+                var logCount = order.ApprovalLogs.Count;
+                var orderFloor = order.Category == OrderCategory.Garment ? 6 : 2;
+                var decisionDispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.ClientDecisionLogged,
+                        new RecipientContext(
+                            OrderFloor: orderFloor,
+                            GateType: NotificationGateType.Sample),
+                        new NotificationTemplateContext(
+                            OrderId: order.Id,
+                            OrderNo: order.OrderNo,
+                            Detail: command.Decision?.ToString()),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.ClientDecisionLogged}:{order.Id}:sample:{logCount}",
+                        PersistInAppImmediately: true),
+                    ct);
+                pushesToSend.AddRange(decisionDispatched.KeyedPushes);
+
+                if (command.Decision == ClientDecision.Approved)
+                {
+                    var approvedDispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.SampleApproved,
+                            new RecipientContext(),
+                            new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                            EntityType: "order",
+                            EntityId: order.Id,
+                            DedupeKeyPrefix: $"{NotificationTypes.SampleApproved}:{order.Id}:{logCount}",
+                            PersistInAppImmediately: true),
+                        ct);
+                    pushesToSend.AddRange(approvedDispatched.KeyedPushes);
+                }
+
+                foreach (var ticket in reopenedTickets)
+                {
+                    var ticketDispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.TicketCreated,
+                            new RecipientContext(TicketFloor: ticket.Floor, OrderFloor: ticket.Floor),
+                            new NotificationTemplateContext(
+                                OrderId: order.Id,
+                                OrderNo: order.OrderNo,
+                                TicketId: ticket.Id),
+                            EntityType: "ticket",
+                            EntityId: ticket.Id,
+                            DedupeKeyPrefix: $"{NotificationTypes.TicketCreated}:{ticket.Id}",
+                            PersistInAppImmediately: true),
+                        ct);
+                    pushesToSend.AddRange(ticketDispatched.KeyedPushes);
+                }
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -1430,6 +1674,8 @@ public sealed class LogSampleDecisionHandler(
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
 
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], pushesToSend, ct);
+
             var dto = await OrderHandlerSupport.BuildDetailDtoAsync(
                 order,
                 orders,
@@ -1438,7 +1684,8 @@ public sealed class LogSampleDecisionHandler(
                 depositPolicy,
                 timeProvider,
                 ct,
-                tickets);
+                tickets,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1451,7 +1698,8 @@ public sealed class UpdateSampleRequiredHandler(
     ITicketRepository tickets,
     IDepositPolicy depositPolicy,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    IBillingRepository? billing = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         UpdateSampleRequiredCommand command,
@@ -1498,7 +1746,8 @@ public sealed class UpdateSampleRequiredHandler(
                 depositPolicy,
                 timeProvider,
                 ct,
-                tickets);
+                tickets,
+                billing: billing);
             return Result.Success(dto);
         }, cancellationToken);
     }
@@ -1515,7 +1764,9 @@ public sealed class AuthorizeMassProductionHandler(
     IDepositPolicy depositPolicy,
     IBillingRepository billing,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     public async Task<Result<OrderDetailDto>> HandleAsync(
         AuthorizeMassProductionCommand command,
@@ -1583,6 +1834,28 @@ public sealed class AuthorizeMassProductionHandler(
                 await tickets.AddRangeAsync(massTickets, ct);
             }
 
+            var ticketPushes = new List<(Guid UserId, NotificationPushDto Payload)>();
+            if (notificationDispatcher is not null)
+            {
+                foreach (var ticket in massTickets)
+                {
+                    var ticketDispatched = await notificationDispatcher.EnqueueEventAsync(
+                        new NotificationDispatchRequest(
+                            NotificationTypes.TicketCreated,
+                            new RecipientContext(TicketFloor: ticket.Floor, OrderFloor: ticket.Floor),
+                            new NotificationTemplateContext(
+                                OrderId: order.Id,
+                                OrderNo: order.OrderNo,
+                                TicketId: ticket.Id),
+                            EntityType: "ticket",
+                            EntityId: ticket.Id,
+                            DedupeKeyPrefix: $"{NotificationTypes.TicketCreated}:{ticket.Id}",
+                            PersistInAppImmediately: true),
+                        ct);
+                    ticketPushes.AddRange(ticketDispatched.KeyedPushes);
+                }
+            }
+
             try
             {
                 await unitOfWork.SaveChangesAsync(ct);
@@ -1591,6 +1864,8 @@ public sealed class AuthorizeMassProductionHandler(
             {
                 return Result.Failure<OrderDetailDto>(OrderErrors.ConcurrencyConflict);
             }
+
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], ticketPushes, ct);
 
             // Ensure materials/stock references remain available in DI even when no lines are issued.
             _ = materials;

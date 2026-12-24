@@ -29,7 +29,9 @@ internal static class BillingSupport
         Guid actorId,
         DateTimeOffset now,
         DateOnly today,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        NotificationDispatcher? notificationDispatcher = null,
+        List<(Guid UserId, NotificationPushDto Payload)>? readyPushes = null)
     {
         var payments = await billing.GetPaymentsByOrderAsync(order.Id, cancellationToken);
         var credit = await billing.GetCreditByOrderAsync(order.Id, cancellationToken);
@@ -48,9 +50,25 @@ internal static class BillingSupport
         if (order.Status == OrderStatus.ProductionCompleted
             && summary.Status is PaymentStatus.Paid or PaymentStatus.CreditAuthorized)
         {
-            order.Apply(
+            var applied = order.Apply(
                 "auto-ready-for-delivery",
                 new OrderActionContext(actorRole, actorId, now));
+            if (applied.IsSuccess
+                && order.Status == OrderStatus.ReadyForDelivery
+                && notificationDispatcher is not null)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.ReadyForDelivery,
+                        new RecipientContext(),
+                        new NotificationTemplateContext(OrderId: order.Id, OrderNo: order.OrderNo),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.ReadyForDelivery}:{order.Id}",
+                        PersistInAppImmediately: true),
+                    cancellationToken);
+                readyPushes?.AddRange(dispatched.KeyedPushes);
+            }
         }
 
         return summary;
@@ -269,7 +287,9 @@ public sealed class RecordPaymentHandler(
     IOrderRepository orders,
     IBillingRepository billing,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     private static readonly RecordPaymentValidator Validator = new();
 
@@ -333,8 +353,38 @@ public sealed class RecordPaymentHandler(
 
             await billing.AddPaymentAsync(created.Value, ct);
             await unitOfWork.SaveChangesAsync(ct);
-            await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(order, billing, role, actorId, now, today, ct);
+
+            var pushesToSend = new List<(Guid UserId, NotificationPushDto Payload)>();
+            if (notificationDispatcher is not null && command.Method != PaymentMethod.Cheque)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.PaymentReceived,
+                        new RecipientContext(),
+                        new NotificationTemplateContext(
+                            OrderId: order.Id,
+                            OrderNo: order.OrderNo,
+                            Amount: command.Amount),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.PaymentReceived}:{created.Value.Id}",
+                        PersistInAppImmediately: true),
+                    ct);
+                pushesToSend.AddRange(dispatched.KeyedPushes);
+            }
+
+            await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(
+                order,
+                billing,
+                role,
+                actorId,
+                now,
+                today,
+                ct,
+                notificationDispatcher,
+                pushesToSend);
             await unitOfWork.SaveChangesAsync(ct);
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], pushesToSend, ct);
 
             var dto = await BillingSupport.BuildBillingDtoAsync(order, orders, billing, timeProvider, ct);
             return Result.Success(dto);
@@ -456,9 +506,37 @@ public sealed class AddChequeEventHandler(
 
             await billing.AddChequeEventAsync(appended.Value, ct);
             await unitOfWork.SaveChangesAsync(ct);
-            await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(order, billing, role, actorId, now, today, ct);
 
-            IReadOnlyList<(Guid UserId, NotificationPushDto Payload)> chequePushes = [];
+            var chequePushes = new List<(Guid UserId, NotificationPushDto Payload)>();
+            await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(
+                order,
+                billing,
+                role,
+                actorId,
+                now,
+                today,
+                ct,
+                notificationDispatcher,
+                chequePushes);
+
+            if (command.Status == ChequeStatus.Cleared && notificationDispatcher is not null)
+            {
+                var dispatched = await notificationDispatcher.EnqueueEventAsync(
+                    new NotificationDispatchRequest(
+                        NotificationTypes.PaymentReceived,
+                        new RecipientContext(),
+                        new NotificationTemplateContext(
+                            OrderId: order.Id,
+                            OrderNo: order.OrderNo,
+                            Amount: payment.Amount),
+                        EntityType: "order",
+                        EntityId: order.Id,
+                        DedupeKeyPrefix: $"{NotificationTypes.PaymentReceived}:{payment.Id}:cleared",
+                        PersistInAppImmediately: true),
+                    ct);
+                chequePushes.AddRange(dispatched.KeyedPushes);
+            }
+
             if (command.Status == ChequeStatus.Bounced)
             {
                 if (notificationDispatcher is not null)
@@ -476,7 +554,7 @@ public sealed class AddChequeEventHandler(
                             EntityId: order.Id,
                             PersistInAppImmediately: true),
                         ct);
-                    chequePushes = dispatched.KeyedPushes;
+                    chequePushes.AddRange(dispatched.KeyedPushes);
                 }
                 else
                 {
@@ -515,7 +593,9 @@ public sealed class AuthorizeCreditHandler(
     IClientRepository clients,
     IBillingRepository billing,
     IUnitOfWork unitOfWork,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    NotificationDispatcher? notificationDispatcher = null,
+    INotificationPusher? notificationPusher = null)
 {
     private static readonly AuthorizeCreditValidator Validator = new();
 
@@ -577,8 +657,19 @@ public sealed class AuthorizeCreditHandler(
 
             await billing.AddCreditAsync(created.Value, ct);
             await unitOfWork.SaveChangesAsync(ct);
-            await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(order, billing, role, actorId, now, today, ct);
+            var readyPushes = new List<(Guid UserId, NotificationPushDto Payload)>();
+            await BillingSupport.RecalculateAndApplyReadyForDeliveryAsync(
+                order,
+                billing,
+                role,
+                actorId,
+                now,
+                today,
+                ct,
+                notificationDispatcher,
+                readyPushes);
             await unitOfWork.SaveChangesAsync(ct);
+            await NotificationDispatcher.PushAllSafeAsync(notificationPusher, [], readyPushes, ct);
 
             var dto = await BillingSupport.BuildBillingDtoAsync(order, orders, billing, timeProvider, ct);
             return Result.Success(dto);

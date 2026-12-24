@@ -24,6 +24,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 - [x] **Phase 12: P11 - Notifications** - Transactional `NotificationOutbox`, Hangfire `08:00 EAT` reminders, user-scoped price-safe SignalR `/hubs/notifications`, Telegram Bot pairing, and mute settings (completed 2026-12-23)
 - [x] **Phase 13: P12 - Dashboards, Reports & Audit** - Role dashboards, 11 XLSX/PDF/JSON reports gated by `prices.view`, bilingual Amharic/English Quotation & Delivery Note PDFs, linked orders, and `AuditLog` viewer (completed 2026-12-23)
 - [x] **Phase 14: P13 - Hardening & Go-Live** - Excel opening data import, `vite-plugin-pwa` mobile shell, backup/restore rehearsal, security/Hangfire hardening, and full `AT-01`..`AT-14` 4-viewport acceptance suite (completed 2026-12-24)
+- [ ] **Phase 14.1: Close audit gaps: order notifications, deposit policy in order responses, P02 verification**
 
 ## Phase Details
 
@@ -284,7 +285,7 @@ Taza replaces paper and spreadsheet job tracking at **Taza Printing and Advertis
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... → 14 (`P13`).
+Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... → 14 (`P13`) → 14.1 (`INSERTED`).
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -302,3 +303,14 @@ Phases execute in numeric order: 1 (`P00`) → 2 (`P01`) → 3 (`P02`) → ... �
 | 12. P11 - Notifications | 3/3 | Complete | 2026-12-23 |
 | 13. P12 - Dashboards, Reports & Audit | 3/3 | Complete | 2026-12-23 |
 | 14. P13 - Hardening & Go-Live | 3/3 | Complete | 2026-12-24 |
+| 14.1. Close audit gaps: order notifications, deposit policy in order responses, P02 verification | 1/1 | Complete | 2026-12-24 |
+
+### Phase 14.1: Close audit gaps: order notifications, deposit policy in order responses, P02 verification (INSERTED)
+
+**Goal:** Close the milestone v1.0 audit gaps by passing live `IBillingRepository` deposit checks to all order mutation responses, wiring all missing `P11` notification senders, and backfilling Phase 3 (`P02`) verification.
+**Requirements**: [MAST-01, MAST-02, ORDR-02, DESN-01, PROD-01, BILL-01, BILL-02, NOTF-01, NOTF-02]
+**Depends on:** Phase 14
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] [14.1-01 Close audit gaps](phases/14.1-close-audit-gaps-order-notifications-deposit-policy-in-order/14.1-01-PLAN.md)

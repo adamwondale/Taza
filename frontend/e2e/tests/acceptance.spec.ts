@@ -533,7 +533,6 @@ test.describe('P13 SRS Acceptance Suite (AT-01..AT-14)', () => {
   test('E2E-13-10 AT-10 credit authorization allows delivery; overdue after due date @P13 @acceptance', async ({ page, request }) => {
     const seeded = (await seed(request, 'order-production-completed-unpaid')) as { orderId: string };
     const smHeaders = await apiAs(request, 'sm');
-    const accHeaders = await apiAs(request, 'accountant');
     const today = await getServerToday(request);
     const dueDate = addDays(today, 5);
 

@@ -48,7 +48,7 @@ export function useNotificationsHub({ userId, onNotification }: UseNotifications
       antNotification.info({
         message: payload.title,
         description: payload.body,
-        placement: 'topRight',
+        placement: 'bottomRight',
         duration: 4.5,
       });
 

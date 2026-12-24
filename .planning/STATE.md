@@ -1,18 +1,17 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 14
-current_phase_name: P13 - Hardening & Go-Live
+current_phase: 14.1
+current_phase_name: "Close audit gaps: order notifications, deposit policy in order responses, P02 verification"
 status: complete
-stopped_at: All 14 phases (P00–P13) complete and verified
-last_updated: "2026-12-24T03:45:00.000Z"
+stopped_at: Phase 14.1 complete and verified (all 15/15 phases complete)
+last_updated: "2026-12-24T07:56:00.000Z"
 last_activity: 2026-12-24
-last_activity_desc: Phase 14 (P13) executed, verified, and committed — project roadmap complete
-state_head: 463f11c
+last_activity_desc: Phase 14.1 executed, verified (362/362 backend, 574/575 full E2E + fixed E2E-10-09), and committed
 progress:
-  total_phases: 14
-  completed_phases: 14
-  total_plans: 39
-  completed_plans: 39
+  total_phases: 15
+  completed_phases: 15
+  total_plans: 40
+  completed_plans: 40
   percent: 100
 ---
 
@@ -23,16 +22,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-12-08)
 
 **Core value:** Every order moves through enforced state-machine gates with strict role-based access control, append-only stock and payment ledgers, and zero price leakage to designers or floor staff.
-**Current focus:** All 14 phases complete (P00–P13)
+**Current focus:** Phase 14.1 — Close audit gaps (order notifications, deposit policy in order responses, P02 verification)
 
 ## Current Position
 
-Phase: 14 — P13 - Hardening & Go-Live
-Plan: 3/3 plans complete
-Status: Roadmap complete (ready for operational go-live sign-off)
-Last activity: 2026-12-24 — Phase 14 (P13) executed, verified, and committed
+Phase: 14.1 — Close audit gaps: order notifications, deposit policy in order responses, P02 verification (INSERTED)
+Plan: 1/1 plans complete
+Status: Complete (ready for re-audit or `/gsd-complete-milestone v1.0`)
+Last activity: 2026-12-24 — Phase 14.1 executed and verified
 
-Progress: [██████████] 100% of project milestones (14/14 phases complete)
+Progress: [██████████] 100% of project milestones (15/15 phases complete)
 
 ## Performance Metrics
 
@@ -75,6 +74,7 @@ Decisions are logged in `.planning/PROJECT.md` Key Decisions table and `.plannin
 ### Roadmap Evolution
 
 - 2026-12-10: Initialized 14-phase MVP roadmap (`P00`–`P13`, Mode: `mvp`) mapping all 34 v1 requirements (`SKEL-01`..`HARD-02`) from `docs/00-master-plan.md` and `docs/phases/P*.md`.
+- Phase 14.1 inserted after Phase 14: Close audit gaps: order notifications, deposit policy in order responses, P02 verification (URGENT)
 
 ### Blockers/Concerns
 
