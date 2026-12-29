@@ -28,6 +28,9 @@ jobs:
       - name: Install Chromium
         working-directory: frontend
         run: npx playwright install --with-deps chromium
+      # PDF tests render Amharic text; the API image installs the same package.
+      - name: Install Ethiopic fonts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-core
       - name: Run the phase and regression checks
         shell: pwsh
         run: ./scripts/verify-phase.ps1 -Phase P00
