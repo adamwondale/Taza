@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": null,
+  "milestone": "v1.0",
   "phases": [
     {
       "number": "1",
@@ -72,12 +72,17 @@
       "number": "14",
       "name": "P13 - Hardening & Go-Live",
       "status": "complete"
+    },
+    {
+      "number": "14.1",
+      "name": "Close audit gaps: order notifications, deposit policy in order responses, P02 verification",
+      "status": "complete"
     }
   ],
   "next": {
-    "command": "/gsd-audit-milestone",
-    "label": "Audit Milestone / Go-Live Sign-Off",
-    "reason": "All 14 phases (P00–P13) are complete and verified"
+    "command": "/gsd-new-milestone",
+    "label": "Start a new milestone",
+    "reason": "All phases complete — start a new milestone"
   },
-  "updated_at": "2026-12-24T03:45:00.000Z"
+  "updated_at": "2026-12-24T07:58:03.248Z"
 }
