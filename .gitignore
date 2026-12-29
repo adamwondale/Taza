@@ -3,6 +3,8 @@
 *.xlsx
 *.pdf
 build_srs.js
+# ...except generated E2E test fixtures (fake data)
+!frontend/e2e/fixtures/*.xlsx
 
 # Office lock files
 ~$*
